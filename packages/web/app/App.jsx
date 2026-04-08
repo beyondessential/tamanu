@@ -1,6 +1,5 @@
 import React from 'react';
 import styled from 'styled-components';
-import 'typeface-roboto';
 import { useLocation } from 'react-router';
 
 import { TAMANU_COLORS } from '@tamanu/ui-components';
