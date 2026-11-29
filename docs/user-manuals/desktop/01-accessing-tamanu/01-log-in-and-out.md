@@ -1,12 +1,12 @@
 Log in to Tamanu Desktop with your email address and password, and log out when you have finished.
 Start from your web browser.
 
-# Before you start
+## Before you start
 
 You need your site's Tamanu address, and the email address and password for your Tamanu account.
 Your system administrator gives you these.
 
-# Log in
+## Log in
 
 1. Open your site's Tamanu address in your web browser.
 
@@ -53,7 +53,7 @@ Your system administrator gives you these.
 
    Tamanu opens, with the sidebar on the left of the screen.
 
-# Log out
+## Log out
 
 Your site may also log you out after a period of inactivity. Before it does, the **Login timeout**
 alert counts down the seconds left. Click **Stay logged in** to carry on working, or **Log out** to

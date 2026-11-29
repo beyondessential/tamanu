@@ -1,11 +1,11 @@
 Set a new password for your Tamanu account if you have forgotten yours. Start from the **Log in**
 screen.
 
-# Before you start
+## Before you start
 
 You need access to the email inbox for your Tamanu account, because Tamanu sends a reset code there.
 
-# Steps
+## Steps
 
 1. Click **Forgot password?** under the **Log in** button.
 

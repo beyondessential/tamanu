@@ -8,13 +8,13 @@ the permissions required see [Permissions](03-permissions.md).
 
 ---
 
-# Reference Data Types
+## Reference data types
 
 See the
 [Tamanu Reference Data Manual](https://beyond-essential.slab.com/public/posts/tamanu-reference-data-manual-intf5xei)
 for how importing works.
 
-## Drug
+### Drug
 
 The `Drug` reference data type configures the medication list available when prescribing.
 
@@ -30,9 +30,10 @@ The `Drug` reference data type configures the medication list available when pre
 For a deployment where mSupply is also in use, the drugs list should be copied from the mSupply
 essential medicines list.
 
-> [!TIP] Set default values per medication for `route`, `dosingUnit`, `dispensingUnit` and `notes`.
-> When that medication is selected for prescription the defaults populate automatically, which
-> speeds up creating prescriptions.
+> [!TIP]\
+> Set default values per medication for `route`, `dosingUnit`, `dispensingUnit` and `notes`. When
+> that medication is selected for prescription the defaults populate automatically, which speeds up
+> creating prescriptions.
 
 | Field            | Value                                                                                                                                                                    |
 | :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,7 +63,7 @@ Where \* is a required field.
 
 Stock levels are recorded in additional columns, one per facility, as described below.
 
-### Stock levels
+#### Stock levels
 
 To record stock levels for a facility, add a column whose header is that facility's id. There is no
 column named `facilityId`: any column header that is not one of the columns above is read as a
@@ -90,28 +91,29 @@ Where a facility has mSupply as its source of truth for stock on hand, the impor
 overwrite that facility's stock levels. See the [Dispensing](../16-dispensing/) configuration
 guides.
 
-### Dose and dispensing quantity limits
+#### Dose and dispensing quantity limits
 
-The `doseMin`, `doseMax`, `dispensingQuantityMin` and `dispensingQuantityMax` columns set the dose and
-dispensing quantity expected for a drug. They help staff catch unit mix-ups, such as 500 tablets entered
-when 500 mg (one tablet) was meant, before the quantity carries through to dispensing and the invoice.
+The `doseMin`, `doseMax`, `dispensingQuantityMin` and `dispensingQuantityMax` columns set the dose
+and dispensing quantity expected for a drug. They help staff catch unit mix-ups, such as 500 tablets
+entered when 500 mg (one tablet) was meant, before the quantity carries through to dispensing and
+the invoice.
 
-Each limit is optional and independent, so a drug can have any combination of them, and a drug with no
-limits never shows a warning. Limits apply at every facility. On the **Manage** tab, the limits are the
-fields of the same names in the drug's details.
+Each limit is optional and independent, so a drug can have any combination of them, and a drug with
+no limits never shows a warning. Limits apply at every facility. On the **Manage** tab, the limits
+are the fields of the same names in the drug's details.
 
-An import fails on a row whose limits break the rules in the table above, and the **Manage** tab will
-not save a drug whose limits break them.
+An import fails on a row whose limits break the rules in the table above, and the **Manage** tab
+will not save a drug whose limits break them.
 
 A `Drug` sheet without one of the limit columns leaves that limit as it is, so re-importing a sheet
 made before the limits existed keeps them. To remove a limit by import, include its column and leave
 the cell blank.
 
 When a dose or dispensing quantity is outside its range, a warning appears below it, such as **Above
-expected max of 2 tablets** or **Below expected min of 1 tablet**. A value equal to a limit is within
-range, and an empty field never shows a warning. The warning does not stop the user saving, and the
-value is saved as entered. A variable dose has no dose amount, so only its dispensing quantity is
-checked.
+expected max of 2 tablets** or **Below expected min of 1 tablet**. A value equal to a limit is
+within range, and an empty field never shows a warning. The warning does not stop the user saving,
+and the value is saved as entered. A variable dose has no dose amount, so only its dispensing
+quantity is checked.
 
 The warning gives the limit in the drug's current `dosingUnit` or `dispensingUnit`. A prescription
 keeps the unit it was written in, so after a drug's unit changes, an older prescription can show its
@@ -131,11 +133,12 @@ dose in the old unit with the warning in the new one.
 Where pharmacy substitutes a different drug when modifying a prescription, that drug's limits apply.
 Prescribing on mobile does not check the limits.
 
-**[Screenshot: the New prescription form with a dose amount above the drug's maximum, showing the warning below the Dose amount field]**
+**[Screenshot: the New prescription form with a dose amount above the drug's maximum, showing the
+warning below the Dose amount field]**
 
 ---
 
-## Medication Sets
+### Medication sets
 
 A medication set is a pre-configured group of medications commonly prescribed together for a
 specific condition or protocol, enabling faster ordering and standardised care.
@@ -148,7 +151,7 @@ An example medication set is a standard set of medications prescribed following 
 
 Two reference data types configure medication sets: `Medication Template` and `Medication Set`.
 
-### Medication Template
+#### Medication Template
 
 `Medication Template` defines the default prescription details for each medication within a set.
 
@@ -180,10 +183,10 @@ A duration cannot be set when the frequency is `Immediately`, or when the medica
 ongoing. The import reports an error in both cases.
 
 A template's dose is checked against its drug's limits when the template is imported or saved on the
-**Manage** tab. Changing a drug's limits later does not re-check existing templates, though a set item
-outside the new limits shows a warning when it is edited before the set is prescribed.
+**Manage** tab. Changing a drug's limits later does not re-check existing templates, though a set
+item outside the new limits shows a warning when it is edited before the set is prescribed.
 
-### Medication Set
+#### Medication Set
 
 `Medication Set` defines which medications are included in a set. Import it after, or at the same
 time as, Medication Template so the templates it references already exist.
@@ -213,18 +216,19 @@ that does not exist, reports an error.
 
 ---
 
-## Prescriber
+### Prescriber
 
 The list of prescribers is populated from the active users in your Tamanu deployment. To add a new
 user, see Users: Creating and Managing Users.
 
 ---
 
-## Medication Not Given Reason
+### Medication Not Given Reason
 
-> [!CAUTION] This reference data type must be configured to complete the medication administration
-> record workflow when a medication is recorded as not given. Without it, staff cannot record a
-> medication as not given.
+> [!CAUTION]\
+> This reference data type must be configured to complete the medication administration record
+> workflow when a medication is recorded as not given. Without it, staff cannot record a medication
+> as not given.
 
 | Field            | Value                                                                                                                                      |
 | :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -242,12 +246,12 @@ Where \* is a required field.
 
 ---
 
-# Hard coded fields
+## Hard coded fields
 
 The following fields are hard coded in Tamanu and cannot be configured. To request a new value, make
 a request to your system administrator or Tamanu project manager.
 
-## Units
+### Units
 
 Used for `dosingUnit` and `dispensingUnit`. Input the value exactly as shown.
 
@@ -263,7 +267,7 @@ Each unit also has a short label used where the design requires a more compact d
 the dose is more than one, and each dosing unit carries an administration verb such as Take, Give,
 Apply, Insert, Inhale or Administer, which appears on patient-facing instructions.
 
-## Route of administration
+### Route of administration
 
 Input the value shown in the left column. Where a route displays differently in Tamanu, the display
 label is shown alongside it.
@@ -286,38 +290,39 @@ label is shown alongside it.
 | topical       | Topical      |
 | vaginal       | Vaginal      |
 
-## Frequency
+### Frequency
 
 Tamanu includes a list of frequencies supporting common dosing patterns. The selected frequency
 determines the default administration schedule for the prescribed medication, which can be edited
 when prescribing.
 
-| Frequency                   | Default administration times             | Doses per day    |
-| :-------------------------- | :--------------------------------------- | :--------------- |
-| Daily in the morning        | 06:00                                    | 1                |
-| Daily at midday             | 12:00                                    | 1                |
-| Daily at night              | 18:00                                    | 1                |
-| Daily                       | 06:00                                    | 1                |
-| Two times daily             | 06:00, 18:00                             | 2                |
-| Three times daily           | 06:00, 12:00, 18:00                      | 3                |
-| Four times daily            | 06:00, 12:00, 18:00, 22:00               | 4                |
-| Twice daily - AM and midday | 06:00, 12:00                             | 2                |
-| Every 4 hours               | 02:00, 06:00, 10:00, 14:00, 18:00, 22:00 | 6                |
-| Every 6 hours               | 00:00, 06:00, 12:00, 18:00               | 4                |
-| Every 8 hours               | 06:00, 14:00, 22:00                      | 3                |
-| Hourly                      | every hour                               | 24               |
-| Half-hourly                 | every half hour                          | 48               |
+| Frequency                   | Default administration times             |    Doses per day |
+| :-------------------------- | :--------------------------------------- | ---------------: |
+| Daily in the morning        | 06:00                                    |                1 |
+| Daily at midday             | 12:00                                    |                1 |
+| Daily at night              | 18:00                                    |                1 |
+| Daily                       | 06:00                                    |                1 |
+| Two times daily             | 06:00, 18:00                             |                2 |
+| Three times daily           | 06:00, 12:00, 18:00                      |                3 |
+| Four times daily            | 06:00, 12:00, 18:00, 22:00               |                4 |
+| Twice daily - AM and midday | 06:00, 12:00                             |                2 |
+| Every 4 hours               | 02:00, 06:00, 10:00, 14:00, 18:00, 22:00 |                6 |
+| Every 6 hours               | 00:00, 06:00, 12:00, 18:00               |                4 |
+| Every 8 hours               | 06:00, 14:00, 22:00                      |                3 |
+| Hourly                      | every hour                               |               24 |
+| Half-hourly                 | every half hour                          |               48 |
 | Every second day            | 06:00                                    | every second day |
-| Once a week                 | 06:00                                    | weekly           |
-| Once a month                | 06:00                                    | monthly          |
-| Immediately                 | not scheduled                            | one-time         |
-| As directed                 | not scheduled                            | as directed      |
+| Once a week                 | 06:00                                    |           weekly |
+| Once a month                | 06:00                                    |          monthly |
+| Immediately                 | not scheduled                            |         one-time |
+| As directed                 | not scheduled                            |      as directed |
 
-> [!WARNING] An administration schedule cannot be set for `Immediately` or `As directed`, and the
-> times for `Hourly` and `Half-hourly` are fixed. Configuring administration times for these
-> frequencies has no effect.
+> [!WARNING]\
+> An administration schedule cannot be set for `Immediately` or `As directed`, and the times for
+> `Hourly` and `Half-hourly` are fixed. Configuring administration times for these frequencies has
+> no effect.
 
-### Searching by synonym
+#### Searching by synonym
 
 Frequency selection supports searching by synonym. For example `Daily at night` is also searchable
 by `nocte` and `nightly`. When searching by a synonym the primary frequency is returned with its
