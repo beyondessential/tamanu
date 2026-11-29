@@ -17,20 +17,14 @@ describe('keepSocketConnected', () => {
     vi.useRealTimers();
   });
 
-  it('refreshes the credentials, then reconnects, after the handshake is refused', async () => {
+  it('reconnects after the handshake is refused', async () => {
     const socket = new FakeSocket();
-    const calls: string[] = [];
-    socket.connect.mockImplementation(() => calls.push('connect'));
-    keepSocketConnected(socket, {
-      refreshCredentials: async () => {
-        calls.push('refresh');
-      },
-    });
+    keepSocketConnected(socket);
 
     socket.emit('connect_error', new Error('Unauthorised'));
     await vi.advanceTimersByTimeAsync(5_000);
 
-    expect(calls).toEqual(['refresh', 'connect']);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
   });
 
   it('reconnects after the server ends the connection', async () => {
@@ -38,16 +32,6 @@ describe('keepSocketConnected', () => {
     keepSocketConnected(socket);
 
     socket.emit('disconnect', 'io server disconnect');
-    await vi.advanceTimersByTimeAsync(5_000);
-
-    expect(socket.connect).toHaveBeenCalledTimes(1);
-  });
-
-  it('reconnects even when refreshing the credentials fails', async () => {
-    const socket = new FakeSocket();
-    keepSocketConnected(socket, { refreshCredentials: () => Promise.reject(new Error('down')) });
-
-    socket.emit('connect_error', new Error('Unauthorised'));
     await vi.advanceTimersByTimeAsync(5_000);
 
     expect(socket.connect).toHaveBeenCalledTimes(1);

@@ -116,7 +116,7 @@ describe('Websocket', () => {
   });
 
   describe('reconnecting', () => {
-    it('reconnects with refreshed credentials after a refused handshake', async () => {
+    it('reconnects with the current token after a refused handshake', async () => {
       const user = await models.User.create(fake(models.User));
       let token = await buildAccessToken(user, '-1h');
       // socket.io's own reconnection left on, as the clients run it
@@ -126,14 +126,11 @@ describe('Websocket', () => {
         auth: sendToken => sendToken({ token }),
       });
       sockets.push(socket);
-      const stop = keepSocketConnected(socket, {
-        refreshCredentials: async () => {
-          token = await buildAccessToken(user);
-        },
-      });
+      const stop = keepSocketConnected(socket);
 
       try {
         expect(await connectionError(socket)).toBe('Unauthorised');
+        token = await buildAccessToken(user);
         await new Promise(resolve => {
           socket.once('connect', resolve);
         });

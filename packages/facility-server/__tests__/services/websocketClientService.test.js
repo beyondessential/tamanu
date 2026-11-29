@@ -205,6 +205,8 @@ describe('the facility server socket to central, over a connection', () => {
 
   afterEach(async () => {
     vi.useRealTimers();
+    // A test that failed mid-send leaves its client connected, which would hold the server open
+    io.mock.results[0]?.value?.disconnect();
     await new Promise(resolve => {
       (socketServer ?? httpServer).close(resolve);
     });
