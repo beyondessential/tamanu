@@ -67,7 +67,7 @@ and anything belonging to no single surface.
 
 Sections within each guide:
 
-- `01-reference-data.md` — `## Reference Data Types`, one `###` per type, each with a details table, then
+- `01-reference-data.md` — `## Reference data types`, one `###` per type, each with a details table, then
   a columns table. Then `## Hard coded fields`: the values each field permits, noting that changing them
   needs a code change requested through a system administrator or project manager
 - `02-settings.md` — `## Settings`, then feature and workflow sections stating what needs configuring and

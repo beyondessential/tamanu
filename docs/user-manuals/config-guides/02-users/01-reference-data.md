@@ -9,7 +9,7 @@ For the settings that control facility access and which permissions apply see
 
 ---
 
-## Reference Data Types
+## Reference data types
 
 See the
 [Tamanu Reference Data Manual](https://beyond-essential.slab.com/public/posts/tamanu-reference-data-manual-intf5xei)

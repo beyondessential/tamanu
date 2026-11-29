@@ -8,7 +8,7 @@ the permissions required see [Permissions](03-permissions.md).
 
 ---
 
-## Reference Data Types
+## Reference data types
 
 See the
 [Tamanu Reference Data Manual](https://beyond-essential.slab.com/public/posts/tamanu-reference-data-manual-intf5xei)
@@ -135,7 +135,7 @@ Prescribing on mobile does not check the limits.
 
 ---
 
-### Medication Sets
+### Medication sets
 
 A medication set is a pre-configured group of medications commonly prescribed together for a
 specific condition or protocol, enabling faster ordering and standardised care.
