@@ -222,7 +222,8 @@ user, see Users: Creating and Managing Users.
 
 ### Medication Not Given Reason
 
-> [!CAUTION] This reference data type must be configured to complete the medication administration
+> [!CAUTION]\
+> This reference data type must be configured to complete the medication administration
 > record workflow when a medication is recorded as not given. Without it, staff cannot record a
 > medication as not given.
 

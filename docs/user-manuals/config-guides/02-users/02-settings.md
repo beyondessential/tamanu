@@ -39,7 +39,8 @@ into the deployment.
 | Setting      | Use hardcoded permissions       |
 | Default      | Enabled                         |
 
-> [!CAUTION] While this setting is on, the permissions matrix has no effect: roles and permissions
+> [!CAUTION]\
+>  While this setting is on, the permissions matrix has no effect: roles and permissions
 > can be imported and edited, but users are granted only the built-in permissions. A user whose role
 > is not one of the built-in roles cannot use Tamanu at all. Turn it off before relying on imported
 > permissions.

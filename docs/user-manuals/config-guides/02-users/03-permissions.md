@@ -21,7 +21,8 @@ Many actions need several permissions together. Opening a patient’s allergies,
 `read` for `Patient` as well as `list` for `PatientAllergy`. Where a permission depends on another,
 the reference says so.
 
-> [!CAUTION] Permissions granted through the permissions matrix only take effect once **Use
+> [!CAUTION]\
+> Permissions granted through the permissions matrix only take effect once **Use
 > hardcoded permissions** is turned off. See
 > [Permissions source](02-settings.md#permissions-source).
 
