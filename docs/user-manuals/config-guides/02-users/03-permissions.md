@@ -17,7 +17,7 @@ see the patient lists. Each noun accepts only some verbs; the reference below li
 noun accepts and what each grants. The verbs themselves are listed under
 [Permission verbs](#permission-verbs).
 
-Many actions need several permissions together. Opening a patient's allergies, for example, needs
+Many actions need several permissions together. Opening a patient’s allergies, for example, needs
 `read` for `Patient` as well as `list` for `PatientAllergy`. Where a permission depends on another,
 the reference says so.
 
@@ -365,7 +365,7 @@ Marking a patient for sync, so their full record is kept on this facility or dev
 
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                                             |
 | :------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create` | <ul><li>See **Sync patient records** on a patient whose record is not yet synced to this facility, on desktop (also requires `read` for `Patient`)</li><li>Without it, desktop shows a message to contact the system administrator instead</li><li>Mark a patient for sync from the sync icon on the patient's screen, on mobile</li></ul> |
+| `create` | <ul><li>See **Sync patient records** on a patient whose record is not yet synced to this facility, on desktop (also requires `read` for `Patient`)</li><li>Without it, desktop shows a message to contact the system administrator instead</li><li>Mark a patient for sync from the sync icon on the patient’s screen, on mobile</li></ul> |
 
 #### `Kiosk`
 
@@ -396,7 +396,7 @@ designations.
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                                                                                                             |
 | :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list`   | <ul><li>Choose values in reference data fields across desktop, such as allergy, village, diagnosis, drug and task fields</li><li>See the **Designations** tab under **Users** > **Roles & designations**, and choose designations on a user profile, in the admin panel</li><li>Export reference data sheets, and see these types on the **Reference data** > **Manage** tab, in the admin panel</li></ul> |
-| `read`   | <ul><li>Show reference data details on desktop, such as the patient's village on printed lab requests, prescriptions, encounter records and certificates, and the encounter's billing type</li><li>See a designation in the **Delete designation** dialog in the admin panel</li></ul>                                                                                                                     |
+| `read`   | <ul><li>Show reference data details on desktop, such as the patient’s village on printed lab requests, prescriptions, encounter records and certificates, and the encounter's billing type</li><li>See a designation in the **Delete designation** dialog in the admin panel</li></ul>                                                                                                                     |
 | `write`  | <ul><li>Edit a value on the **Manage** tab in the admin panel</li><li>Import reference data sheets in the admin panel (with `create`)</li></ul>                                                                                                                                                                                                                                                            |
 | `create` | <ul><li>Add a new value straight from a field on desktop where the field allows it, such as allergies and task reasons</li><li>Add a value on the **Manage** tab, and add a designation with **Add designation**, in the admin panel</li><li>Import reference data sheets in the admin panel (with `write`)</li></ul>                                                                                      |
 | `delete` | <ul><li>Delete a designation in the admin panel, blocked while any user or task is assigned to it</li><li>No other reference data can be deleted</li></ul>                                                                                                                                                                                                                                                 |
@@ -513,7 +513,7 @@ The vaccine schedule: which vaccines are due, and when.
 | `create` | <ul><li>Add a scheduled vaccine on the **Manage** tab in the admin panel</li><li>Import the sheet in the admin panel (with `write`)</li></ul>   |
 
 Choosing the vaccine on the **Manage** tab also requires `list` for `ReferenceData`. Seeing a
-patient's vaccine schedule on desktop is governed by `PatientVaccine`.
+patient’s vaccine schedule on desktop is governed by `PatientVaccine`.
 
 #### `CertifiableVaccine`
 
@@ -691,7 +691,7 @@ Also requires `read` for `Patient`. Not checked on mobile.
 
 #### `PatientBirthData`
 
-A patient's birth details (birth registry fields).
+A patient’s birth details (birth registry fields).
 
 | Verb    | What it grants                          |
 | :------ | :-------------------------------------- |
@@ -703,11 +703,11 @@ Birth details are seen with `read` for `Patient`, saved with `write` for `Patien
 
 #### `PatientDeath`
 
-Recording a patient's death.
+Recording a patient’s death.
 
 | Verb     | What it grants                                                                                                                                                                        |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `read`   | <ul><li>See the death details on a deceased patient's summary and open the **Death certificate**</li><li>See **Revert death record** for a deceased patient (with `create`)</li></ul> |
+| `read`   | <ul><li>See the death details on a deceased patient’s summary and open the **Death certificate**</li><li>See **Revert death record** for a deceased patient (with `create`)</li></ul> |
 | `create` | <ul><li>**Record death**, and complete the **Cause of death** details</li><li>**Revert death record** while the death record is not final</li></ul>                                   |
 
 Also requires `write` for `Patient` to record or revert a death, and the **Record death** actions
@@ -715,7 +715,7 @@ only show when the patient deaths feature is enabled.
 
 #### `PatientDeathData`
 
-The recorded details of a patient's death.
+The recorded details of a patient’s death.
 
 | Verb    | What it grants                          |
 | :------ | :-------------------------------------- |
@@ -726,7 +726,7 @@ Death details are viewed with `read` for `PatientDeath`.
 
 #### `PatientSecondaryId`
 
-A patient's secondary identifiers, such as a previous display ID.
+A patient’s secondary identifiers, such as a previous display ID.
 
 | Verb     | What it grants                                        |
 | :------- | :---------------------------------------------------- |
@@ -735,7 +735,7 @@ A patient's secondary identifiers, such as a previous display ID.
 | `write`  | <ul><li>Has no effect on any current screen</li></ul> |
 | `create` | <ul><li>Has no effect on any current screen</li></ul> |
 
-Secondary IDs are created automatically, under `write` for `Patient`, when a patient's display ID is
+Secondary IDs are created automatically, under `write` for `Patient`, when a patient’s display ID is
 changed.
 
 #### `PatientSummary`
@@ -820,7 +820,7 @@ A submitted form response.
 | Verb     | What it grants                                                                                                                                                                                                          |
 | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list`   | <ul><li>See submitted forms in the patient and encounter **Forms** tabs and referrals in the **Referrals** tab, limited to forms the role can `read`</li></ul>                                                          |
-| `read`   | <ul><li>Open a submitted response, and view its **Change log**</li><li>Needed to **Edit** a response (with `write` for that `Survey`)</li><li>Let a form fill in answers from the patient's earlier responses</li></ul> |
+| `read`   | <ul><li>Open a submitted response, and view its **Change log**</li><li>Needed to **Edit** a response (with `write` for that `Survey`)</li><li>Let a form fill in answers from the patient’s earlier responses</li></ul> |
 | `write`  | <ul><li>Not currently checked</li></ul>                                                                                                                                                                                 |
 | `create` | <ul><li>Submit a program form or a procedure form</li><li>In the admin panel, import responses on the **Survey responses** screen</li></ul>                                                                             |
 | `delete` | <ul><li>**Delete** a submitted form response</li></ul>                                                                                                                                                                  |
@@ -831,7 +831,7 @@ Referrals are submitted under `create` for `Referral`, vitals under `Vitals` and
 
 #### `Referral`
 
-Referrals made from a patient's **Referrals** tab.
+Referrals made from a patient’s **Referrals** tab.
 
 | Verb     | What it grants                                                                                                                                                                                                       |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -851,7 +851,7 @@ A program registry.
 | Verb    | What it grants                                                                                                                                                                                                                                                                                                |
 | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `list`  | <ul><li>See the **Program Registry** section in the sidebar, listing every current registry</li><li>Choose a registry when adding a patient to one</li><li>See the charts linked to a registry</li><li>In the admin panel, see the **Program registries** list</li></ul>                                      |
-| `read`  | <ul><li>Open a registry's page and see its patients</li><li>Open a patient's registry page, status history, related conditions and forms</li><li>On mobile, see the registry in the patient's registrations, the add form and the patient search filter</li><li>In the admin panel, open a registry</li></ul> |
+| `read`  | <ul><li>Open a registry's page and see its patients</li><li>Open a patient’s registry page, status history, related conditions and forms</li><li>On mobile, see the registry in the patient’s registrations, the add form and the patient search filter</li><li>In the admin panel, open a registry</li></ul> |
 | `write` | <ul><li>In the admin panel, **Edit program registry metadata**, including making a registry historical or current</li></ul>                                                                                                                                                                                   |
 
 The objectId is the registry's id: `programRegistry-` followed by the `registryCode` from the
@@ -898,12 +898,12 @@ A category for a registry's related conditions, such as confirmed or recorded in
 
 #### `PatientProgramRegistration`
 
-A patient's registration in a program registry.
+A patient’s registration in a program registry.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                 |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list`   | <ul><li>See the **Program registry** section in the patient sidebar (with `read`)</li><li>See the patients on a program registry's page</li><li>See a registration's status history</li><li>On mobile, see the **Program registries** menu item (`list` or `create`) and the patient's registrations</li></ul> |
-| `read`   | <ul><li>Open a patient's registry page from the patient sidebar</li><li>On mobile, open a registration, and let forms show the patient's registration details</li></ul>                                                                                                                                        |
+| `list`   | <ul><li>See the **Program registry** section in the patient sidebar (with `read`)</li><li>See the patients on a program registry's page</li><li>See a registration's status history</li><li>On mobile, see the **Program registries** menu item (`list` or `create`) and the patient’s registrations</li></ul> |
+| `read`   | <ul><li>Open a patient’s registry page from the patient sidebar</li><li>On mobile, open a registration, and let forms show the patient’s registration details</li></ul>                                                                                                                                        |
 | `write`  | <ul><li>**Update** a registration's status and related conditions</li><li>**Remove** a patient from a registry, or **Activate** a removed registration</li></ul>                                                                                                                                               |
 | `create` | <ul><li>**Add** a patient to a registry (**Add program registry**)</li><li>On mobile, use the add button in the **Program registry** section</li></ul>                                                                                                                                                         |
 | `delete` | <ul><li>**Delete** a registration (marks it recorded in error and removes its related conditions)</li></ul>                                                                                                                                                                                                    |
@@ -913,11 +913,11 @@ Also requires `read` for `Patient` and `read` for `ProgramRegistry` on that regi
 
 #### `PatientProgramRegistrationCondition`
 
-A related condition recorded on a patient's program registration.
+A related condition recorded on a patient’s program registration.
 
 | Verb     | What it grants                                                                                                |
 | :------- | :------------------------------------------------------------------------------------------------------------ |
-| `list`   | <ul><li>See the **Related conditions** on a patient's registry page</li></ul>                                 |
+| `list`   | <ul><li>See the **Related conditions** on a patient’s registry page</li></ul>                                 |
 | `read`   | <ul><li>Needed alongside `write` to change a related condition</li></ul>                                      |
 | `write`  | <ul><li>**Update condition**: change a related condition's category, including to recorded in error</li></ul> |
 | `create` | <ul><li>Add related conditions when adding a patient to a registry or using **Update**</li></ul>              |
@@ -929,14 +929,14 @@ Also requires `read` for `ProgramRegistry` on that registry to see the list.
 
 #### `Encounter`
 
-A patient's visit to a facility, and the screens and actions inside it.
+A patient’s visit to a facility, and the screens and actions inside it.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list`   | <ul><li>See a patient's encounter history on their **Summary** tab</li><li>See the document list on a patient's **Documents** tab (with `list` for `DocumentMetadata`)</li><li>Choose an encounter in **Link encounter** when booking a location</li></ul>                                                                                                                                                                                                                                         |
+| `list`   | <ul><li>See a patient’s encounter history on their **Summary** tab</li><li>See the document list on a patient’s **Documents** tab (with `list` for `DocumentMetadata`)</li><li>Choose an encounter in **Link encounter** when booking a location</li></ul>                                                                                                                                                                                                                                         |
 | `read`   | <ul><li>Open an encounter from the encounter history, or with **View encounter** on the current one</li><li>Use any tab inside an encounter (every tab needs it, alongside the tab's own permission)</li><li>See **Handover notes** in bed management (with other permissions)</li></ul>                                                                                                                                                                                                           |
 | `write`  | <ul><li>**Edit encounter details**, **Move patient**, **Finalise** or **Cancel** a planned move, and add an **Estimated discharge date**</li><li>Change the encounter type (**Admit to hospital**, **Transfer to Active ED care**, **Transfer to Emergency short stay**)</li><li>**Prepare discharge** and **Prepare discharge without being seen** (finalising needs `write` for `Discharge` as well)</li><li>Send an encounter's medications to pharmacy (with medication permissions)</li></ul> |
-| `create` | <ul><li>**Admit or check in** a patient</li><li>**Admit or check in** from an appointment (with `write` for `Appointment`)</li><li>Send a patient's ongoing medications to pharmacy when they have no open encounter, which creates one</li></ul>                                                                                                                                                                                                                                                  |
+| `create` | <ul><li>**Admit or check in** a patient</li><li>**Admit or check in** from an appointment (with `write` for `Appointment`)</li><li>Send a patient’s ongoing medications to pharmacy when they have no open encounter, which creates one</li></ul>                                                                                                                                                                                                                                                  |
 | `delete` | <ul><li>**Delete** an encounter from the actions menu in the encounter history</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 #### `Triage`
@@ -1018,13 +1018,13 @@ Vital signs recorded on an encounter's **Vitals** tab.
 
 #### `Charting`
 
-Charts recorded on an encounter's **Charts** tab and on a patient's program registry record,
+Charts recorded on an encounter's **Charts** tab and on a patient’s program registry record,
 controllable per chart.
 
 | Verb     | What it grants                                                                                                                                                                                                                                    |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `list`   | <ul><li>See the content of the **Charts** tab (a `list` on any one chart is enough)</li><li>See a chart in the chart type list</li><li>See the instances of a complex chart in an encounter (needs `list` on the complex chart's core)</li></ul>  |
-| `read`   | <ul><li>View a chart's recorded entries and graphs</li><li>Click a recorded value to see its edit history</li><li>See the instances of a complex chart on a patient's program registry record (needs `read` on the core)</li></ul>                |
+| `read`   | <ul><li>View a chart's recorded entries and graphs</li><li>Click a recorded value to see its edit history</li><li>See the instances of a complex chart on a patient’s program registry record (needs `read` on the core)</li></ul>                |
 | `write`  | <ul><li>Edit or clear a recorded chart value (when chart editing is turned on in settings)</li><li>**Edit** a complex chart instance's details (needs `write` on the core)</li></ul>                                                              |
 | `create` | <ul><li>**Record** a chart entry</li><li>Add a value to an existing entry (when chart editing is turned on in settings)</li><li>Add a new complex chart instance with the add button beside the chart list (needs `create` on the core)</li></ul> |
 | `delete` | <ul><li>**Delete** a complex chart instance (needs `delete` on the core)</li><li>**Delete** a photo recorded in a chart</li></ul>                                                                                                                 |
@@ -1091,7 +1091,7 @@ Documents uploaded against a patient or encounter, and patient letters.
 
 | Verb     | What it grants                                                                                                                                                                    |
 | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list`   | <ul><li>See the document list on a patient's **Documents** tab (needs `list` for `Encounter` as well)</li><li>See the document list on an encounter's **Documents** tab</li></ul> |
+| `list`   | <ul><li>See the document list on a patient’s **Documents** tab (needs `list` for `Encounter` as well)</li><li>See the document list on an encounter's **Documents** tab</li></ul> |
 | `read`   | <ul><li>Not currently checked</li></ul>                                                                                                                                           |
 | `write`  | <ul><li>Save an upload from **Add document** (the button needs `create` as well)</li></ul>                                                                                        |
 | `create` | <ul><li>Turns on the **Add document** button; saving the upload needs `write`</li><li>Create a **Patient letter**</li></ul>                                                       |
@@ -1115,10 +1115,10 @@ Outpatient appointments and location bookings in the Scheduling module.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                                                                                                |
 | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list`   | <ul><li>Open the **Outpatient appointments** and **Location bookings** screens (`list` or `read` is enough; with neither, the screen says you do not have permission)</li><li>See a patient's location bookings and outpatient appointments on their **Summary** tab (`list` or `read` is enough)</li><li>See appointments and bookings on the **Dashboard** (needs `read` as well)</li></ul> |
+| `list`   | <ul><li>Open the **Outpatient appointments** and **Location bookings** screens (`list` or `read` is enough; with neither, the screen says you do not have permission)</li><li>See a patient’s location bookings and outpatient appointments on their **Summary** tab (`list` or `read` is enough)</li><li>See appointments and bookings on the **Dashboard** (needs `read` as well)</li></ul> |
 | `read`   | <ul><li>Same screens as `list`: either verb opens them</li><li>See appointments and bookings on the **Dashboard** (needs `list` as well)</li></ul>                                                                                                                                                                                                                                            |
-| `write`  | <ul><li>**Modify** or **Cancel** an appointment or booking, and change its status from its details</li><li>**Cancel** from the actions menu in a patient's appointment and booking tables</li><li>**Admit or check in** from an appointment's details (needs `create` for `Encounter` as well)</li></ul>                                                                                      |
-| `create` | <ul><li>**Book appointment** and **Book location**, or click an empty calendar slot to book</li><li>**Book appointment** from a patient's **Summary** tab</li><li>Send a booking by email (**Email booking**)</li></ul>                                                                                                                                                                       |
+| `write`  | <ul><li>**Modify** or **Cancel** an appointment or booking, and change its status from its details</li><li>**Cancel** from the actions menu in a patient’s appointment and booking tables</li><li>**Admit or check in** from an appointment's details (needs `create` for `Encounter` as well)</li></ul>                                                                                      |
+| `create` | <ul><li>**Book appointment** and **Book location**, or click an empty calendar slot to book</li><li>**Book appointment** from a patient’s **Summary** tab</li><li>Send a booking by email (**Email booking**)</li></ul>                                                                                                                                                                       |
 
 ### Immunisations
 
@@ -1128,7 +1128,7 @@ Vaccinations recorded against a patient.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                            |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `list`   | <ul><li>See a patient's vaccine schedule and recorded vaccines on the **Vaccines** tab</li><li>Choose a vaccine when recording one</li><li>See vaccines on immunisation certificates</li><li>Needed, with `read`, to see the **Immunisation register**</li></ul>          |
+| `list`   | <ul><li>See a patient’s vaccine schedule and recorded vaccines on the **Vaccines** tab</li><li>Choose a vaccine when recording one</li><li>See vaccines on immunisation certificates</li><li>Needed, with `read`, to see the **Immunisation register**</li></ul>          |
 | `read`   | <ul><li>Needed, with `list`, to see the **Immunisation register**</li><li>See the circumstances on a recorded vaccine's **View** window</li><li>Choose vaccines in a report's vaccine filter</li><li>Needed, with `write`, to edit or delete a recorded vaccine</li></ul> |
 | `write`  | <ul><li>**Edit** a recorded vaccine</li><li>**Delete** a recorded vaccine (marks it as recorded in error)</li></ul>                                                                                                                                                       |
 | `create` | <ul><li>**Record vaccine**, or **Record** from the vaccine schedule</li></ul>                                                                                                                                                                                             |
@@ -1270,7 +1270,7 @@ Imaging requests raised in an encounter, and the results recorded against them.
 
 #### `Medication`
 
-Prescriptions, both within an encounter and on the patient's ongoing medications list.
+Prescriptions, both within an encounter and on the patient’s ongoing medications list.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                                                                                                                          |
 | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1338,10 +1338,10 @@ permissions.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                                                                       |
 | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list`   | <ul><li>See sensitive medications in the encounter medication table, the MAR, the print prescription and discharge windows, the patient's ongoing and last discharge medications, and the patient **Dispensed medications** table</li></ul>                                                                          |
+| `list`   | <ul><li>See sensitive medications in the encounter medication table, the MAR, the print prescription and discharge windows, the patient’s ongoing and last discharge medications, and the patient **Dispensed medications** table</li></ul>                                                                          |
 | `read`   | <ul><li>Open the details of a sensitive prescription, and open its doses on the MAR to record or view them</li><li>See sensitive medications on the **Active requests** and **Dispensed medications** lists, and dispense them</li><li>Send a sensitive medication to pharmacy</li></ul>                             |
 | `write`  | <ul><li>Pause, resume and discontinue a sensitive medication, including through the discharge workflow</li><li>Set discharge quantity and repeats for a sensitive medication</li><li>Edit the pharmacy note on a sensitive prescription</li><li>Include a sensitive medication when printing prescriptions</li></ul> |
-| `create` | <ul><li>Find sensitive drugs, and medication sets containing them, when prescribing, and prescribe them</li><li>Add a sensitive ongoing medication to an encounter, or to the patient's ongoing medications</li><li>On mobile, find sensitive drugs when prescribing</li></ul>                                       |
+| `create` | <ul><li>Find sensitive drugs, and medication sets containing them, when prescribing, and prescribe them</li><li>Add a sensitive ongoing medication to an encounter, or to the patient’s ongoing medications</li><li>On mobile, find sensitive drugs when prescribing</li></ul>                                       |
 
 ### Invoicing
 
@@ -1405,7 +1405,7 @@ reference data.
 
 #### `InvoiceInsurancePlan`
 
-Insurance plans that can cover a patient's invoice, managed as reference data.
+Insurance plans that can cover a patient’s invoice, managed as reference data.
 
 | Verb     | What it grants                                                                                                                                                                                                                                                        |
 | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

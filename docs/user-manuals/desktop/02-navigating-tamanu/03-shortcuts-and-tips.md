@@ -4,7 +4,7 @@ kind of field or screen it describes.
 ## Dates and times
 
 - **Fill in the current date or time.** Click a date, time, or date and time field and type a
-  lowercase **c**. The field fills in with today's date, and the current time where the field has
+  lowercase **c**. The field fills in with today’s date, and the current time where the field has
   one.
 - **Use the calendar's buttons.** Open the calendar beside a date field and click **Today**, or
   **Now** in a time field, to fill it in. Click **Clear** to empty it.
@@ -46,11 +46,11 @@ kind of field or screen it describes.
 
 ## Notes
 
-- **Keep the record in view.** The note dialog sits over the patient's record without hiding it, so
+- **Keep the record in view.** The note dialog sits over the patient’s record without hiding it, so
   you can scroll and read the record while you write. Drag the dialog's title bar to move it, or
   drag its edges to resize it.
-- **Finish the note before moving on.** You cannot leave the patient's record while a note is open.
-  See [Move around a patient's record](02-move-around-patient-record.md).
+- **Finish the note before moving on.** You cannot leave the patient’s record while a note is open.
+  See [Move around a patient’s record](02-move-around-patient-record.md).
 
 ## Scheduling
 
