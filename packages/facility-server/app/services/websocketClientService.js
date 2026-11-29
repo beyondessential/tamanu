@@ -1,7 +1,7 @@
 import { io } from 'socket.io-client';
+
 import { WS_PATH } from '@tamanu/constants';
 import { log } from '@tamanu/shared/services/logging';
-
 import { getSyncConfig } from '../serverConfig';
 import { CentralServerConnection } from '../sync/CentralServerConnection';
 import { getSyncSettings } from '../sync/syncSettings';
