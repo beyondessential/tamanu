@@ -6,7 +6,7 @@ import { getSyncConfig } from '../serverConfig';
 import { CentralServerConnection } from '../sync/CentralServerConnection';
 import { getSyncSettings } from '../sync/syncSettings';
 
-// spec: CWAKE#the-connection
+// spec: CWS#facility-server-connection
 const CENTRAL_SOCKET_SEND_TIMEOUT_MS = 30_000;
 
 const NOOP_CLIENT_SERVICE = /** @type {const} */ ({
@@ -45,7 +45,7 @@ export const defineWebsocketClientService = ({ deviceId }) => {
 
   let pendingSendCount = 0;
 
-  // spec: CWAKE#the-connection
+  // spec: CWS#facility-server-connection
   /**
    * Resolves once central has acknowledged the message or the wait for it has ended. A message
    * central doesn't acknowledge in time is dropped rather than held for a later connection.
