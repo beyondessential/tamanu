@@ -22,9 +22,8 @@ Many actions need several permissions together. Opening a patient’s allergies,
 the reference says so.
 
 > [!CAUTION]\
-> Permissions granted through the permissions matrix only take effect once **Use
-> hardcoded permissions** is turned off. See
-> [Permissions source](02-settings.md#permissions-source).
+> Permissions granted through the permissions matrix only take effect once **Use hardcoded
+> permissions** is turned off. See [Permissions source](02-settings.md#permissions-source).
 
 Permissions sync to facility servers and mobile devices, so a change reaches staff once their device
 has synced.
@@ -125,9 +124,10 @@ in the `objectId` column of the matrix:
 How each record's id is formed is set out under its noun below. The id must match an existing record
 exactly, or the import errors with `Invalid objectId`.
 
-> [!WARNING] A permission with no `objectId` applies to every record of that noun, and per-record
-> permissions cannot narrow it. To restrict a role to some forms, charts, reports or registries,
-> grant only the per-record permissions and leave out the general one.
+> [!WARNING]\
+> A permission with no `objectId` applies to every record of that noun, and per-record permissions
+> cannot narrow it. To restrict a role to some forms, charts, reports or registries, grant only the
+> per-record permissions and leave out the general one.
 
 A per-record permission also satisfies checks that are made against the noun as a whole. For
 example, `read` for a single report opens the whole **Reports** screen in the admin panel, and

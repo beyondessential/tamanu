@@ -88,8 +88,9 @@ Required to manage medication related settings:
 This feature flags a medication as sensitive, so that only users with the required permissions can
 view and interact with it.
 
-> [!WARNING] Use this feature rarely. Medication information is critical for safe care, and hiding
-> it from staff without the permission carries clinical risk.
+> [!WARNING]\
+> Use this feature rarely. Medication information is critical for safe care, and hiding it from
+> staff without the permission carries clinical risk.
 
 To configure a medication as sensitive:
 

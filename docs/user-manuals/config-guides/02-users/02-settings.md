@@ -40,9 +40,9 @@ into the deployment.
 | Default      | Enabled                         |
 
 > [!CAUTION]\
->  While this setting is on, the permissions matrix has no effect: roles and permissions
-> can be imported and edited, but users are granted only the built-in permissions. A user whose role
-> is not one of the built-in roles cannot use Tamanu at all. Turn it off before relying on imported
+>  While this setting is on, the permissions matrix has no effect: roles and permissions can be
+> imported and edited, but users are granted only the built-in permissions. A user whose role is not
+> one of the built-in roles cannot use Tamanu at all. Turn it off before relying on imported
 > permissions.
 
 The built-in roles are `admin`, which can do everything, `practitioner`, a broad clinical role, and
@@ -99,6 +99,7 @@ are unaffected, but a facility server set up with an account of another role nee
 too. A user must also be able to access every facility they sync, as set out under
 [Facility access](#facility-access), whether or not this setting is on.
 
-> [!WARNING] The `sync` verb is not shown on the **Edit** tab of the **Permissions** screen, so it
-> can only be granted through the `Permission` tab of the permissions matrix. Grant it to the roles
-> that need to sync before turning this setting on, or those users will be unable to sync.
+> [!WARNING]\
+> The `sync` verb is not shown on the **Edit** tab of the **Permissions** screen, so it can only be
+> granted through the `Permission` tab of the permissions matrix. Grant it to the roles that need to
+> sync before turning this setting on, or those users will be unable to sync.
