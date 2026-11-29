@@ -33,7 +33,7 @@ describe('wakeCentral', () => {
     });
   });
 
-  it('swallows a failed request, as socket.io buffers the message', async () => {
+  it('swallows a failed request, as the message is still sent', async () => {
     fetch.mockRejectedValue(new Error('central is down'));
 
     await expect(wakeCentral('device-1')).resolves.toBeUndefined();

@@ -21,10 +21,7 @@ vi.mock('../../app/utils/wakeCentral', () => ({
 
 vi.mock('../../app/services/websocketClientService', () => ({
   defineWebsocketClientService: () => ({
-    getClient: () => null,
-    emit: (eventName, ...args) => calls.log.push(['emit', eventName, ...args]),
-    listenOnce: () => {},
-    removeListener: () => {},
+    emit: async (eventName, ...args) => void calls.log.push(['emit', eventName, ...args]),
   }),
 }));
 
