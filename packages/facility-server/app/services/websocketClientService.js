@@ -28,16 +28,20 @@ export const defineWebsocketClientService = ({ deviceId }) => {
   }
 
   const url = new URL(host);
-  // Central only accepts connections from clients that hold an access token
-  const centralServer = new CentralServerConnection({ deviceId });
-
   const client = io(url.toString(), {
     path: WS_PATH,
     transports: ['websocket', 'webtransport'],
-    // Read on every attempt, so a reconnection carries the current token
-    auth: sendToken => sendToken({ token: centralServer.getToken() }),
     autoConnect: false,
   });
+
+  // Central only accepts connections from clients that hold an access token. A connection to
+  // central that already holds one refreshes it, retrying on the sync backoff, where a new one
+  // makes a single login attempt.
+  const logIn = async () => {
+    const centralServer = new CentralServerConnection({ deviceId });
+    await centralServer.connect(false, getSyncSettings().timeout);
+    client.auth = { token: centralServer.getToken() };
+  };
 
   let pendingSendCount = 0;
 
@@ -50,7 +54,7 @@ export const defineWebsocketClientService = ({ deviceId }) => {
     pendingSendCount++;
     try {
       if (!client.active) {
-        await centralServer.connect(false, getSyncSettings().timeout);
+        await logIn();
         // Another message may have opened the connection while this one was logging in
         if (!client.active) client.connect();
       }

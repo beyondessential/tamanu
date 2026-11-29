@@ -160,6 +160,9 @@ describe('the facility server socket to central', () => {
 
     expect(client.connect).toHaveBeenCalledTimes(2);
     expect(client.disconnect).toHaveBeenCalledTimes(2);
+    // A connection to central that holds a token would refresh it on the sync backoff
+    expect(CentralServerConnection).toHaveBeenCalledTimes(2);
+    expect(client.auth).toEqual({ token: 'token' });
   });
 
   it('does nothing while the facility server has no central server to connect to', async () => {
