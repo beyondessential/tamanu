@@ -12,7 +12,7 @@ sidebar.
   <figcaption>Click <b>Dashboard</b> in the sidebar to open your dashboard.</figcaption>
 </figure>
 
-# Before you start
+## Before you start
 
 What your dashboard shows depends on your permissions and how your site is set up:
 
@@ -26,7 +26,7 @@ What your dashboard shows depends on your permissions and how your site is set u
 If none of these show, the dashboard shows **Welcome to Tamanu!** instead. Contact your system
 administrator if you believe you should see a section that is missing.
 
-# Open a recently viewed patient
+## Open a recently viewed patient
 
 **Recently viewed** appears at the top of the dashboard once you have opened a patient's record.
 
@@ -57,7 +57,7 @@ administrator if you believe you should see a section that is missing.
      <figcaption>Click a patient's card to open their record.</figcaption>
    </figure>
 
-# Check today's appointments
+## Check today's appointments
 
 1. Find **Today's appointments**.
 
@@ -88,7 +88,7 @@ administrator if you believe you should see a section that is missing.
      <figcaption>Click <b>View all…</b> to open the outpatient appointments calendar.</figcaption>
    </figure>
 
-# Check today's bookings
+## Check today's bookings
 
 1. Find **Today's bookings**.
 
@@ -117,7 +117,7 @@ administrator if you believe you should see a section that is missing.
      <figcaption>Click <b>View all…</b> to open the location bookings calendar.</figcaption>
    </figure>
 
-# Check your notifications
+## Check your notifications
 
 Tamanu notifies you when:
 

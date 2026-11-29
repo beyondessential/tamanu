@@ -8,13 +8,13 @@ the permissions required see [Permissions](03-permissions.md).
 
 ---
 
-# Reference Data Types
+## Reference Data Types
 
 See the
 [Tamanu Reference Data Manual](https://beyond-essential.slab.com/public/posts/tamanu-reference-data-manual-intf5xei)
 for how importing works.
 
-## Drug
+### Drug
 
 The `Drug` reference data type configures the medication list available when prescribing.
 
@@ -62,7 +62,7 @@ Where \* is a required field.
 
 Stock levels are recorded in additional columns, one per facility, as described below.
 
-### Stock levels
+#### Stock levels
 
 To record stock levels for a facility, add a column whose header is that facility's id. There is no
 column named `facilityId`: any column header that is not one of the columns above is read as a
@@ -90,7 +90,7 @@ Where a facility has mSupply as its source of truth for stock on hand, the impor
 overwrite that facility's stock levels. See the [Dispensing](../16-dispensing/) configuration
 guides.
 
-### Dose and dispensing quantity limits
+#### Dose and dispensing quantity limits
 
 The `doseMin`, `doseMax`, `dispensingQuantityMin` and `dispensingQuantityMax` columns set the dose and
 dispensing quantity expected for a drug. They help staff catch unit mix-ups, such as 500 tablets entered
@@ -135,7 +135,7 @@ Prescribing on mobile does not check the limits.
 
 ---
 
-## Medication Sets
+### Medication Sets
 
 A medication set is a pre-configured group of medications commonly prescribed together for a
 specific condition or protocol, enabling faster ordering and standardised care.
@@ -148,7 +148,7 @@ An example medication set is a standard set of medications prescribed following 
 
 Two reference data types configure medication sets: `Medication Template` and `Medication Set`.
 
-### Medication Template
+#### Medication Template
 
 `Medication Template` defines the default prescription details for each medication within a set.
 
@@ -183,7 +183,7 @@ A template's dose is checked against its drug's limits when the template is impo
 **Manage** tab. Changing a drug's limits later does not re-check existing templates, though a set item
 outside the new limits shows a warning when it is edited before the set is prescribed.
 
-### Medication Set
+#### Medication Set
 
 `Medication Set` defines which medications are included in a set. Import it after, or at the same
 time as, Medication Template so the templates it references already exist.
@@ -213,14 +213,14 @@ that does not exist, reports an error.
 
 ---
 
-## Prescriber
+### Prescriber
 
 The list of prescribers is populated from the active users in your Tamanu deployment. To add a new
 user, see Users: Creating and Managing Users.
 
 ---
 
-## Medication Not Given Reason
+### Medication Not Given Reason
 
 > [!CAUTION] This reference data type must be configured to complete the medication administration
 > record workflow when a medication is recorded as not given. Without it, staff cannot record a
@@ -242,12 +242,12 @@ Where \* is a required field.
 
 ---
 
-# Hard coded fields
+## Hard coded fields
 
 The following fields are hard coded in Tamanu and cannot be configured. To request a new value, make
 a request to your system administrator or Tamanu project manager.
 
-## Units
+### Units
 
 Used for `dosingUnit` and `dispensingUnit`. Input the value exactly as shown.
 
@@ -263,7 +263,7 @@ Each unit also has a short label used where the design requires a more compact d
 the dose is more than one, and each dosing unit carries an administration verb such as Take, Give,
 Apply, Insert, Inhale or Administer, which appears on patient-facing instructions.
 
-## Route of administration
+### Route of administration
 
 Input the value shown in the left column. Where a route displays differently in Tamanu, the display
 label is shown alongside it.
@@ -286,7 +286,7 @@ label is shown alongside it.
 | topical       | Topical      |
 | vaginal       | Vaginal      |
 
-## Frequency
+### Frequency
 
 Tamanu includes a list of frequencies supporting common dosing patterns. The selected frequency
 determines the default administration schedule for the prescribed medication, which can be edited
@@ -317,7 +317,7 @@ when prescribing.
 > times for `Hourly` and `Half-hourly` are fixed. Configuring administration times for these
 > frequencies has no effect.
 
-### Searching by synonym
+#### Searching by synonym
 
 Frequency selection supports searching by synonym. For example `Daily at night` is also searchable
 by `nocte` and `nightly`. When searching by a synonym the primary frequency is returned with its

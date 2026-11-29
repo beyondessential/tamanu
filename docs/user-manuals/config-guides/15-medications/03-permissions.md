@@ -6,11 +6,11 @@ the module's settings see [Settings](02-settings.md).
 
 ---
 
-# Permissions
+## Permissions
 
 See [Users permissions](../02-users/03-permissions.md) for how roles and permissions work in Tamanu.
 
-## Prescriptions and ongoing medications
+### Prescriptions and ongoing medications
 
 Required to prescribe a medication and manage the ongoing medications list:
 
@@ -21,7 +21,7 @@ Required to prescribe a medication and manage the ongoing medications list:
 | `write` for `Medication`  | <ul><li>Pause and resume a medication</li><li>Discontinue a medication, including through the discharge workflow</li><li>Set discharge quantity and repeats for a medication</li></ul>                                       |
 | `create` for `Medication` | <ul><li>Create a new prescription through an encounter</li><li>Add existing ongoing medications to an encounter</li><li>Create a new ongoing medication record through the patient-level ongoing medications table</li></ul> |
 
-## Sensitive medication permissions
+### Sensitive medication permissions
 
 Required to view, manage and prescribe medications flagged as sensitive. See
 [Sensitive medications](#sensitive-medications):
@@ -33,7 +33,7 @@ Required to view, manage and prescribe medications flagged as sensitive. See
 | `write` for `SensitiveMedication`  | <ul><li>Pause and resume a sensitive medication</li><li>Discontinue a sensitive medication, including through the discharge workflow</li><li>Set discharge quantity and repeats for a sensitive discharge medication</li><li>Print a sensitive prescription</li></ul>                                                                         |
 | `create` for `SensitiveMedication` | <ul><li>Find sensitive medications, and medication sets containing them, when prescribing on desktop and mobile, and create a prescription for them</li><li>Add existing ongoing sensitive medications to an encounter</li><li>Create a new ongoing sensitive medication record through the patient-level ongoing medications table</li></ul> |
 
-## Medication administration record
+### Medication administration record
 
 Required to view the MAR, record administration and manage records:
 
@@ -44,7 +44,7 @@ Required to view the MAR, record administration and manage records:
 | `write` for `MedicationAdministration`  | <ul><li>Record a medication error</li><li>Change the status of an administration record</li><li>Edit administration record details</li><li>Add an additional dose to an administration record</li></ul> |
 | `create` for `MedicationAdministration` | <ul><li>Record a medication administration, as either given or not given</li></ul>                                                                                                                      |
 
-## Medication due tasks
+### Medication due tasks
 
 Required to see medication due tasks on the clinician dashboard:
 
@@ -52,7 +52,7 @@ Required to see medication due tasks on the clinician dashboard:
 | :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
 | `read` for `MedicationDueTask` | <ul><li>View medication due tasks in the clinician dashboard 'Upcoming tasks' table. Also requires `read` for `Tasking`</li></ul> |
 
-## Pharmacy note
+### Pharmacy note
 
 Required for the pharmacy note functionality. Both also require `write` for `Medication`:
 
@@ -61,9 +61,9 @@ Required for the pharmacy note functionality. Both also require `write` for `Med
 | `write` for `MedicationPharmacyNote`  | <ul><li>Edit an existing pharmacy note</li></ul>                                                                                              |
 | `create` for `MedicationPharmacyNote` | <ul><li>Record a new pharmacy note. Without this permission the field is read only</li><li>Select **Display pharmacy notes on MAR**</li></ul> |
 
-## Admin panel
+### Admin panel
 
-### Reference data
+#### Reference data
 
 All reference data types require `ReferenceData` permissions for import and export:
 
@@ -72,7 +72,7 @@ All reference data types require `ReferenceData` permissions for import and expo
 | `write` and `create` for `ReferenceData` | <ul><li>Import reference data</li></ul> |
 | `list` for `ReferenceData`               | <ul><li>Export reference data</li></ul> |
 
-### Settings
+#### Settings
 
 Required to manage medication related settings:
 
@@ -83,7 +83,7 @@ Required to manage medication related settings:
 
 ---
 
-# Sensitive medications
+## Sensitive medications
 
 This feature flags a medication as sensitive, so that only users with the required permissions can
 view and interact with it.

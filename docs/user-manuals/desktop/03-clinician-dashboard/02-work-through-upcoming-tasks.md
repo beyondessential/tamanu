@@ -1,12 +1,12 @@
 **Upcoming tasks** on your dashboard lists the tasks waiting to be done for patients at your
 facility, so you can plan your shift. Start from your dashboard.
 
-# Before you start
+## Before you start
 
 **Upcoming tasks** shows only if your site uses tasks and you have permission to view them. Contact
 your system administrator if you believe you should see it.
 
-# Steps
+## Steps
 
 1. Find **Upcoming tasks** on your dashboard.
 

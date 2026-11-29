@@ -1,7 +1,7 @@
 Shortcuts and small tricks that save time in Tamanu Desktop. Each one works wherever you meet the
 kind of field or screen it describes.
 
-# Dates and times
+## Dates and times
 
 - **Fill in the current date or time.** Click a date, time, or date and time field and type a
   lowercase **c**. The field fills in with today's date, and the current time where the field has
@@ -13,7 +13,7 @@ kind of field or screen it describes.
 - **See a date in full.** Point at a date anywhere in Tamanu to see it written out with the day of
   the week, and the time where there is one.
 
-# Searching
+## Searching
 
 - **Search with part of a name or number.** The **NHN**, **First name** and **Last name** search
   fields find what you type anywhere in the value, in capitals or not. Typing `toni` in **Last
@@ -27,13 +27,13 @@ kind of field or screen it describes.
   value. Type it, then select the option ending in **(item not in list)**. This needs permission, so
   contact your system administrator if you believe you should be able to.
 
-# Lists and tables
+## Lists and tables
 
 - **Read text that is cut short.** Point at text ending in an ellipsis (…) to read all of it.
 - **Download more than one page.** **Download** under a table saves only the rows on the current
   page. To save more, raise the number of rows shown at the bottom of the table first.
 
-# Encounters
+## Encounters
 
 - **Put the tabs in your order.** Drag an encounter's tabs, such as **Vitals** and **Notes**, into
   the order you use them. Tamanu saves the order to your account, so it is the same in every
@@ -44,7 +44,7 @@ kind of field or screen it describes.
 - **Spot edited values.** An asterisk (\*) after a value means it has been edited since it was
   recorded.
 
-# Notes
+## Notes
 
 - **Keep the record in view.** The note dialog sits over the patient's record without hiding it, so
   you can scroll and read the record while you write. Drag the dialog's title bar to move it, or
@@ -52,7 +52,7 @@ kind of field or screen it describes.
 - **Finish the note before moving on.** You cannot leave the patient's record while a note is open.
   See [Move around a patient's record](02-move-around-patient-record.md).
 
-# Scheduling
+## Scheduling
 
 - **Move between days with the arrow keys.** On **Outpatient appointments**, and **Location
   bookings** in **Daily** view, click a day in the strip of days, then press the left or right arrow
@@ -69,7 +69,7 @@ kind of field or screen it describes.
 - **See a booking in full.** Point at a booking or appointment to see its full time and patient
   name, which may be cut short on the calendar.
 
-# What Tamanu remembers
+## What Tamanu remembers
 
 - **Saved to your account:** your encounter tab order, the chart you last chose on the **Charts**
   tab, and which measures you chose to show together in a graph.

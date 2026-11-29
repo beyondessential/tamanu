@@ -10,7 +10,7 @@ patient's encounter.
   <figcaption>Click <b>Record vitals</b> on the encounter's <b>Vitals</b> tab.</figcaption>
 </figure>
 
-# Steps
+## Steps
 
 1. Open the **Vitals** tab.
 

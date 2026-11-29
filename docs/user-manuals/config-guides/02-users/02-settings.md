@@ -7,7 +7,7 @@ For the users, roles and permissions matrix these settings act on see
 
 ---
 
-# Settings
+## Settings
 
 Settings are managed in the Settings admin panel. All the settings in this guide are in the **Auth**
 category, which is marked high risk: they are changed by a user with the `admin` role, and other
@@ -25,7 +25,7 @@ Login lockout, idle logout, password reset and mobile device registration are co
   <figcaption>The <b>Auth</b> settings, each marked high risk.</figcaption>
 </figure>
 
-## Permissions source
+### Permissions source
 
 Tamanu holds a built-in set of permissions for a few fixed roles, and uses those instead of the
 permissions matrix while this setting is on. Turn it off to use the roles and permissions imported
@@ -50,7 +50,7 @@ The built-in roles are `admin`, which can do everything, `practitioner`, a broad
 Until the setting is saved, a deployment upgraded from a version before v2.62 keeps the value from
 its server configuration, where this option was held before it became a setting.
 
-## Facility access
+### Facility access
 
 By default every user can log in to every facility. To limit users to the facilities they are linked
 to, turn this setting on.
@@ -79,7 +79,7 @@ the [Deploying Tamanu](../01-deploying-tamanu/) configuration guides.
 Users with the `admin` role can log in to every facility, including sensitive ones, regardless of
 these rules.
 
-## Sync restriction
+### Sync restriction
 
 By default any user can sync. Mobile devices sync as the user logged in to them, so this decides who
 can use Tamanu Mobile. To limit syncing to users whose role permits it, turn this setting on.

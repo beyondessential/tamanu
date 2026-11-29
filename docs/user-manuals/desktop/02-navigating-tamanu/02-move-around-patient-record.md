@@ -1,7 +1,7 @@
 Get back to a patient you have opened recently, and move between the levels of their record. Start
 from the **Dashboard**, or a patient list under **Patients** in the sidebar.
 
-# Open a recently viewed patient
+## Open a recently viewed patient
 
 1. Open the **Dashboard**, or **All patients**, **Inpatients** or **Outpatients** under
    **Patients**. See [Use the sidebar](01-use-sidebar.md).
@@ -26,7 +26,7 @@ from the **Dashboard**, or a patient list under **Patients** in the sidebar.
      <figcaption>Click a patient in <b>Recently viewed</b> to open their record.</figcaption>
    </figure>
 
-# Move between the levels of a record
+## Move between the levels of a record
 
 The bar at the top of a patient's record shows where you are. It starts with the patient list you
 came from, such as **All Patients** or **Inpatients**, then the patient's name, then the part of the

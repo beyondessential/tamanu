@@ -58,19 +58,21 @@ This matches how the work is done: reference data is imported or managed, settin
 admin panel, permissions are assigned to roles.
 
 Each guide opens with a **lead paragraph and no H1** (the title displays separately), naming what it
-covers and linking to its two siblings. Use horizontal rules between major sections.
+covers and linking to its two siblings. **A guide has no H1 anywhere**: H1 is reserved for
+the guide’s own title, which the published page supplies, so its major sections start at `##`. Use
+horizontal rules between major sections.
 
 **The module README** carries the overview, a pointer to the implementation guide, scope limitations,
 and anything belonging to no single surface.
 
 Sections within each guide:
 
-- `01-reference-data.md` — `# Reference Data Types`, one `##` per type, each with a details table, then a
-  columns table. Then `# Hard coded fields`: the values each field permits, noting that changing them
+- `01-reference-data.md` — `## Reference Data Types`, one `###` per type, each with a details table, then
+  a columns table. Then `## Hard coded fields`: the values each field permits, noting that changing them
   needs a code change requested through a system administrator or project manager
-- `02-settings.md` — `# Settings`, then feature and workflow sections stating what needs configuring and
+- `02-settings.md` — `## Settings`, then feature and workflow sections stating what needs configuring and
   what works without it
-- `03-permissions.md` — `# Permissions` grouped by functional area, then permission-gated features
+- `03-permissions.md` — `## Permissions` grouped by functional area, then permission-gated features
 
 **Cross-cutting sections** go where a reader would look: permitted values with the reference data that
 accepts them; behaviour a setting turns on with that setting; a permission-gated feature with its
@@ -169,7 +171,7 @@ prose.
 ## Version flagging
 
 Flag anything unavailable in older deployments with the version it is supported from, as **prose where
-it applies**: in the heading it qualifies (`# Sensitive medications (supported from v2.39 onwards)`) or
+it applies**: in the heading it qualifies (`## Sensitive medications (supported from v2.39 onwards)`) or
 in the specific table cell. Where the consequence needs spelling out, follow the heading with a
 `> [!NOTE]` saying what earlier deployments cannot do.
 
