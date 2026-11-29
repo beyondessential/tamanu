@@ -89,12 +89,12 @@ column is explained in words above its table.
 
 ## Settings blocks
 
-Order each setting **heading, description, then the block**. Anything listing the setting's possible
+Order each setting **heading, description, then the block**. Anything listing the setting’s possible
 values goes after the block.
 
 ```markdown
 | Field        | Value                      |
-| ------------ | -------------------------- |
+| :----------- | :------------------------- |
 | Scope        | Facility (single facility) |
 | Category     | Medication                 |
 | Sub-category | Pharmacy orders            |
@@ -131,10 +131,10 @@ module is renumbered.
 **Column tables** use `Column name | Description`:
 
 ```markdown
-| Column name    | Description                                                             |
-| -------------- | ----------------------------------------------------------------------- |
-| id \*          | Unique id for the drug. Letters, numbers and hyphens only.              |
-| dispensingUnit | The unit pharmacy dispenses in. Defaults to the dosing unit if not set. |
+| Column name      | Description                                                             |
+| :--------------- | :---------------------------------------------------------------------- |
+| `id` \*          | Unique id for the drug. Letters, numbers and hyphens only.              |
+| `dispensingUnit` | The unit pharmacy dispenses in. Defaults to the dosing unit if not set. |
 ```
 
 - Mark required columns with `*`, and state `Where * is a required field.` once above the table. The
@@ -158,7 +158,7 @@ Alerts cannot sit in a table cell, so anything needing a callout goes outside th
 Use GitHub's alert syntax, which the Tamanu Knowledge Base supports:
 
 | Kind              | Syntax         | Renders | Use for                                                   |
-| ----------------- | -------------- | ------- | --------------------------------------------------------- |
+| :---------------- | :------------- | :------ | :-------------------------------------------------------- |
 | Note              | `> [!NOTE]`    | Blue    | General information, and version availability             |
 | Configuration tip | `> [!TIP]`     | Green   | Advice that makes configuration easier                    |
 | Required          | `> [!CAUTION]` | Red     | Something that must be configured, or the workflow breaks |
