@@ -13,6 +13,13 @@ export const getEncounterStartDateLabel = encounterType => {
           data-testid="translatedtext-dn4a"
         />
       );
+    case ENCOUNTER_TYPES.PRE_ADMISSION:
+      return (
+        <TranslatedText
+          stringId="encounter.plannedAdmissionDate.label"
+          fallback="Planned admission date"
+        />
+      );
     case ENCOUNTER_TYPES.OBSERVATION:
     case ENCOUNTER_TYPES.EMERGENCY:
     case ENCOUNTER_TYPES.TRIAGE:

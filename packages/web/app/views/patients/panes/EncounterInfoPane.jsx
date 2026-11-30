@@ -32,7 +32,7 @@ import { isInpatient } from '../../../utils/isInpatient';
 import { isEmergencyPatient } from '../../../utils/isEmergencyPatient';
 import { TranslatedReferenceData } from '../../../components/Translation/index.js';
 import { ThemedTooltip } from '../../../components/Tooltip.jsx';
-import { ENCOUNTER_TYPE_LABELS, FORM_TYPES } from '@tamanu/constants';
+import { ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPES, FORM_TYPES } from '@tamanu/constants';
 import {
   DateField,
   Field,
@@ -253,7 +253,9 @@ export const EncounterInfoPane = React.memo(({ encounter, getSetting, patientBil
   const [areMoreDetailsShown, setAreMoreDetailsShown] = useState(false);
   const canWriteEncounter = ability.can('write', 'Encounter');
   // Emergency encounters show neither of the less-used details, so there is nothing to reveal.
-  const hasMoreDetails = !isEmergencyPatient(encounter.encounterType);
+  const isPreAdmission = encounter.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  // A pre-admission shows its patient type and referral source up front, so has nothing to reveal.
+  const hasMoreDetails = !isEmergencyPatient(encounter.encounterType) && !isPreAdmission;
 
   const triage = encounter.triages?.[0];
 
@@ -309,7 +311,7 @@ export const EncounterInfoPane = React.memo(({ encounter, getSetting, patientBil
             />
           )}
           {/* Emergency encounters have no more details, and their price list follows the patient type */}
-          {isEmergencyPatient(encounter.encounterType) && (
+          {(isEmergencyPatient(encounter.encounterType) || isPreAdmission) && (
             <InfoCardItem
               label={
                 <TranslatedText
@@ -323,19 +325,22 @@ export const EncounterInfoPane = React.memo(({ encounter, getSetting, patientBil
               data-testid="infocarditem-3svu"
             />
           )}
-          <InfoCardItem
-            label={
-              <TranslatedText
-                stringId="general.location.label"
-                fallback="Location"
-                data-testid="translatedtext-iwqn"
-              />
-            }
-            value={getFullLocationName(encounter?.location)}
-            icon={locationIcon}
-            data-testid="infocarditem-82xq"
-          />
-          {isInpatient(encounter?.encounterType) && (
+          {/* A pre-admission is held at a placeholder location, which is never shown */}
+          {!isPreAdmission && (
+            <InfoCardItem
+              label={
+                <TranslatedText
+                  stringId="general.location.label"
+                  fallback="Location"
+                  data-testid="translatedtext-iwqn"
+                />
+              }
+              value={getFullLocationName(encounter?.location)}
+              icon={locationIcon}
+              data-testid="infocarditem-82xq"
+            />
+          )}
+          {(isInpatient(encounter?.encounterType) || isPreAdmission) && (
             <InfoCardItem
               label={
                 <TranslatedText
@@ -355,7 +360,10 @@ export const EncounterInfoPane = React.memo(({ encounter, getSetting, patientBil
             label={getEncounterStartDateLabel(encounter.encounterType)}
             value={
               <>
-                <DateDisplay date={encounter.startDate} data-testid="datedisplay-fa08" />{' '}
+                <DateDisplay
+                  date={isPreAdmission ? encounter.plannedAdmissionDate : encounter.startDate}
+                  data-testid="datedisplay-fa08"
+                />{' '}
                 {isInpatient(encounter?.encounterType) && (
                   <LengthOfStayDisplay
                     startDate={encounter.startDate}
@@ -467,21 +475,36 @@ export const EncounterInfoPane = React.memo(({ encounter, getSetting, patientBil
               />
             </>
           ) : (
-            <InfoCardItem
-              label={
-                <TranslatedText
-                  stringId="encounter.reasonForEncounter.label"
-                  fallback="Reason for encounter"
-                  data-testid="translatedtext-3602"
+            <>
+              {isPreAdmission && !getSetting(`referralSourceId.hidden`) && (
+                <InfoCardItem
+                  label={
+                    <TranslatedText
+                      stringId="general.localisedField.referralSourceId.label"
+                      fallback="Referral source"
+                    />
+                  }
+                  value={getReferralSource(encounter)}
+                  icon={referralSourceIcon}
+                  data-testid="infocarditem-referralSource"
                 />
-              }
-              value={encounter.reasonForEncounter}
-              icon={reasonForEncounterIcon}
-              $whiteSpace="normal"
-              // Keeps a long reason clear of the toggle for more details.
-              style={{ paddingRight: 104 }}
-              data-testid="infocarditem-axjq"
-            />
+              )}
+              <InfoCardItem
+                label={
+                  <TranslatedText
+                    stringId="encounter.reasonForEncounter.label"
+                    fallback="Reason for encounter"
+                    data-testid="translatedtext-3602"
+                  />
+                }
+                value={encounter.reasonForEncounter}
+                icon={reasonForEncounterIcon}
+                $whiteSpace="normal"
+                // Keeps a long reason clear of the toggle for more details.
+                style={{ paddingRight: 104 }}
+                data-testid="infocarditem-axjq"
+              />
+            </>
           )}
         </InfoCardColumn>
         {hasMoreDetails && areMoreDetailsShown && (
