@@ -30,6 +30,7 @@ One of:
 - `triage`
 - `surveyResponse`
 - `vaccination`
+- `preAdmission`
 {% enddocs %}
 
 {% docs encounter_history__actor_id %}
