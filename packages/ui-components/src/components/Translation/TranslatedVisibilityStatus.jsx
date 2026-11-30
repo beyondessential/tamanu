@@ -13,6 +13,9 @@ export const VISIBILITY_STATUS_TRANSLATIONS = /** @type {const} */ ({
   [VISIBILITY_STATUSES.MERGED]: (
     <TranslatedText stringId="visibilityStatus.merged" fallback="Merged" />
   ),
+  [VISIBILITY_STATUSES.SYSTEM]: (
+    <TranslatedText stringId="visibilityStatus.system" fallback="System" />
+  ),
 });
 
 export function TranslatedVisibilityStatus({ visibilityStatus }) {
