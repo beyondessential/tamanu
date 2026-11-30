@@ -81,7 +81,9 @@ export const noteListHandler = recordType =>
       replacements.noteTypeId = noteTypeId;
     }
     if (search) {
-      filterClauses.push('latest.content ILIKE :search');
+      // Content carries inline <b>, <i> and <u> style tags, which would otherwise break up a
+      // phrase that is only partly styled.
+      filterClauses.push("regexp_replace(latest.content, '</?[biu]>', '', 'g') ILIKE :search");
       replacements.search = likePattern`%${search}%`;
     }
     if (authorId) {
