@@ -2,6 +2,11 @@
 set -eu
 . "$RIG_RECIPE_DIR/lib.sh"
 
+# Seeding commits row by row, and waiting on a disk sync for each takes many minutes on a slow disk.
+# These templates are rebuilt from scratch if lost, so a commit need not be durable while they seed.
+no_sync_wait() { admin_sql "ALTER DATABASE \"$1\" SET synchronous_commit = off"; }
+
+no_sync_wait "$(db_name)"
 central upgrade
 central provision "$RIG_RECIPE_DIR/provisioning.json5"
 central rebuildSyncLookup
@@ -17,6 +22,7 @@ wait_for "http://127.0.0.1:$port/api/public/ping"
 for n in 1 2; do
   template=$(facility_template "$n")
   admin_sql "DROP DATABASE IF EXISTS $template WITH (FORCE)" "CREATE DATABASE $template"
+  no_sync_wait "$template"
   (
     export DATABASE_URL="$(db_url "$template")" SYNC_URL="$(sync_url "$port" "$n")" TAMANU_FACILITY_IDS="facility-$n"
     facility upgrade
