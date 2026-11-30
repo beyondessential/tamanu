@@ -1,6 +1,6 @@
 {
   "name": "@tamanu/settings",
-  "version": "2.64.9",
+  "version": "2.64.10",
   "private": true,
   "description": "BES - Settings",
   "main": "./src/index",
