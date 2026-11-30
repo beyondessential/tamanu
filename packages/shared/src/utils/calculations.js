@@ -48,6 +48,10 @@ export function runCalculations(components, values) {
         if (Number.isNaN(value)) {
           throw new Error('Value is NaN');
         }
+        // math.js gives lists and complex numbers back as objects, which are not answers
+        if (typeof value === 'object') {
+          throw new Error('Value is not a single value');
+        }
         const config = getConfigObject(c.id, c.config);
         if (config.rounding) {
           value = parseFloat(parseFloat(value).toFixed(config.rounding));
