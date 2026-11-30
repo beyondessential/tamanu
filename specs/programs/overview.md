@@ -13,6 +13,7 @@ Applies to programs, surveys, and form submissions.
 - The operators a calculation can use are `+`, `-`, `*`, `/`, `%` (or `mod`), `^`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `and`, `or`, `xor` and `not`. Comparisons can be chained (`a <= x < b`).
 - The functions a calculation can call are `abs`, `sign`, `round`, `ceil`, `floor`, `fix`, `sqrt`, `cbrt`, `nthRoot`, `square`, `cube`, `exp`, `log`, `log10`, `log2`, `min`, `max`, `sum`, `prod`, `mean`, `median`, `hypot`, `gcd`, `lcm`, `compare`, `equalText`, `isNaN`, `isZero`, `isPositive`, `isNegative`, `isInteger` and `number`, and the function form of each operator above (`add`, `subtract`, `larger`, `and` and so on).
 - A calculation that does not parse, uses anything outside this vocabulary, or reads a code that is not a question in the survey, has no value.
+- A calculation whose result is a list, or anything else that is not a single value, has no value.
 - Importing a survey rejects a calculation that does not parse or uses anything outside this vocabulary, naming the part it does not support.
 
 ## AI form builder previews
