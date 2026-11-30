@@ -6,14 +6,14 @@ permissions required see [Permissions](03-permissions.md).
 
 ---
 
-# Settings
+## Settings
 
 Settings are managed in the Settings admin panel.
 
 Pharmacy order settings, including the default prescription type sent when a user selects 'send to
 pharmacy', are covered in the [Dispensing](../16-dispensing/) configuration guides.
 
-## Frequencies
+### Frequencies
 
 All hard coded frequencies are available by default. A frequency option can be disabled where it is
 not relevant to your deployment. Updates apply to all facilities in the deployment.
@@ -35,7 +35,7 @@ not relevant to your deployment. Updates apply to all facilities in the deployme
   <figcaption>Turn a frequency off, then click <b>Save changes</b>.</figcaption>
 </figure>
 
-## Default administration schedule
+### Default administration schedule
 
 For each frequency, the default administration schedule and ideal administration time can be
 changed.
@@ -87,9 +87,9 @@ scheduled in the same window.
 
 ---
 
-# Medication administration record
+## Medication administration record
 
-## Administration windows
+### Administration windows
 
 The medication administration record (MAR) maintains a record of all medications administered to a
 patient during an episode of care. The MAR displays 12 two-hour administration windows covering a
@@ -123,7 +123,7 @@ ideal administration time displays in a tooltip when hovering over a due dose on
   <figcaption>Hovering over <b>Dose due</b> shows <b>Cannot record future dose. Due at 2:00pm.</b></figcaption>
 </figure>
 
-## Administration schedule
+### Administration schedule
 
 The administration schedule is set when prescribing. A default schedule is applied based on the
 selected frequency and can be edited if required.
@@ -142,14 +142,14 @@ For each frequency, the default schedule and ideal administration time can be ch
 
 ---
 
-# Automated workflows
+## Automated workflows
 
 A number of workflows are automated to support patient safety, clinical accuracy and clinician
 efficiency, by maintaining a cleaner and more accurate medications list.
 
 Unless specified, these work without configuration.
 
-## Dispensing quantity autocalculation
+### Dispensing quantity autocalculation
 
 The dispensing quantity can be calculated automatically from the dose, frequency and duration of a
 prescription, avoiding manual calculation. Automatically calculated quantities can still be edited.
@@ -162,7 +162,7 @@ prescription, avoiding manual calculation. Automatically calculated quantities c
 | Setting      | Dispensing quantity autocalculation |
 | Default      | Disabled                            |
 
-## Immediate medications
+### Immediate medications
 
 A prescription with a frequency of `Immediately` is a one-time order administered without delay due
 to the urgency of the circumstances. An example is "Benadryl 50mg orally STAT" for a patient having
@@ -174,12 +174,12 @@ has been recorded, whether Given or Not given, with the following discontinuatio
 - 'Discontinued by' is set to 'System'
 - 'Discontinued reason' is set to 'Prescription end date and time reached'
 
-## Medication resumed
+### Medication resumed
 
 A paused medication is resumed by the system if it remains paused after the pause duration has
 passed.
 
-## Medication discontinuation
+### Medication discontinuation
 
 A medication is discontinued automatically if it remains active when its end date and time is
 reached. The end date and time is calculated from the prescription start date and time and the
@@ -195,20 +195,20 @@ Automatically discontinued medications have the following discontinuation detail
 - 'Discontinued by' is set to 'System'
 - 'Discontinued reason' is set to 'Prescription end date and time reached'
 
-## Ongoing medications
+### Ongoing medications
 
 For details on ongoing medications logic, see Manage ongoing medications.
 
 ---
 
-# Medication due task
+## Medication due task
 
 To support tracking of medications due for administration, a **Medication due** task displays in the
 **Upcoming tasks** table on the clinician dashboard when a medication is due.
 
 **[Screenshot: the medication due task displaying in the upcoming tasks table]**
 
-## Medication due task setup
+### Medication due task setup
 
 To enable the medication due task:
 
@@ -221,7 +221,7 @@ To enable the medication due task:
 The task does not need to be configured through tasking reference data. It is available
 automatically when the medications and tasking modules are both in use.
 
-## Medication due task criteria
+### Medication due task criteria
 
 The task displays when all of the following are met:
 
@@ -233,7 +233,7 @@ The task displays when all of the following are met:
   setting, so a deployment that has changed it sees a different window here. See the
   [Tasks](../14-tasks/) configuration guides
 
-## Medication due task behaviour
+### Medication due task behaviour
 
 - The task displays on the clinician dashboard only, not on the patient-level task list
 - The task **Due** time displays as the ideal administration time
