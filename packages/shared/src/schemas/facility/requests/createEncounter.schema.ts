@@ -3,7 +3,9 @@ import { ENCOUNTER_TYPES } from '@tamanu/constants';
 import { foreignKey, stringWithMaxLength } from '@tamanu/shared/schemas/types';
 import { datetimeCustomValidation, dateCustomValidation } from '@tamanu/utils/dateTime';
 
-const baseEncounterSchema = z.object({
+// Unrefined, so request fakers can derive from it; real requests are validated with the refined
+// createEncounterSchema below
+export const baseEncounterSchema = z.object({
   // Required fields for encounter creation
   encounterType: z.enum(ENCOUNTER_TYPES),
   patientId: foreignKey,
