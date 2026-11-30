@@ -1,6 +1,11 @@
 import express from 'express';
 import asyncHandler from 'express-async-handler';
-import { VISIBILITY_STATUSES, LOCATION_BOOKABLE_VIEW } from '@tamanu/constants';
+import {
+  VISIBILITY_STATUSES,
+  LOCATION_BOOKABLE_VIEW,
+  isPreAdmissionLocationId,
+} from '@tamanu/constants';
+import { InvalidOperationError } from '@tamanu/errors';
 import { simpleGet, simplePost, simplePut } from '@tamanu/shared/utils/crudHelpers';
 import { Op } from 'sequelize';
 
@@ -8,10 +13,38 @@ export const location = express.Router();
 
 const EDITABLE_FIELDS = ['code', 'locationGroupId', 'maxOccupancy', 'name', 'visibilityStatus'];
 
+// System locations, such as a facility's pre-admission placeholder, are managed from central
+const assertNotSystemLocation = (existingLocation, body) => {
+  const id = existingLocation?.id ?? body.id;
+  if (
+    isPreAdmissionLocationId(id) ||
+    existingLocation?.visibilityStatus === VISIBILITY_STATUSES.SYSTEM ||
+    body.visibilityStatus === VISIBILITY_STATUSES.SYSTEM
+  ) {
+    throw new InvalidOperationError('System locations cannot be created or changed here');
+  }
+};
+
+const refuseSystemLocationUpdate = asyncHandler(async (req, res, next) => {
+  const existingLocation = await req.models.Location.findByPk(req.params.id);
+  assertNotSystemLocation(existingLocation ?? { id: req.params.id }, req.body);
+  next();
+});
+
+const refuseSystemLocationCreate = (req, res, next) => {
+  assertNotSystemLocation(null, req.body);
+  next();
+};
+
 location.get('/:id', simpleGet('Location'));
-location.put('/:id', simplePut('Location', { allowedFields: EDITABLE_FIELDS }));
+location.put(
+  '/:id',
+  refuseSystemLocationUpdate,
+  simplePut('Location', { allowedFields: EDITABLE_FIELDS }),
+);
 location.post(
   '/',
+  refuseSystemLocationCreate,
   simplePost('Location', { allowedFields: [...EDITABLE_FIELDS, 'facilityId', 'id'] }),
 );
 location.get(
