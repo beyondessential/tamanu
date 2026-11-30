@@ -5,13 +5,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import GetAppIcon from '@mui/icons-material/GetApp';
 import { Box, IconButton } from '@material-ui/core';
 
-import { ENCOUNTER_TYPE_LABELS } from '@tamanu/constants';
+import { ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPES } from '@tamanu/constants';
 import { TranslationContext, useTranslation, VisuallyHidden } from '@tamanu/ui-components';
 import { Colors } from '../constants/styles';
 import { DataFetchingTable } from './Table';
 import { DateDisplay } from './DateDisplay';
 import { MarkPatientForSync, PatientNotMarkedForSync } from './MarkPatientForSync';
-import { PATIENT_STATUS_COLORS } from '../constants';
 import { LocationGroupCell } from './LocationCell';
 import { LimitedLinesCell } from './FormattedTableCell';
 import { TranslatedText } from './Translation/TranslatedText';
@@ -22,7 +21,7 @@ import { useRefreshCount } from '../hooks/useRefreshCount';
 import { useAuth } from '../contexts/Auth';
 import { TranslatedEnum, TranslatedReferenceData } from './Translation/index.js';
 import { Heading4 } from './Typography.js';
-import { getPatientStatus } from '../utils/getPatientStatus.js';
+import { getEncounterTypeColor } from '../utils/getPatientStatus.js';
 import { ThemedTooltip } from './Tooltip.jsx';
 import { NoteModalActionBlocker } from './NoteModalActionBlocker.jsx';
 import { PatientHistorySearch } from './PatientHistorySearch.jsx';
@@ -137,9 +136,7 @@ const StatusIndicator = styled.div`
   width: 5px;
   height: 44px;
   border-radius: 10px;
-  background-color: ${p =>
-    p.patientStatus ? PATIENT_STATUS_COLORS[p.patientStatus] : Colors.white};
-  ${p => (!p.patientStatus ? `border: 1px solid ${PATIENT_STATUS_COLORS[p.patientStatus]};` : '')}
+  background-color: ${p => p.$color ?? Colors.white};
 `;
 
 const StyledIconButton = styled(IconButton)`
@@ -172,12 +169,23 @@ const EncounterHistoryHeading = styled(Heading4)`
   padding-right: 25px;
 `;
 
-const getDate = ({ startDate, endDate, encounterType }) => {
-  const patientStatus = getPatientStatus(encounterType);
+const getDate = ({ startDate, endDate, encounterType, plannedAdmissionDate }) => {
+  const color = getEncounterTypeColor(encounterType);
+  const isActivePreAdmission = encounterType === ENCOUNTER_TYPES.PRE_ADMISSION && !endDate;
+  if (isActivePreAdmission) {
+    return (
+      <DateWrapper data-testid="datewrapper-5lb0">
+        <div>
+          <StatusIndicator $color={color} data-testid="statusindicator-c389" />
+          <DateDisplay date={plannedAdmissionDate} data-testid="datedisplay-kvmn" />
+        </div>
+      </DateWrapper>
+    );
+  }
   return (
     <DateWrapper data-testid="datewrapper-5lb0">
       <div>
-        <StatusIndicator patientStatus={patientStatus} data-testid="statusindicator-c389" />
+        <StatusIndicator $color={color} data-testid="statusindicator-c389" />
         <DateDisplay date={startDate} data-testid="datedisplay-kvmn" />
         &nbsp;&ndash;{' '}
         {endDate ? (
