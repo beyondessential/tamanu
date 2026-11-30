@@ -618,6 +618,11 @@ export const globalSettings = {
           type: yup.boolean(),
           defaultValue: false,
         },
+        preAdmission: {
+          description: 'Enable pre-admission encounters for planned hospital admissions',
+          type: yup.boolean(),
+          defaultValue: false,
+        },
         patientPortal: {
           description:
             'Enable patient portal. When turned off, the patient portal api is disconnected and the UI in tamanu web to register portal users and assign them forms is hidden',
