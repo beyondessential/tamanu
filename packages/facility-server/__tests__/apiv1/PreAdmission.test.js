@@ -227,6 +227,25 @@ describe('Pre-admission', () => {
         expect(result).toHaveRequestError();
       });
 
+      it.each([['locationId'], ['plannedLocationId']])(
+        'refuses another type in the placeholder as %s',
+        async field => {
+          const patient = await createPatient();
+          const result = await app.post('/api/encounter').send({
+            facilityId,
+            encounterType: ENCOUNTER_TYPES.ADMISSION,
+            patientId: patient.id,
+            examinerId: app.user.id,
+            departmentId: department.id,
+            locationId: ward.id,
+            startDate: getCurrentDateTimeString(),
+            [field]: placeholderLocationId,
+          });
+          expect(result).toHaveRequestError();
+          expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
+        },
+      );
+
       it('still creates an ordinary encounter', async () => {
         const patient = await createPatient();
         const result = await app.post('/api/encounter').send({
