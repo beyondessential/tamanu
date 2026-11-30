@@ -279,6 +279,13 @@ describe('Data definition import', () => {
       });
     });
 
+    // The facility is created directly, so no translation is made for it; remove it so the
+    // translation count test further down does not see it
+    afterAll(async () => {
+      await models.Location.destroy({ where: { facilityId: facility.id }, force: true });
+      await models.Facility.destroy({ where: { id: facility.id }, force: true });
+    });
+
     afterEach(async () => {
       await Promise.all(filesToClean.splice(0).map(file => rm(file, { force: true })));
     });
