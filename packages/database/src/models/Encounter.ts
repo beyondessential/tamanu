@@ -46,6 +46,7 @@ export class Encounter extends Model {
   declare startDate: string;
   declare endDate?: string;
   declare estimatedEndDate?: string;
+  declare plannedAdmissionDate?: string;
   declare reasonForEncounter?: string;
   declare deviceId?: string;
   declare plannedLocationStartTime?: string;
@@ -93,6 +94,17 @@ export class Encounter extends Model {
             throw new InvalidOperationError('An encounter must have an examiner.');
           }
         },
+        mustHavePlannedAdmissionDate() {
+          if (
+            !this.deletedAt &&
+            this.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION &&
+            !this.plannedAdmissionDate
+          ) {
+            throw new InvalidOperationError(
+              'A pre-admission encounter must have a planned admission date.',
+            );
+          }
+        },
       };
     }
     super.init(
@@ -104,6 +116,7 @@ export class Encounter extends Model {
         }),
         endDate: dateTimeType('endDate'),
         estimatedEndDate: dateType('estimatedEndDate'),
+        plannedAdmissionDate: dateType('plannedAdmissionDate'),
         reasonForEncounter: DataTypes.TEXT,
         deviceId: DataTypes.TEXT,
         plannedLocationStartTime: dateTimeType('plannedLocationStartTime'),
