@@ -55,6 +55,7 @@ const CALCULATION_FUNCTIONS = new Set([
   'gcd',
   'lcm',
   'compare',
+  'equalText',
   'isNaN',
   'isZero',
   'isPositive',
@@ -71,6 +72,9 @@ export interface CalculationExpressionNode {
   name?: string;
   fn?: string | CalculationExpressionNode;
   args?: CalculationExpressionNode[];
+  items?: CalculationExpressionNode[];
+  conditionals?: string[];
+  params?: CalculationExpressionNode[];
   content?: CalculationExpressionNode;
   condition?: CalculationExpressionNode;
   trueExpr?: CalculationExpressionNode;
@@ -94,12 +98,23 @@ function collectVariables(node: CalculationExpressionNode, variables: Set<string
       collectVariables(node.trueExpr!, variables);
       collectVariables(node.falseExpr!, variables);
       return;
+    case 'ArrayNode':
+      node.items!.forEach(item => collectVariables(item, variables));
+      return;
     case 'OperatorNode':
       if (typeof node.fn !== 'string' || !CALCULATION_OPERATORS.has(node.fn)) {
         throw new UnsupportedCalculationError(`Unsupported operator: ${String(node.fn)}`);
       }
       node.args!.forEach(arg => collectVariables(arg, variables));
       return;
+    case 'RelationalNode': {
+      const unsupported = node.conditionals!.find(fn => !CALCULATION_OPERATORS.has(fn));
+      if (unsupported !== undefined) {
+        throw new UnsupportedCalculationError(`Unsupported operator: ${unsupported}`);
+      }
+      node.params!.forEach(param => collectVariables(param, variables));
+      return;
+    }
     case 'FunctionNode': {
       const { fn } = node;
       const functionName = typeof fn === 'object' && fn.type === 'SymbolNode' ? fn.name! : null;

@@ -40,6 +40,51 @@ describe('getCalculationVariables', () => {
     expect(getCalculationVariables(tree)).toEqual(['A', 'B', 'C']);
   });
 
+  it('reads through a chained comparison', () => {
+    const tree: CalculationExpressionNode = {
+      type: 'RelationalNode',
+      conditionals: ['smallerEq', 'smaller'],
+      params: [constant(), symbol('A'), symbol('B')],
+    };
+    expect(getCalculationVariables(tree)).toEqual(['A', 'B']);
+  });
+
+  it('refuses a chained comparison using an operator outside the vocabulary', () => {
+    const tree: CalculationExpressionNode = {
+      type: 'RelationalNode',
+      conditionals: ['smaller', 'to'],
+      params: [constant(), symbol('A'), symbol('B')],
+    };
+    expect(() => getCalculationVariables(tree)).toThrow('Unsupported operator: to');
+  });
+
+  it('checks inside a chained comparison', () => {
+    const tree: CalculationExpressionNode = {
+      type: 'RelationalNode',
+      conditionals: ['smaller', 'smaller'],
+      params: [constant(), symbol('A'), { type: 'AssignmentNode' }],
+    };
+    expect(() => getCalculationVariables(tree)).toThrow(UnsupportedCalculationError);
+  });
+
+  it('reads through a list', () => {
+    const tree = call(symbol('max'), { type: 'ArrayNode', items: [symbol('A'), constant()] });
+    expect(getCalculationVariables(tree)).toEqual(['A']);
+  });
+
+  it('checks inside a list', () => {
+    const tree: CalculationExpressionNode = {
+      type: 'ArrayNode',
+      items: [symbol('A'), { type: 'AccessorNode', object: symbol('B') }],
+    };
+    expect(() => getCalculationVariables(tree)).toThrow(UnsupportedCalculationError);
+  });
+
+  it('accepts a text comparison with equalText', () => {
+    const tree = call(symbol('equalText'), symbol('A'), constant());
+    expect(getCalculationVariables(tree)).toEqual(['A']);
+  });
+
   it('does not count pi or e as variables', () => {
     expect(getCalculationVariables(operator('multiply', symbol('pi'), symbol('e')))).toEqual([]);
   });
@@ -49,9 +94,9 @@ describe('getCalculationVariables', () => {
     ['a function definition', { type: 'FunctionAssignmentNode' }],
     ['property access', { type: 'AccessorNode', object: symbol('A') }],
     ['an object literal', { type: 'ObjectNode' }],
-    ['an array literal', { type: 'ArrayNode' }],
     ['several statements', { type: 'BlockNode' }],
     ['a range', { type: 'RangeNode' }],
+    ['an index', { type: 'IndexNode' }],
   ])('refuses %s', (_, tree) => {
     expect(() => getCalculationVariables(tree)).toThrow(UnsupportedCalculationError);
   });
