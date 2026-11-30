@@ -67,6 +67,14 @@ Taken from the build loop's checkpoint 0 at fa7b7af776, run file by file because
 
 - Start: free 90.1 GB; 0 leases; card use 36 KB of 10 GB; rig memory 0 of 6 GB. Two dead build records from the build loop (423277c5 `building`, fa7b7af7 `failed`: `npm ci` hit ETXTBSY on the esbuild binary, a transient file-busy race). A lease at 697ffbf2b0 is building now.
 
+## Cut off, and where the QA run stands
+
+The machine stopped a second time, at about 06:14, while the first rig lease was starting its servers and two read-only review agents (security, correctness) were running. **No QA round was finished or reported.** What survives: the build at 2a37d9d3 is `ready` (so a lease now only has to start servers), and the security lens had written a partial report (`qa-r1-security.md` in the work directory, untriaged). The correctness lens wrote nothing.
+
+Memory note: with nothing running, the guest shows about 6 GB available of 16; roughly 8.5 GB is held outside the guest's view and comes back only as demand grows. A sudden jump (a rig starting six node processes beside agents) is what stops the machine. **A rig lease runs alone, with no agent beside it until it is up, and then exactly one agent.**
+
+The Refactor loop was started next by the queue, so this log is parked here. If a rig lease attempt is in flight when you read this after another stop, do not try the rig again: record every browser check as not verified.
+
 ## Findings ledger
 
 | Id | Round | Severity | Kind | Finding | Status | Commit | Test |
