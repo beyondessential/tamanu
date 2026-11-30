@@ -12,8 +12,9 @@ clinical setting, read the Medications Module Implementation Guide first.
 | 15.2 | [Settings](02-settings.md)             | Frequencies, administration schedules, and the automated workflows they drive            |
 | 15.3 | [Permissions](03-permissions.md)       | Prescribing, administration, pharmacy notes, and sensitive medication access             |
 
-> [!WARNING] The Medications Module is not recommended for the following medications or clinical
-> settings, whose orders and administration should remain on paper:
+> [!WARNING]\
+> The Medications Module is not recommended for the following medications or clinical settings,
+> whose orders and administration should remain on paper:
 >
 > - IV infusion medications
 > - Anaesthesia medications

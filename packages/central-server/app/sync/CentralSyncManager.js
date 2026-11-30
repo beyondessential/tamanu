@@ -137,14 +137,15 @@ export class CentralSyncManager {
     return { tick: tock - 1, tock };
   }
 
-  async startSession({ deviceId, facilityIds, isMobile, ...debugInfo } = {}) {
+  async startSession({ userId, deviceId, facilityIds, isMobile, ...debugInfo } = {}) {
     // as a side effect of starting a new session, cause a tick on the global sync clock
     // this is a convenient way to tick the clock, as it means that no two sync sessions will
     // happen at the same global sync time, meaning there's no ambiguity when resolving conflicts
 
     const sessionId = await this.store.models.SyncSession.generateDbUuid();
     const startTime = new Date();
-    const parameters = { deviceId, facilityIds, isMobile };
+    // userId, deviceId and facilityIds are what the session was authorised for when it started
+    const parameters = { userId, deviceId, facilityIds, isMobile };
 
     const unmarkSessionAsProcessing = await this.markSessionAsProcessing(sessionId);
     let syncSession;
@@ -633,6 +634,14 @@ export class CentralSyncManager {
       // after snapshotting inserts are done and the transaction is closed, run VACUUM (ANALYZE)
       // to mark pages all-visible and refresh stats so pulls use index-only scans
       await vacuumAnalyzeSnapshotTable(this.store.sequelize, sessionId);
+      // counted while the client is still polling pull/ready; counting in pull/metadata could
+      // outlast the client's request timeout on a large snapshot
+      const totalToPull = await countSyncSnapshotRecords(
+        sequelize,
+        sessionId,
+        SYNC_SESSION_DIRECTION.OUTGOING,
+      );
+      await models.SyncSession.setParameters(sessionId, { totalToPull });
       // this update to the session needs to happen outside of the transaction, as the repeatable
       // read isolation level can suffer serialization failures if a record is updated inside and
       // outside the transaction, and the session is being updated to show the last connection
@@ -699,14 +708,15 @@ export class CentralSyncManager {
   }
 
   async fetchPullMetadata(sessionId) {
-    const session = await this.connectToSession(sessionId);
-    const totalToPull = await countSyncSnapshotRecords(
-      this.store.sequelize,
-      sessionId,
-      SYNC_SESSION_DIRECTION.OUTGOING,
-    );
-    await this.store.models.SyncSession.addDebugInfo(sessionId, { totalToPull });
-    const { pullUntil } = session;
+    const { parameters, pullUntil } = await this.connectToSession(sessionId);
+    // sessions snapshotted before the total was stored still need counting
+    const totalToPull =
+      parameters.totalToPull ??
+      (await countSyncSnapshotRecords(
+        this.store.sequelize,
+        sessionId,
+        SYNC_SESSION_DIRECTION.OUTGOING,
+      ));
     return { totalToPull, pullUntil };
   }
 

@@ -9,7 +9,7 @@ For the settings that control facility access and which permissions apply see
 
 ---
 
-# Reference Data Types
+## Reference data types
 
 See the
 [Tamanu Reference Data Manual](https://beyond-essential.slab.com/public/posts/tamanu-reference-data-manual-intf5xei)
@@ -24,7 +24,7 @@ Set up in this order, since each type refers to the ones before it:
 5. Permissions, on the `Permission` tab of the permissions matrix. See
    [Importing the permissions matrix](03-permissions.md#importing-the-permissions-matrix)
 
-## Role
+### Role
 
 A role groups users who do the same kind of work, such as `Doctor`, `Nurse` or `Admin`. Each user
 has one role, and the permissions matrix grants permissions to roles rather than to individual
@@ -46,7 +46,7 @@ screen in the admin panel, not the **Reference data** screen. The `Role` tab is 
 role can be added and given permissions in a single import. See
 [Importing the permissions matrix](03-permissions.md#importing-the-permissions-matrix).
 
-### Managing roles in the admin panel
+#### Managing roles in the admin panel
 
 Roles can also be added and deleted on the **Roles** tab of **Users** > **Roles & designations**:
 
@@ -68,7 +68,7 @@ A role's name cannot be changed on this screen. Change it on the `Role` tab and 
 
 ---
 
-## Designation
+### Designation
 
 A designation describes a user's job, such as `Nurse`, `Senior Nurse` or `Midwife`, independently of
 the role that sets their permissions. Tasks are assigned to designations, so the designation decides
@@ -89,7 +89,7 @@ Where \* is a required field.
 | visibilityStatus    | `current` for designations in use, or `historical` for designations that should no longer be assigned. Defaults to `current` if blank. Only `current` designations can be assigned to a user. |
 | availableFacilities | Accepted on every reference data type, but has no effect on designations. Leave blank.                                                                                                        |
 
-### Managing designations in the admin panel
+#### Managing designations in the admin panel
 
 Designations can also be added and deleted on the **Designations** tab of **Users** > **Roles &
 designations**:
@@ -113,7 +113,7 @@ data** screen.
 
 ---
 
-## User
+### User
 
 A user is an account a person logs in to Tamanu with. Their name is recorded against everything they
 do, and appears wherever staff choose a clinician.
@@ -147,7 +147,7 @@ An export writes `designations` and `allowedFacilities` back as comma-separated 
 sheet re-imports unchanged. An export has no `password` column, and re-importing it leaves every
 user's password as it was.
 
-### Managing users in the admin panel
+#### Managing users in the admin panel
 
 Users can also be added and edited one at a time on **Users** > **User profiles**.
 
@@ -160,7 +160,7 @@ Users can also be added and edited one at a time on **Users** > **User profiles*
   <figcaption>Click <b>Add user</b> on <b>User profiles</b>.</figcaption>
 </figure>
 
-#### Adding a user
+##### Adding a user
 
 Click **Add user** and complete the form. **Display name**, **Role**, **Email**, **Password** and
 **Confirm password** are required. **Email** and **Display name** must each be unique, and display
@@ -176,7 +176,7 @@ values.
   <figcaption>Complete the <b>Add user</b> form, then click <b>Confirm</b>.</figcaption>
 </figure>
 
-#### Editing a user
+##### Editing a user
 
 Click a user's row to open their **User profile**. The same fields can be changed, and:
 
@@ -203,7 +203,7 @@ The device registration quota is set on the `User` tab only.
 
 The accounts facility servers use to sync are not listed and cannot be edited here.
 
-#### Scheduling leave
+##### Scheduling leave
 
 Leave marks a user as unavailable for a range of dates. In a user's **User profile**, enter a
 **Start date** and **End date** under **Schedule leave** and click **Schedule leave**. For a single
