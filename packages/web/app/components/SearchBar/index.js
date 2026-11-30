@@ -12,3 +12,4 @@ export * from './UserSearchBar';
 export * from './MedicationDispensesSearchBar';
 export * from './TriageSearchBar';
 export * from './RecentlyDischargedPatientsSearchBar';
+export * from './PreAdmissionSearchBar';

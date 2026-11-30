@@ -115,6 +115,18 @@ export const dateOfBirth = {
   CellComponent: DateCell,
 };
 
+export const plannedAdmissionDate = {
+  key: 'plannedAdmissionDate',
+  title: (
+    <TranslatedText
+      stringId="encounter.plannedAdmissionDate.label"
+      fallback="Planned admission date"
+    />
+  ),
+  minWidth: 100,
+  CellComponent: DateCell,
+};
+
 export const dateOfDeath = {
   key: 'dateOfDeath',
   title: (
