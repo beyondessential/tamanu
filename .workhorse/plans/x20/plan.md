@@ -1,0 +1,106 @@
+# Pre-admission encounter type
+
+Tech design notes for the [pre-admission encounters spec](../../../specs/encounters/pre-admission.md) (PREADM). No build checklist yet.
+
+The guiding decision is that a pre-admission is just another encounter type. It is the patient's one active encounter, it always has a real location in the database, and nothing about sync, facility scoping or the one-active-encounter rule changes.
+
+## Encounter type
+
+- New value `ENCOUNTER_TYPES.PRE_ADMISSION = 'preAdmission'` in `packages/constants/src/encounters.ts`, with label "Pre-admission" and an abbreviation. It is left out of `ENCOUNTER_TYPE_PATIENT_STATUSES`, so it has no patient status.
+- `encounters.encounter_type` is a plain varchar with model-level validation only, on server and mobile, so no migration is needed for the type itself.
+- No encounter-type record in the codebase is exhaustive in TypeScript, so every gap is silent at build time. The touchpoints below are the checklist's raw material.
+- Feature setting `features.preAdmission` (global scope, boolean, default false). `features` is already exposed to web as a group.
+
+## Location: a hidden placeholder per facility
+
+Decided with Edwin: a pre-admission is stored against a per-facility placeholder location, and no area or location is shown on a pre-admission's create form, edit form or encounter view.
+
+A truly empty location was ruled out. Today it cannot be created at all (`mustHaveLocation` on the model, and `onCreateEncounterMarkPatientForSync` inserts the location's facility into a NOT NULL column). Beyond that, sensitive-network sync scoping reaches an encounter and its children only through the location's facility, about 15 queries scope by `locations.facility_id` and would drop the encounter, and about 7 screens and printouts read `encounter.location` without a null check.
+
+How the placeholder works:
+
+- One location per facility, named "Pre-admission", with a deterministic id and code derived from the facility id (a shared helper, e.g. `getPreAdmissionLocationId(facilityId)`), so either server can find it without a lookup table or a new column.
+- No area (`locationGroupId` null), so the encounter history's Area column is blank without special casing.
+- `maxOccupancy` null, so `Location.getAvailability()` always returns available and any number of pre-admissions can sit in it.
+- `visibilityStatus` historical, so the location suggester and the bed management query, which both filter on current, leave it out with no changes to either. To verify at build: nothing rejects or mis-displays an open encounter at a non-current location.
+- `Location` is `PULL_FROM_CENTRAL`, so the placeholder has to be created on central and synced down. A facility server cannot create it.
+- Central provisions it with one idempotent function that inserts the missing placeholder for every facility while `features.preAdmission` is on. It runs after a settings save in the admin panel, and from a small scheduled task so that a facility created later also gets one.
+- Switching the setting off leaves the placeholders in place, since existing pre-admissions still point at them.
+
+On the facility server:
+
+- `createEncounterSchema` accepts a pre-admission without `locationId`, and the create route fills in the facility's placeholder. A missing placeholder (not yet synced) is a clear error, not a crash.
+- The create route rejects a pre-admission while the feature setting is off.
+- Admitting has to move the encounter off the placeholder: the update is rejected when the type changes from pre-admission to admission without a location other than the placeholder.
+
+Known and accepted: outside the encounter view, anything that prints or lists an encounter's location will show "Pre-admission" for one, such as the location line on a lab request printout, and the system note on admission will read "Changed location from 'Pre-admission' to ...".
+
+## Planned admission date
+
+- Stored in the encounter's existing `startDate`, as the chosen date at the start of the day. No new column, so no server migration, mobile migration or dbt change for it.
+- Admitting already rewrites `startDate` from the admit modal's "Admission date & time", which is what the spec asks for.
+- The encounter history sorts by `startDate` and the listing sorts by it, so both order by planned admission date for free.
+- Consequence: a pre-admission's start date is usually in the future while staff record against it. Few things read it: the MAR view and MAR date selector start from the encounter's start date, and the discharge form uses it as a minimum (not reachable for a pre-admission). To verify at build that notes, forms, vitals and requests have no check against the encounter's start.
+
+## Creating and editing
+
+- `ENCOUNTER_OPTIONS` (`packages/web/app/constants/encounters.js`) gets the pre-admission entry: icon, pink (`Colors.pink`, Pink-T 100) and its 10% background. Missing from here, `MoveModal` and `DiagnosisPane` crash and `EncounterForm` rejects the type.
+- `SelectEncounterTypeModal` filters the option out when the setting is off, and gains the description. The five-option layout wraps to a second row as in the design.
+- `EncounterForm` for a pre-admission: date-only "Planned admission date" in place of the start date and time, no location field, diet shown (currently inpatient only), title and actions per the design.
+- `EditEncounterModal` has a template per encounter type and renders "No edit template for this encounter type found" otherwise, so it needs a pre-admission template with the same fields as creation.
+
+## Encounter view and patient summary
+
+- Colour comes from patient status today (`PATIENT_STATUS_COLORS`, falling back to blue for no status). Pre-admission needs colour by encounter type in: `PatientEncounterSummary`, `PatientHistory` status indicator (currently emits `1px solid undefined` for no status), `TopBar` dot, `RecentlyViewedPatientsList`, `PatientMedicationPane`.
+- `EncounterView.getHeaderText`, `getEncounterStartDateLabel` ("Planned admission date") and `CheckInModal` titles each need a pre-admission case.
+- `EncounterInfoPane`: hide location, show diet, show the planned admission date as a date.
+- `PatientEncounterSummary`: hide the location and the "Current admission" status line for a pre-admission.
+- `PatientHistory` date cell: planned admission date alone for an active pre-admission.
+- `EncounterActions`: for an active pre-admission, show only Admit to hospital, with Edit encounter details and Cancel pre-admission in the overflow menu. Today `isProgressionForward` has no entry for the type, so Admit would be missing while Prepare discharge and Move patient would show.
+
+## Admitting
+
+- Reuses `MoveModal` with `newEncounterType` admission. For a pre-admission it differs in three ways: Area and Location are required and start empty (not prefilled with the placeholder), the finalise or plan choice is not offered even when `features.patientPlannedMove` is on, and a required "Time of transfer" field is shown.
+- "Time of transfer" maps onto the existing `submittedTime` the modal already sends as the current time. The server uses it to date the encounter history snapshot and the system notes, so no server change is needed for it.
+- The system note text is built with `capitalize`, which lower-cases the rest of the word, so the note reads "Changed encounter type from 'Preadmission' to 'Admission'". `EncounterRecordModal` then parses that note and lower-cases it to look the type up, which fails for a camelCase value. Fix by matching parsed types case-insensitively against the known types, which also repairs the same latent problem for `surveyResponse`.
+
+## Cancelling
+
+- A new facility route (e.g. `POST /encounter/:id/cancelPreAdmission`) that checks write on Encounter, checks the encounter is an active pre-admission, and ends it through the existing `Encounter.update` discharge path, with the current user as discharger and a system note carrying the reason: "Cancelled pre-admission. Reason: ...".
+- Going through the existing path keeps every side effect of ending an encounter: tasks ended, administration records cleaned up, discharge drafts cleared. It also creates the `Discharge` record that `onDischarge` always creates.
+- No new column. A cancelled pre-admission is recognisable as an ended encounter whose type is still pre-admission, because an admitted one has changed type. The reason lives in the system note.
+- UI for an ended pre-admission: the history row is marked cancelled, and the encounter view offers the encounter record but not a discharge summary.
+- A patient's death closes an active pre-admission through the existing dischargers, which act on every open encounter. It then reads as cancelled, which is accurate enough.
+
+## Listing
+
+- `PatientListingView` gains a Pre-admissions view beside the inpatient and outpatient ones: a new filter in `patientFilters.js` (`encounter_type = 'preAdmission'`, scoped to the facility through the placeholder location like the others), a sort key and a search field for planned admission date on the encounter's start date, a new `PatientSearchKeys` entry so the search is kept, and a new `TABLE_PAGE_SIZE_PREFERENCE_KEYS` entry.
+- Route `/patients/pre-admission` in `PatientsRoutes.jsx`; sidebar item `patientsPreAdmissions` in `FacilityMenuItems.jsx` with `enabledBySetting: 'features.preAdmission'`; matching entry under `layouts.sidebar.patients` in the settings schema.
+- `RecentlyViewedPatientsList` takes the encounter type filter and the pink colour.
+- Query cost: the listing reuses the existing latest-open-encounter subquery with one more equality filter on the indexed `encounter_type`, so no new index.
+
+## Elsewhere
+
+- **Location bookings:** `LocationBookingDrawer` hard-codes the encounter types its Link encounter suggester offers; add pre-admission.
+- **Bed management:** the `currentPatient` filter in `patientFilters.js` excludes a list of types; add pre-admission so pre-admitted patients are not listed as current patients.
+- **Invoicing:** `Invoice.automaticallyCreateForEncounter` runs for every type except form response and vaccination, so a pre-admission gets an invoice when invoicing is on, and it carries into the admission. Left as is.
+- **Discharge dispositions:** `DischargeModal` throws for an unknown patient status when `features.filterDischargeDispositions` is on. Not reachable while Prepare discharge is hidden, but worth a guard.
+- **FHIR:** an unmapped type materialises with an empty class and status "in-progress". Map pre-admission to class `PRENC`, status "planned" while active and "cancelled" once ended as a pre-admission. `FHIR_ENCOUNTER_STATUS` already has both statuses; check `PRENC` is in `FHIR_ENCOUNTER_CLASS_DISPLAY`.
+- **Mobile:** the mobile app keeps its own `EncounterType` object, names and icons (`types/IEncounter.ts`, `ui/helpers/constants.ts`). Add the type, name and icon so a pre-admission reads correctly in mobile history. No mobile migration. Mobile attaches forms and vaccines to any open encounter, which includes a pre-admission.
+- **dbt:** `database/model/public/encounters.yml` and `encounter_history.yml` have `accepted_values` tests on the type, and the `.md` docs list the values; add the new one.
+- **Fake data and tests:** `fake-data` and the demo data pick encounter types at random from the full list, so tests will start generating pre-admissions. Check the suites that loop over every type (`Encounter.test.js`, `RecentlyDischargedPatients.test.js`).
+- **Recently discharged patients:** lists only types with a patient status, so a cancelled pre-admission is excluded with no change, as the RDISCH spec says.
+
+## Not changing
+
+- The one-active-encounter rule (`encounter.js` create route) counts any open encounter, which is exactly the behaviour wanted.
+- Appointment check-in is disabled while a patient has any current encounter, including a pre-admission.
+- Outpatient auto-discharge only closes clinic encounters, so a pre-admission whose planned date passes stays active until admitted or cancelled.
+- Sync, sync lookup, and facility scoping: unchanged, because every pre-admission has a location in its facility.
+
+## Settled with Edwin
+
+- The cancellation reason lives in the system note only. No stored field.
+- Where invoicing is on, a pre-admission opens an invoice on creation like any other type, and it carries into the admission.
+- Printouts made from a pre-admission show "Pre-admission" as the location.
+- FHIR and mobile are both mapped in this card, as described under Elsewhere.
