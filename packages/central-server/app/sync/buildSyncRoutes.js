@@ -54,7 +54,7 @@ export const buildSyncRoutes = ctx => {
     loadOwnSyncSession(req, sessionId).then(() => next(), next);
   });
 
-  // An unrecognised status is dropped rather than refused, so it never stops a tablet syncing.
+  // An unrecognised status is dropped rather than refused, so it never stops a device syncing.
   const storageEncryptionSchema = z.enum(STORAGE_ENCRYPTION_STATUSES).optional().catch(undefined);
 
   // spec: SYNC#starting-a-session

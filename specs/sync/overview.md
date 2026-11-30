@@ -24,7 +24,7 @@ Applies to multi-directional data synchronisation between central, facility, and
 - A sync session is started by a logged-in user on a device holding the sync client scope, for the facilities the request names.
 - Central refuses to start a session unless the user may sync and may access every facility it names.
 - Starting a session completes any session the same device still has open.
-- A tablet reports its storage encryption status when it starts a session, and central records it in the session's debug info. A status central does not recognise is not recorded, and does not stop the session starting.
+- A mobile device reports its storage encryption status when it starts a session, and central records it in the session's debug info. A status central does not recognise is not recorded, and does not stop the session starting.
 
 ## Session ownership
 

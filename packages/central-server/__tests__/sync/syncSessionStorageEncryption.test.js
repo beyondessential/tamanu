@@ -70,7 +70,7 @@ describe('sync session storage encryption', () => {
     await ctx.close();
   });
 
-  it("records the tablet's storage encryption status in the session's debug info", async () => {
+  it("records the device's storage encryption status in the session's debug info", async () => {
     const session = await startSession({ storageEncryption: 'INACTIVE' });
     expect(session.debugInfo.storageEncryption).toBe('INACTIVE');
   });

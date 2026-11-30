@@ -7,7 +7,7 @@ export const DEVICE_TYPES = {
 export type DeviceType = (typeof DEVICE_TYPES)[keyof typeof DEVICE_TYPES];
 
 // Android's DevicePolicyManager storage encryption statuses by name, plus UNKNOWN, which the
-// tablet reports when it cannot read one.
+// device reports when it cannot read one.
 export const STORAGE_ENCRYPTION_STATUSES = [
   'UNSUPPORTED',
   'INACTIVE',
