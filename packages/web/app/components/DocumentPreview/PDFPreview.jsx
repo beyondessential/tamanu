@@ -44,30 +44,41 @@ export default function PDFPreview({
   // Fetch raw PDF data from tamanu api
   // Pass data to PDF loader and generate pages
   useEffect(() => {
+    if (!attachmentId) {
+      return;
+    }
+    let isStale = false;
+    let loadingTask = null;
     (async () => {
-      if (!attachmentId) {
-        return;
-      }
       const { data } = await api.get(route('attachment/:attachmentId', { attachmentId }), {
         base64: true,
       });
+      if (isStale) {
+        return;
+      }
       const raw = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-      const loadingTask = pdfjsLib.getDocument(raw);
-      loadingTask.promise.then(
-        async loadedPdf => {
-          setPageCount(loadedPdf.numPages);
-          const loadedPages = [];
-          for (let pageIndex = 0; pageIndex < loadedPdf.numPages; ++pageIndex) {
-            loadedPages.push(await loadedPdf.getPage(pageIndex + 1));
-          }
-          setPages(loadedPages);
-        },
-        error => {
-          throw new Error(error);
-        },
-      );
-    })();
-  }, [attachmentId, api, pageCount, setPageCount]);
+      loadingTask = pdfjsLib.getDocument(raw);
+      const loadedPdf = await loadingTask.promise;
+      const loadedPages = [];
+      for (let pageIndex = 0; pageIndex < loadedPdf.numPages; ++pageIndex) {
+        loadedPages.push(await loadedPdf.getPage(pageIndex + 1));
+      }
+      if (isStale) {
+        return;
+      }
+      setPageCount(loadedPdf.numPages);
+      setPages(loadedPages);
+    })().catch(error => {
+      if (!isStale) {
+        throw error;
+      }
+    });
+
+    return () => {
+      isStale = true;
+      loadingTask?.destroy();
+    };
+  }, [attachmentId, api, setPageCount]);
 
   // Listen for scroll events
   // Approximate current page number from scroll percent
