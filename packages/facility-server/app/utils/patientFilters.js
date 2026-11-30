@@ -66,6 +66,11 @@ export const createPatientFilters = filterParams => {
     ),
     makeFilter(filterParams.inpatient, `encounters.encounter_type = 'admission'`),
     makeFilter(filterParams.outpatient, `encounters.encounter_type = 'clinic'`),
+    makeFilter(filterParams.preAdmission, `encounters.encounter_type = 'preAdmission'`),
+    makeFilter(
+      filterParams.plannedAdmissionDate,
+      `encounters.planned_admission_date = :plannedAdmissionDate`,
+    ),
     makeFilter(filterParams.clinicianId, `encounters.examiner_id = :clinicianId`),
     makeFilter(
       filterParams.dietId,
@@ -82,6 +87,7 @@ export const createPatientFilters = filterParams => {
       () => ({
         currentPatientExcludeEncounterTypes: [
           ENCOUNTER_TYPES.IMAGING,
+          ENCOUNTER_TYPES.PRE_ADMISSION,
           ENCOUNTER_TYPES.SURVEY_RESPONSE,
           ENCOUNTER_TYPES.VACCINATION,
         ],
