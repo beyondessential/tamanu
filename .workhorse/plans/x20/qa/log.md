@@ -1,0 +1,77 @@
+# X20 QA loop log
+
+The loop's memory. A fresh session resumes from here. Rigour: Standard (two clean rounds in a row, the second by fresh eyes; clean is no critical and at most three suggestions). Cap: 8 rounds.
+
+## Load rule
+
+This machine has 16 GB and stopped once, during the build, with a rig build, an install and four agents running together. **One heavy thing at a time:** one rig lease in total (the orchestrator's, shared by handing its URLs to one browser agent at a time), no agent running tests beside a rig build, tests by named file and never a whole suite, at most two agents at once and only one of them running tests or a browser. This is slower than the skill's "launch adversaries together", and it is deliberate.
+
+The card's specs and designs are locked: a spec change is filed as an issue, never written.
+
+## Charter
+
+**Scope:** `workhorse/x20` against `origin/main` (merge base ffcc55b0c9): about 80 files across `packages/constants`, `settings`, `database`, `shared`, `facility-server`, `central-server`, `web`, `mobile` (constants only), `fake-data`, `database/model` (dbt) and the rig recipe. Spec: `specs/encounters/pre-admission.md` (PREADM). Test cases: `.workhorse/test-cases/x20/overview.md` (126 cases, 59 ticked at the start). Design reference: the Figma screenshots in `.workhorse/design/mockups/x20/`. Design decisions: `.workhorse/plans/x20/plan.md`.
+
+**Flows** (the six jobs in the plan):
+
+1. Book a pre-admission. A booking clerk opens Create encounter on a patient with no active encounter, picks Pre-admission, fills planned admission date, department and supervising clinician, submits. Done: the patient's current encounter card is a pink Pre-admission with its planned admission date, and the patient is in the Pre-admissions listing.
+2. Prepare the patient. A nurse opens the pre-admission and, today, records a note, a form, vitals and a prescription while the planned admission date is in the future. Done: each saves and shows.
+3. Admit on the day. A ward clerk clicks Admit to hospital, picks area and location, sets time of transfer and admission date and time, submits. Done: a Hospital admission in that bed, the records carried over, system notes for the type and location change, the bed occupied.
+4. Call it off. A clerk cancels with an optional reason. Done: the encounter is closed, the history row reads "Pre-admission (cancelled)", the note carries the reason, a new encounter can be started.
+5. See who is coming. A charge nurse opens Pre-admissions, searches, sorts, leaves and returns. Done: the listing answers and the search is still there.
+6. Turn it on. An administrator switches `features.preAdmission`. Done: with it on the option, listing and sidebar item show; with it off none do and the create route refuses.
+
+**API surface touched** (facility server unless said):
+
+- `POST /api/encounter` — pre-admission branch: strict body parse, setting check, placeholder location, start date now. Caller: `create Encounter`.
+- `PUT /api/encounter/:id` — guard for pre-admissions and placeholder locations. Caller: `write Encounter`.
+- `POST /api/encounter/:id/cancelPreAdmission` — new. Caller: `write Encounter`.
+- `GET /api/patient?preAdmission=1` with `plannedAdmissionDate`, `orderBy=plannedAdmissionDate`; the `currentPatient` filter. Caller: `list Patient`.
+- `GET /api/patient/:id/encounters`, `GET /api/patient/:id/currentEncounter` — now carry `plannedAdmissionDate`.
+- Central admin: reference data export, import, and Manage reference data list, create and update — guards for `system` records.
+- FHIR `Encounter` materialisation — class `PRENC`, status planned or cancelled, no ward or bed for the placeholder.
+
+**Data and state touched:**
+
+- Migration (DDL): `encounters.planned_admission_date`, nullable date string.
+- Migration (DML, central only): one placeholder location per existing facility. **Never yet run anywhere.**
+- `Facility` `afterCreate` hook inserting the placeholder location.
+- New `visibilityStatus` value `system`; new encounter type `preAdmission`; new setting `features.preAdmission` (default off) and `layouts.sidebar.patients.patientsPreAdmissions`.
+- Model validation: a pre-admission must have a planned admission date.
+
+**Risks, ranked:**
+
+1. Nothing has been seen in a browser. Every screen is unverified, and the web packages were built by agents that never ran the app.
+2. The central-only provisioning migration and placeholder sync to facility servers have never run. If a facility server has no placeholder, no pre-admission can be created there.
+3. The `PUT /encounter/:id` guard: it sits on the route every encounter edit goes through, so a mistake breaks ordinary moves, type changes and discharges, or lets a pre-admission be discharged or moved.
+4. Cancelling through the discharge path: a `Discharge` row exists for a cancelled pre-admission, so anything that keys off "has a discharge" may treat it as discharged (discharge summary, reports, invoices).
+5. The strict create parse and the blank-field stripping: a web form field the schema does not know would refuse the create.
+6. Other code that iterates all encounter types or assumes a patient status: dashboards, reports, the encounter record printout (which parses type-change system notes), invoices.
+7. The `system` visibility status reaching code that enumerates statuses.
+8. Sync: a pre-admission and its records reaching central and the other facility; sensitive facilities.
+9. Permissions on the new route and guards.
+
+**How to run things:**
+
+- A server test file: `DATABASE_URL="postgresql://sprite@127.0.0.1:54329/tamanu-facility-test" npm run --workspace @tamanu/facility-server test -- <path>` (central: `tamanu-central-test`, `@tamanu/central-server`). Spare databases `-b` and `-c` exist for a second agent. The harness recreates the database per file.
+- A web test file: `npm run --workspace @tamanu/web-frontend test -- <path>`.
+- `packages/database` tests ignore `DATABASE_URL`; run from that package with a `NODE_CONFIG` db override to `tamanu-database-test`.
+- Lint: `npx eslint <files>`. There is no repo typecheck that runs here (`tsc` rejects `common.tsconfig.json` with the installed TypeScript; pre-existing).
+- The app: `workhorse-local rig lease`. A lease is central, two facility servers and the web app; accounts `admin@tamanu.io` / `admin`, `practitioner@tamanu.io` / `practitioner`, `reception@tamanu.io` / `reception`. The rig's provisioning switches `features.preAdmission` on.
+
+## Baseline
+
+Taken from the build loop's checkpoint 0 at fa7b7af776, run file by file because a whole-suite run is what this machine cannot carry: lint 0 errors (3 `react-hooks/exhaustive-deps` warnings on lines the branch did not write); every new or changed test file green; `Encounter.test.js`, `Patient.test.js`, `Suggestions.test.js`, `RecentlyDischargedPatients.test.js`, `referenceDataManage.test.js`, `referenceDataImporter.test.js`, the FHIR `Encounter.test.js` and the settings package green. **Not run:** the full central, facility, web and shared suites. They are left to CI and named in the report as not verified here.
+
+## Rigs and disk
+
+- Start: free 90.1 GB; 0 leases; card use 36 KB of 10 GB; rig memory 0 of 6 GB. Two dead build records from the build loop (423277c5 `building`, fa7b7af7 `failed`: `npm ci` hit ETXTBSY on the esbuild binary, a transient file-busy race). A lease at 697ffbf2b0 is building now.
+
+## Findings ledger
+
+| Id | Round | Severity | Kind | Finding | Status | Commit | Test |
+|---|---|---|---|---|---|---|---|
+
+## Rounds
+
+(none yet)
