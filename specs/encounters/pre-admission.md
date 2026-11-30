@@ -12,7 +12,8 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 - A pre-admission is active from the time it is created until it is admitted or cancelled.
 - An active pre-admission is the patient's active encounter. A patient has one active encounter at a time, so no other encounter is started for them until the pre-admission is admitted or cancelled.
 - An active pre-admission offers everything recorded against any other active encounter: notes, forms, vitals, requests, and the rest of the encounter view's tabs.
-- A pre-admission has a planned admission date, a date without a time, where other encounters have the date and time they started.
+- A pre-admission has a planned admission date, a date without a time, which is usually in the future.
+- Records are made against a pre-admission at the time they are taken, ahead of its planned admission date, such as a form the patient fills in or vitals they report from home.
 - A pre-admission belongs to the facility it was created at.
 - A pre-admission has no area or location for staff to choose or see. The patient's area and location are first chosen when the pre-admission is admitted.
 - Pre-admission is colour-coded pink wherever encounter types are colour-coded, including the Create encounter modal, the patient summary, the encounter history table, the encounter view, the sidebar, and recently viewed patients.
