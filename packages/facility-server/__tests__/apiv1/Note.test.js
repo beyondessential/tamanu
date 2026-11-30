@@ -536,6 +536,33 @@ describe('Note', () => {
           ].sort(),
         );
       });
+
+      it('treats style tags as styling, not as searchable text', async () => {
+        // Use a dedicated encounter so this note doesn't affect the shared counts above.
+        const taggedEncounter = await models.Encounter.create({
+          ...(await createDummyEncounter(models)),
+          patientId: patient.id,
+        });
+        await makeNote({
+          recordId: taggedEncounter.id,
+          content: '<b>Range</b> of motion improved',
+          date: '2024-06-01 09:00:00',
+        });
+        const searchTaggedEncounter = search =>
+          app.get(
+            `/api/encounter/${taggedEncounter.id}/notes?search=${encodeURIComponent(
+              search,
+            )}&rowsPerPage=20`,
+          );
+
+        const withTag = await searchTaggedEncounter('<b>Range');
+        expect(withTag).toHaveSucceeded();
+        expect(withTag.body.data).toHaveLength(0);
+
+        const withoutTag = await searchTaggedEncounter('Range');
+        expect(withoutTag).toHaveSucceeded();
+        expect(contentsOf(withoutTag)).toEqual(['<b>Range</b> of motion improved']);
+      });
     });
 
     describe('author filter', () => {
