@@ -87,7 +87,6 @@
     // Token signing secrets. Prefer the AUTH_SECRET and AUTH_REFRESH_TOKEN_SECRET env vars;
     // the central server refuses to start unless both are set to 16 or more random characters.
     "secret": null,
-    "saltRounds": 12,
     "tokenDuration": "1h",
     "useHardcodedPermissions": true,
     "refreshToken": {
@@ -342,10 +341,6 @@
   // Legacy block: these values have moved into settings (see CONFIG_TO_SETTINGS);
   // anything still set here is served as a fallback until migrated on upgrade.
   "localisation": {
-    "labResultWidget": {
-      "categoryWhitelist": ["labTestCategory-COVID"],
-      "testTypeWhitelist": ["labTestType-COVID"]
-    },
     "data": {
       // To do: review this section when implementing the patient charts feature
       "units": {
