@@ -65,6 +65,30 @@ describe('ReportRequest', () => {
       expect(result.body).toHaveProperty('requestedByUserId', app.user.dataValues.id);
     });
 
+    it.each(['a@x.c', 'a@localhost', 'Example <example@gmail.com>'])(
+      'should reject the recipient %s and create no request',
+      async invalidEmail => {
+        const { ReportRequest } = ctx.store.models;
+        const requestCountBefore = await ReportRequest.count();
+
+        const result = await app.post('/api/reportRequest').send({
+          reportId: reportVersionId,
+          emailList: ['example@gmail.com', invalidEmail],
+        });
+
+        expect(result).toHaveStatus(422);
+        expect(await ReportRequest.count()).toBe(requestCountBefore);
+      },
+    );
+
+    it('should reject recipients that are not a list', async () => {
+      const result = await app.post('/api/reportRequest').send({
+        reportId: reportVersionId,
+        emailList: 'example@gmail.com',
+      });
+      expect(result).toHaveStatus(422);
+    });
+
     // This context has no reporting connections, which is what a server whose reporting roles
     // failed to initialise looks like. A report is not run on the application's own connection.
     it('should fail with 400 when the reporting connections are unavailable', async () => {

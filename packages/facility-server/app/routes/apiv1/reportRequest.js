@@ -4,7 +4,8 @@ import { REPORT_REQUEST_STATUSES } from '@tamanu/constants';
 import { getReportModule } from '@tamanu/shared/reports';
 import { createNamedLogger } from '@tamanu/shared/services/logging/createNamedLogger';
 import { checkReportModulePermissions } from '@tamanu/shared/reports/utilities/checkReportModulePermissions';
-import { NotFoundError } from '@tamanu/errors';
+import { InvalidParameterError, NotFoundError } from '@tamanu/errors';
+import { isEmailAddress } from '@tamanu/utils/isEmailAddress';
 import { assertReportEnabled } from '../../utils/assertReportEnabled';
 
 export const reportRequest = express.Router();
@@ -36,6 +37,12 @@ reportRequest.post(
 
     assertReportEnabled(localisation, reportModule.reportDefinitionId);
     await checkReportModulePermissions(req, reportModule, body.parameters);
+
+    // central refuses the whole request over one bad address, and that error never syncs back here
+    const { emailList = [] } = body;
+    if (!Array.isArray(emailList) || !emailList.every(isEmailAddress)) {
+      throw new InvalidParameterError('Report recipients must all be valid email addresses');
+    }
 
     const newReportRequest = {
       reportDefinitionVersionId: reportId,
