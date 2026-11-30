@@ -3,7 +3,7 @@ import asyncHandler from 'express-async-handler';
 import { Op } from 'sequelize';
 import * as z from 'zod';
 
-import { DEVICE_SCOPES } from '@tamanu/constants';
+import { DEVICE_SCOPES, STORAGE_ENCRYPTION_STATUSES } from '@tamanu/constants';
 import { completeSyncSession } from '@tamanu/database/sync';
 import { ForbiddenError, InvalidParameterError, NotFoundError } from '@tamanu/errors';
 import { log } from '@tamanu/shared/services/logging';
@@ -53,6 +53,9 @@ export const buildSyncRoutes = ctx => {
   syncRoutes.param('sessionId', (req, _res, next, sessionId) => {
     loadOwnSyncSession(req, sessionId).then(() => next(), next);
   });
+
+  // An unrecognised status is dropped rather than refused, so it never stops a tablet syncing.
+  const storageEncryptionSchema = z.enum(STORAGE_ENCRYPTION_STATUSES).optional().catch(undefined);
 
   // spec: SYNC#starting-a-session
   // create new sync session or join/update the queue for one
@@ -152,7 +155,7 @@ export const buildSyncRoutes = ctx => {
           deviceId: device.id,
           facilityIds,
           isMobile,
-          storageEncryption,
+          storageEncryption: storageEncryptionSchema.parse(storageEncryption),
         });
 
         res.json({ status: 'goodToGo', sessionId, tick });

@@ -5,3 +5,16 @@ export const DEVICE_TYPES = {
 } as const;
 
 export type DeviceType = (typeof DEVICE_TYPES)[keyof typeof DEVICE_TYPES];
+
+// Android's DevicePolicyManager storage encryption statuses, by name, as a tablet reports them.
+export const STORAGE_ENCRYPTION_STATUSES = [
+  'UNSUPPORTED',
+  'INACTIVE',
+  'ACTIVATING',
+  'ACTIVE',
+  'ACTIVE_DEFAULT_KEY',
+  'ACTIVE_PER_USER',
+  'UNKNOWN',
+] as const;
+
+export type StorageEncryptionStatusText = (typeof STORAGE_ENCRYPTION_STATUSES)[number];
