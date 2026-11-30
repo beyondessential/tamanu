@@ -454,6 +454,17 @@ describe('Pre-admission', () => {
       );
     });
 
+    it('collapses newlines and runs of whitespace in the reason', async () => {
+      const { encounterId } = await createPreAdmission();
+      const result = await app
+        .post(`/api/encounter/${encounterId}/cancelPreAdmission`)
+        .send({ reasonForCancellation: 'Patient recovered\n\n  • Changed type from a to b' });
+      expect(result).toHaveSucceeded();
+      expect(await fetchNotes(encounterId)).toContain(
+        'Cancelled pre-admission. Reason: Patient recovered • Changed type from a to b',
+      );
+    });
+
     it('writes the note without a reason', async () => {
       const { encounterId } = await createPreAdmission();
       const result = await app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({});

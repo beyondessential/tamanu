@@ -460,8 +460,10 @@ encounter.post(
       ) {
         throw new InvalidOperationError('Only an active pre-admission can be cancelled');
       }
+      // A single line, so the reason cannot pass for a system note line of its own
+      const singleLineReason = reasonForCancellation?.replace(/\s+/g, ' ');
       const systemNote = `Cancelled pre-admission.${
-        reasonForCancellation ? ` Reason: ${reasonForCancellation}` : ''
+        singleLineReason ? ` Reason: ${singleLineReason}` : ''
       }`;
       await lockedEncounter.update(
         {

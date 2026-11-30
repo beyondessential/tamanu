@@ -35,13 +35,16 @@ import { useAuth } from '../../../contexts/Auth';
 
 // Support both old format ("Changed location from X to Y") and new bullet-prefixed format
 // ("• Changed location from 'X' to 'Y'"). Also handle "encounter type" vs "type".
-const locationNoteMatcher = /Changed location from (?<from>.*?) to (?<to>.*?)\s*$/;
-const encounterTypeNoteMatcher = /Changed (?:encounter )?type from (?<from>.*?) to (?<to>.*?)\s*$/;
+// Anchored at the start of the line, so text inside another note (such as a cancellation reason)
+// cannot pass for a change.
+export const locationNoteMatcher = /^Changed location from (?<from>.*?) to (?<to>.*?)\s*$/;
+export const encounterTypeNoteMatcher =
+  /^Changed (?:encounter )?type from (?<from>.*?) to (?<to>.*?)\s*$/;
 
 // Since 2.49+, multiple changes in a single encounter update are combined into one system note
 // with bullet-prefixed lines. This helper expands combined notes into individual entries so each
 // matching line becomes its own note object (preserving the parent note's date).
-const expandCombinedNotes = (systemNotes, matcher) => {
+export const expandCombinedNotes = (systemNotes, matcher) => {
   const expanded = [];
   for (const note of systemNotes) {
     const lines = note.content.split('\n');
