@@ -69,6 +69,8 @@ The visibility status of the record.
   accessible to users. However, the record may still be present in Reporting.
 - `merged` indicates that the record has been merged, is no longer in use and should not be visible
   nor accessible to users.
+- `system` indicates a record the system manages and staff never pick, such as a facility's
+  pre-admission location. It is not visible nor selectable on the User Interface.
 
 The default value is `current`.
 {% enddocs %}
