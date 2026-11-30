@@ -30,12 +30,14 @@ import {
   lastName,
   locationGroup,
   markedForSync,
+  outstandingPortalForms,
   plannedAdmissionDate,
   sex,
   status,
   village,
 } from './columns';
 import { useAuth } from '../../contexts/Auth';
+import { useSettings } from '../../contexts/Settings';
 import { PatientSearchKeys, usePatientSearch } from '../../contexts/PatientSearch';
 import { TranslatedText } from '../../components/Translation/TranslatedText';
 
@@ -342,6 +344,10 @@ export const PreAdmissionsView = () => {
     PatientSearchKeys.PreAdmissionsView,
   );
   const { facilityId } = useAuth();
+  const { getSetting } = useSettings();
+  const columns = getSetting('features.patientPortal')
+    ? [...PRE_ADMISSION_COLUMNS, outstandingPortalForms]
+    : PRE_ADMISSION_COLUMNS;
 
   return (
     <PageContainer>
@@ -357,7 +363,7 @@ export const PreAdmissionsView = () => {
         <PatientTable
           fetchOptions={{ preAdmission: 1 }}
           searchParameters={{ facilityId, ...searchParameters }}
-          columns={PRE_ADMISSION_COLUMNS}
+          columns={columns}
           initialSort={PRE_ADMISSION_INITIAL_SORT}
           pageSizePreferenceKey={TABLE_PAGE_SIZE_PREFERENCE_KEYS.PRE_ADMISSIONS}
         />
