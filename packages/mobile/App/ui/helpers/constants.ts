@@ -34,6 +34,7 @@ export const HeaderIcons = {
   [EncounterType.Clinic]: Icons.ClipboardIcon,
   [EncounterType.Emergency]: Icons.FirstAidKitIcon,
   [EncounterType.Admission]: Icons.StethoscopeIcon,
+  [EncounterType.PreAdmission]: Icons.StethoscopeIcon,
   [EncounterType.Imaging]: Icons.FirstAidKitIcon,
   [EncounterType.Observation]: Icons.FirstAidKitIcon,
   [EncounterType.Triage]: Icons.FirstAidKitIcon,
@@ -137,6 +138,7 @@ export const GenderOptions = [MaleGender, FemaleGender, OtherGender] as const;
 
 export const EncounterTypeNames = {
   admission: 'Admission',
+  preAdmission: 'Pre-admission',
   clinic: 'Clinic',
   imaging: 'Imaging',
   emergency: 'Emergency',
