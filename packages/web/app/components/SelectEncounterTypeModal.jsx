@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { TAMANU_COLORS } from '@tamanu/ui-components';
 import { ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPES } from '@tamanu/constants';
 import { ENCOUNTER_OPTIONS } from '../constants';
+import { useSettings } from '../contexts/Settings';
 import { Modal } from './Modal';
 import { TranslatedText } from './Translation/TranslatedText';
 import { TranslatedEnum } from './Translation/TranslatedEnum';
@@ -10,7 +11,7 @@ import { BodyText, LargeBodyText } from './Typography';
 
 const StyledModal = styled(Modal)`
   .MuiPaper-root {
-    max-width: 750px;
+    max-width: 960px;
   }
 `;
 
@@ -85,6 +86,13 @@ const getDescriptionForEncounterType = encounterType => {
           fallback="Emergency assessment and care"
         />
       );
+    case ENCOUNTER_TYPES.PRE_ADMISSION:
+      return (
+        <TranslatedText
+          stringId="encounter.option.preAdmission.description"
+          fallback="Record details of an admission ahead of time"
+        />
+      );
     default:
       return '';
   }
@@ -112,8 +120,12 @@ const EncounterOptionButton = ({ value, Icon, color, backgroundColor, onClick })
 );
 
 export const SelectEncounterTypeModal = React.memo(({ open, onClose, onSelectEncounterType }) => {
+  const { getSetting } = useSettings();
+  const isPreAdmissionEnabled = Boolean(getSetting('features.preAdmission'));
   const items = ENCOUNTER_OPTIONS.filter(
-    option => !option.hideFromMenu,
+    option =>
+      !option.hideFromMenu &&
+      (option.value !== ENCOUNTER_TYPES.PRE_ADMISSION || isPreAdmissionEnabled),
   ).map(({ value, icon, description, color, backgroundColor }) => (
     <EncounterOptionButton
       key={value}
