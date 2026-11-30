@@ -110,3 +110,25 @@ A pre-admission exists so that staff can record against it in the present, well 
 - Where invoicing is on, a pre-admission opens an invoice on creation like any other type, and it carries into the admission.
 - Printouts made from a pre-admission show "Pre-admission" as the location.
 - FHIR and mobile are both mapped in this card, as described under Elsewhere.
+
+## Design: this card needs none
+
+The design loop's step 0 call, recorded here with its reason.
+
+Every surface this card touches is already designed, and each one follows a pattern the app already has:
+
+| Surface | Designed in | Pattern it follows |
+|---|---|---|
+| Create encounter modal with Pre-admission | `figma-create-encounter-pre-admission-disabled.png` (four options in one row, which is what we build once Telehealth is out) | the shipped `SelectEncounterTypeModal` |
+| Pre-admission create and edit form | `figma-create-pre-admission-form.png` | `EncounterForm` in its `FormGrid` |
+| Pre-admission encounter view | `figma-pre-admission-encounter-view.png` | `EncounterInfoPane` |
+| Admit to hospital | `figma-admit-to-hospital.png` | `MoveModal` admitting from triage or clinic |
+| Cancel pre-admission | `figma-cancel-pre-admission.png` | `ConfirmModal` |
+| Pre-admissions listing | `figma-pre-admissions-listing.png` | the Inpatients and Outpatients listings |
+| Patient summary card, encounter history row | the card and row in `figma-patient-summary-encounter-and-pre-admission.png` | `PatientEncounterSummary` and `PatientHistory` |
+
+So there is no direction to choose. Diverging into three directions would re-open a design the product designer has settled and the spec is written to, criterion by criterion.
+
+The deviations from the designs are subtractions the spec already states, each keeping the same grid: no Area or Location on the create form, the edit form or the encounter view, and no Telehealth option. The build is compared against the filed screenshots and the spec rather than against a mockup of our own.
+
+What this leaves for the build to get right, rather than for a design round to decide: the pink colour coding carried through every surface that colours by encounter type, and the four-option row in the Create encounter modal.
