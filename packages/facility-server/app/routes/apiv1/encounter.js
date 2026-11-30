@@ -443,22 +443,24 @@ encounter.post(
       withoutBlankValues(body ?? {}),
     );
 
-    const encounterObject = await models.Encounter.findByPk(params.id);
-    if (!encounterObject) throw new NotFoundError();
-    req.checkPermission('write', encounterObject);
-    if (
-      encounterObject.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION ||
-      encounterObject.endDate
-    ) {
-      throw new InvalidOperationError('Only an active pre-admission can be cancelled');
-    }
+    const existingEncounter = await models.Encounter.findByPk(params.id);
+    if (!existingEncounter) throw new NotFoundError();
+    req.checkPermission('write', existingEncounter);
 
     const now = getCurrentDateTimeString();
-    const systemNote = `Cancelled pre-admission.${
-      reasonForCancellation ? ` Reason: ${reasonForCancellation}` : ''
-    }`;
-    await db.transaction(async () => {
-      await encounterObject.update(
+    const encounterObject = await db.transaction(async () => {
+      // Re-read under a row lock, so a second cancel waits for the first and then finds it closed
+      const lockedEncounter = await models.Encounter.findByPk(params.id, { lock: true });
+      if (
+        lockedEncounter.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION ||
+        lockedEncounter.endDate
+      ) {
+        throw new InvalidOperationError('Only an active pre-admission can be cancelled');
+      }
+      const systemNote = `Cancelled pre-admission.${
+        reasonForCancellation ? ` Reason: ${reasonForCancellation}` : ''
+      }`;
+      await lockedEncounter.update(
         {
           endDate: now,
           discharge: { dischargerId: user.id },
@@ -467,6 +469,7 @@ encounter.post(
         },
         user,
       );
+      return lockedEncounter;
     });
     res.send(encounterObject);
   }),

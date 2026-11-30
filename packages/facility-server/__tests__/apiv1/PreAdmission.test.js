@@ -475,6 +475,18 @@ describe('Pre-admission', () => {
       expect(result).toHaveRequestError();
     });
 
+    it('writes one discharge and one note when cancelled twice at once', async () => {
+      const { encounterId } = await createPreAdmission();
+      const [first, second] = await Promise.all([
+        app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({}),
+        app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({}),
+      ]);
+      expect([first, second].filter(result => result.status < 400)).toHaveLength(1);
+      expect(await models.Discharge.count({ where: { encounterId } })).toBe(1);
+      const notes = await fetchNotes(encounterId);
+      expect(notes.filter(note => note.startsWith('Cancelled pre-admission'))).toHaveLength(1);
+    });
+
     it('refuses cancelling a clinic encounter', async () => {
       const patient = await createPatient();
       const encounter = await models.Encounter.create(
