@@ -76,9 +76,9 @@ export const Table = ({
     <View style={tableStyles.table}>
       {/* Fixed so it repeats when the table runs onto another page. A fixed row is exempt from
           pagination, so a table starting in a sliver at the page foot gets its header clipped —
-          and its bottom border then lands across its own text. Where section rows supply that
-          line themselves (they carry a top border), drop it here so a clip can't draw through. */}
-      <TR fixed style={getRowSectionLabel ? { borderBottomWidth: 0 } : undefined}>
+          and its bottom border then lands across its own text. Callers whose table can start
+          anywhere on a page keep it out of that sliver with minPresenceAhead. */}
+      <TR fixed>
         {visibleColumns.map(({ title, key, customStyles }, index) => (
           <TH
             key={key}

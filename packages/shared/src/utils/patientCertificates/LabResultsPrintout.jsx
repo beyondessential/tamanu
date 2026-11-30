@@ -77,6 +77,10 @@ const generalStyles = StyleSheet.create({
   },
 });
 
+// Room for the results heading, the table header, a section row and one result row, at the
+// taller line height of the global PDF font.
+const RESULTS_MIN_PRESENCE_AHEAD = 130;
+
 const SectionContainer = props => <View style={generalStyles.container} {...props} />;
 
 const LabRequestDetailsSection = ({ labRequest }) => {
@@ -172,6 +176,10 @@ const LabRequestBlock = ({
         )}
         <LabRequestDetailsSection labRequest={labRequest} />
       </SectionContainer>
+      {/* The table's header is fixed, so react-pdf paints it even in a sliver at the page foot and
+          clips it there. The spacer sits beside the section rather than inside it: a first child
+          starts level with its parent, and react-pdf never breaks before a node placed there. */}
+      {tests?.length > 0 && <View minPresenceAhead={RESULTS_MIN_PRESENCE_AHEAD} />}
       {tests?.length > 0 && (
         <SectionContainer>
           <P bold fontSize={11} mb={3}>
