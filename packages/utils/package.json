@@ -1,6 +1,6 @@
 {
   "name": "@tamanu/utils",
-  "version": "2.66.5",
+  "version": "2.66.6",
   "private": true,
   "description": "Common code across Tamanu packages",
   "main": "./src/index",
