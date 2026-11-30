@@ -104,7 +104,9 @@ export const LAB_REQUEST_FORM_TYPES = {
 };
 
 export const LAB_TEST_TYPE_VISIBILITY_STATUSES = {
-  ...VISIBILITY_STATUSES,
+  CURRENT: VISIBILITY_STATUSES.CURRENT,
+  HISTORICAL: VISIBILITY_STATUSES.HISTORICAL,
+  MERGED: VISIBILITY_STATUSES.MERGED,
   PANEL_ONLY: 'panelOnly',
   // Exists in reference data only so a LIMS can attach reflex results to a request; never ordered
   // as an individual test or added to a panel.
