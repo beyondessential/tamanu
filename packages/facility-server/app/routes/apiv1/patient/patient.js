@@ -15,6 +15,7 @@ import {
   ENCOUNTER_TYPES,
   DRUG_ROUTE_LABELS,
   DRUG_LIMIT_FIELDS,
+  PORTAL_SURVEY_ASSIGNMENTS_STATUSES,
 } from '@tamanu/constants';
 import { isGeneratedDisplayId, isGeneratedIdFromPattern } from '@tamanu/utils/generateId';
 
@@ -491,6 +492,18 @@ patientRoute.get(
       return;
     }
 
+    // Correlated, so it is only evaluated for the rows of the page (served by idx_patient_id_status)
+    const hasOutstandingPortalFormsSelect = filterParams.preAdmission
+      ? `,
+        EXISTS (
+          SELECT 1
+          FROM portal_survey_assignments
+          WHERE portal_survey_assignments.patient_id = patients.id
+            AND portal_survey_assignments.status = :outstandingPortalFormStatus
+            AND portal_survey_assignments.deleted_at IS NULL
+        ) AS has_outstanding_portal_forms`
+      : '';
+
     const select = isAllPatientsListing
       ? `
       SELECT
@@ -523,6 +536,7 @@ patientRoute.get(
         village.id AS village_id,
         village.name AS village_name,
         patient_facilities.patient_id IS NOT NULL as marked_for_sync
+        ${hasOutstandingPortalFormsSelect}
     `;
 
     const result = await req.db.query(
@@ -542,6 +556,7 @@ patientRoute.get(
           ...filterSortReplacements,
           limit: rowsPerPage,
           offset: page * rowsPerPage,
+          outstandingPortalFormStatus: PORTAL_SURVEY_ASSIGNMENTS_STATUSES.OUTSTANDING,
         },
         model: Patient,
         type: QueryTypes.SELECT,
