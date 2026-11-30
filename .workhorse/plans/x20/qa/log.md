@@ -98,3 +98,14 @@ Still waiting, in order: file and fix the six security findings; diagnose why th
 ## Rounds
 
 (none yet)
+
+## Wound up for a client restart (fourth time)
+
+Done since the last note:
+
+- The six security findings are filed as issues and fixed, each test-first in its own commit: `710fc2b239` (cancelled pre-admission closed to PUT), `c6534aadb9` (placeholder location refused on create for other types), `fad3a1ce69` (row lock on cancel), `e9707b81d1` (facility id check on create), `b73fccec39` (facility location routes refuse system locations), `d4e8dd2467` (single-line cancellation reason, anchored note matchers in the encounter record printout). `PreAdmission.test.js` 49 of 49, `LocationRoutes.test.js` 7 of 7, `EncounterRecordModalNotes.test.jsx` 2 of 2. Tests need `DATABASE_URL=postgresql://sprite@localhost:54329/tamanu-facility-test`.
+- The QA loop's run had already ended, so no round could be reported for it.
+
+Rig diagnosis, corrected: the lease never reached `serve`. It sits in `seed`, at `provision`, after "Importing data definitions from workbook". The import is not hung: Postgres shows one `INSERT` after another, each waiting on `WalSync`, so every row pays a slow disk sync. It was still importing after ten minutes when the restart arrived, and the lease was released. The template is seeded once per commit, so each new commit pays this again. Next: let one seed run to the end alone and time it, or speed it up for the rig only (for example `synchronous_commit = off` on the rig's template database, set in `seed` before `provision`).
+
+Still waiting, in order: get a lease up at the current head; walk the six jobs in a browser; the refactor loop (no round begun).
