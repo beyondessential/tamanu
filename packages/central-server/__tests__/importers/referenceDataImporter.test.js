@@ -621,8 +621,14 @@ describe('Data definition import', () => {
       );
       await Promise.all(
         translatableNonRefDataTableImports.map(async type => {
+          // System records (e.g. a facility's placeholder location) are not imported reference
+          // data, so the importer creates no translation for them
+          const hasVisibilityStatus = Boolean(models[type].rawAttributes.visibilityStatus);
           const recordsForDataType = await models[type].findAll({
             attributes: ['id'],
+            where: hasVisibilityStatus
+              ? { visibilityStatus: { [Op.ne]: VISIBILITY_STATUSES.SYSTEM } }
+              : {},
             raw: true,
           });
           const nonRefDataTableStringIds = recordsForDataType.map(
