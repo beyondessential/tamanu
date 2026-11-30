@@ -1,38 +1,38 @@
 Your dashboard is the landing page for Tamanu, the screen you see each time you log in. It gathers
-what you need for your shift: the patients you have looked at recently, your upcoming tasks, today's
+what you need for your shift: the patients you have looked at recently, your upcoming tasks, today’s
 appointments and bookings, and your notifications. To return to it, click **Dashboard** in the
 sidebar.
 
 <figure>
   <img
     src="images/use-your-dashboard-overview.png"
-    alt="The dashboard showing Recently viewed, Upcoming tasks, Today's appointments and Today's bookings, with Dashboard in the sidebar outlined in red"
+    alt="The dashboard showing Recently viewed, Upcoming tasks, Today’s appointments and Today’s bookings, with Dashboard in the sidebar outlined in red"
     width="599"
   />
   <figcaption>Click <b>Dashboard</b> in the sidebar to open your dashboard.</figcaption>
 </figure>
 
-# Before you start
+## Before you start
 
 What your dashboard shows depends on your permissions and how your site is set up:
 
 - **Upcoming tasks** shows only if your site uses tasks and you can view them. See
   [Work through your upcoming tasks](02-work-through-upcoming-tasks.md)
-- **Today's appointments** shows only if you can view appointments and have been the clinician on at
+- **Today’s appointments** shows only if you can view appointments and have been the clinician on at
   least one outpatient appointment
-- **Today's bookings** shows only if you can view appointments and have been the clinician on at
+- **Today’s bookings** shows only if you can view appointments and have been the clinician on at
   least one location booking
 
 If none of these show, the dashboard shows **Welcome to Tamanu!** instead. Contact your system
 administrator if you believe you should see a section that is missing.
 
-# Open a recently viewed patient
+## Open a recently viewed patient
 
-**Recently viewed** appears at the top of the dashboard once you have opened a patient's record.
+**Recently viewed** appears at the top of the dashboard once you have opened a patient’s record.
 
 1. Find the patient in **Recently viewed**.
 
-   Each card shows the patient's name, ID, sex and date of birth. If there are more patients than
+   Each card shows the patient’s name, ID, sex and date of birth. If there are more patients than
    fit, click the arrows at either end of the row to see the rest.
 
    <figure>
@@ -44,26 +44,26 @@ administrator if you believe you should see a section that is missing.
      <figcaption><b>Recently viewed</b> runs across the top of the dashboard.</figcaption>
    </figure>
 
-2. Click the patient's card.
+2. Click the patient’s card.
 
-   The patient's record opens.
+   The patient’s record opens.
 
    <figure>
      <img
        src="images/use-your-dashboard-recently-viewed.png"
-       alt="A patient's card in Recently viewed, outlined in red"
+       alt="A patient’s card in Recently viewed, outlined in red"
        width="242"
      />
-     <figcaption>Click a patient's card to open their record.</figcaption>
+     <figcaption>Click a patient’s card to open their record.</figcaption>
    </figure>
 
-# Check today's appointments
+## Check today’s appointments
 
-1. Find **Today's appointments**.
+1. Find **Today’s appointments**.
 
    It lists the outpatient appointments you are the clinician for today. Each shows its time and the
-   patient's name, and its colour and icon show its status. **Seen** above the list counts how many
-   of today's appointments have been seen, and its bar fills as they are.
+   patient’s name, and its colour and icon show its status. **Seen** above the list counts how many
+   of today’s appointments have been seen, and its bar fills as they are.
 
    If you have no appointments today, the pane says so. Click **Outpatient appointments** to see
    other appointments.
@@ -71,7 +71,7 @@ administrator if you believe you should see a section that is missing.
    <figure>
      <img
        src="images/use-your-dashboard-highlight-todays-appointments.png"
-       alt="The dashboard with the Today's appointments pane outlined in red"
+       alt="The dashboard with the Today’s appointments pane outlined in red"
        width="491"
      />
      <figcaption><b>Today’s appointments</b> sits at the top right of the dashboard.</figcaption>
@@ -82,28 +82,28 @@ administrator if you believe you should see a section that is missing.
    <figure>
      <img
        src="images/use-your-dashboard-todays-appointments.png"
-       alt="The Today's appointments pane listing four appointments, one seen, with View all… outlined in red"
+       alt="The Today’s appointments pane listing four appointments, one seen, with View all… outlined in red"
        width="307"
      />
      <figcaption>Click <b>View all…</b> to open the outpatient appointments calendar.</figcaption>
    </figure>
 
-# Check today's bookings
+## Check today’s bookings
 
-1. Find **Today's bookings**.
+1. Find **Today’s bookings**.
 
    It lists the location bookings you are the clinician for today. Each shows its time, its area and
-   location, and the patient's name. The icon beside each booking shows its status.
+   location, and the patient’s name. The icon beside each booking shows its status.
 
    If you have no bookings today, the pane says so. Click **Location bookings** to see all bookings.
 
    <figure>
      <img
        src="images/use-your-dashboard-highlight-todays-bookings.png"
-       alt="The dashboard with the Today's bookings pane outlined in red"
+       alt="The dashboard with the Today’s bookings pane outlined in red"
        width="491"
      />
-     <figcaption><b>Today's bookings</b> sits below <b>Today’s appointments</b>.</figcaption>
+     <figcaption><b>Today’s bookings</b> sits below <b>Today’s appointments</b>.</figcaption>
    </figure>
 
 2. Click **View all…** to open the location bookings calendar, showing only your bookings.
@@ -111,13 +111,13 @@ administrator if you believe you should see a section that is missing.
    <figure>
      <img
        src="images/use-your-dashboard-todays-bookings.png"
-       alt="The Today's bookings pane listing three bookings, with View all… outlined in red"
+       alt="The Today’s bookings pane listing three bookings, with View all… outlined in red"
        width="307"
      />
      <figcaption>Click <b>View all…</b> to open the location bookings calendar.</figcaption>
    </figure>
 
-# Check your notifications
+## Check your notifications
 
 Tamanu notifies you when:
 
