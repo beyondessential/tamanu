@@ -413,6 +413,33 @@ describe('Schemas', () => {
       });
     });
 
+    describe('Sync schedule', () => {
+      const schedule = value =>
+        validateSettings({ settings: { sync: { schedule: value } }, scope: 'facility' });
+
+      it.each(['*/1 * * * *', '31 3 * * *', '0 9 * * mon-fri', '*/30 * * * * *'])(
+        'accepts %s',
+        async value => {
+          await expect(schedule(value)).resolves.not.toThrow();
+        },
+      );
+
+      it.each([
+        '61 * * * *',
+        '* 24 * * *',
+        '0 0 32 * *',
+        '0 0 * 13 *',
+        '60 * * * * *',
+        '5-1 * * * *',
+      ])('rejects %s, which node-schedule would never run', async value => {
+        await expect(schedule(value)).rejects.toThrow(/must be a valid cron expression/);
+      });
+
+      it.each(['1 2 3', '* * * * * * *'])('rejects %s for its field count', async value => {
+        await expect(schedule(value)).rejects.toThrow(/must be a 5 or 6 field cron expression/);
+      });
+    });
+
     describe('Tasking time frames', () => {
       const tasking = settings =>
         validateSettings({ settings: { tasking: settings }, scope: 'facility' });
