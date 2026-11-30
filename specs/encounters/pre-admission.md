@@ -27,7 +27,7 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 - The form shows the encounter type, which cannot be changed.
 - Planned admission date, Department, and Supervising clinician are required.
 - Area, Location, Patient type, Referral source, Diet, and Reason for encounter are optional.
-- A location on a pre-admission is where the patient is expected to be admitted. The location stays available to other patients until the pre-admission is admitted.
+- A location on a pre-admission is where the patient is expected to be admitted.
 
 ## On the patient summary
 
@@ -79,7 +79,7 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 
 ## Configuration
 
-- A deployment switches the Pre-admission encounter type on or off with a feature setting, which is on by default.
+- A deployment switches the Pre-admission encounter type on with a feature setting, which is off by default.
 - With it off, the Create encounter modal does not offer Pre-admission, and the Pre-admissions listing is absent from the sidebar.
 - A pre-admission created before the type was switched off stays the patient's active encounter, and can still be viewed, admitted, or cancelled.
 - The Pre-admissions item is part of the facility sidebar layout settings in the admin panel, alongside the other Patients items.
