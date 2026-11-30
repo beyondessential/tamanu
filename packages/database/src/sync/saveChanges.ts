@@ -11,7 +11,7 @@
  * current one as usual.
  */
 
-import { uniqBy } from 'es-toolkit';
+import { pick, uniqBy } from 'es-toolkit';
 import type { Utils } from 'sequelize';
 import asyncPool from 'tiny-async-pool';
 import type { Model } from '../models/Model';
@@ -30,6 +30,23 @@ export const saveCreates = async (model: typeof Model, records: IncomingRecord[]
   // because it has a lab request attached
   const deduplicated = uniqBy(records, record => record.id);
   await model.bulkCreate(deduplicated, { hooks: false });
+};
+
+/**
+ * Runs a record through the model's attribute setters, which is how a value reaches the column in
+ * the form the column stores it — most of all the date and date-time setters, which normalise
+ * whatever a client sends into the stored string form.
+ *
+ * {@link saveCreates} gets this for free: `bulkCreate` builds an instance per record. `Model.update`
+ * works on raw values instead, and only picks the setters up as a side effect of validating, which
+ * sync does not do (see {@link saveUpdates}). So the same build is done here, taking only the keys
+ * the record itself carries so a model default can't be written over a column the payload leaves
+ * alone.
+ */
+const applySetters = (model: typeof Model, values: IncomingRecord): IncomingRecord => {
+  const built = model.build(values);
+  const changed = built.changed();
+  return changed ? { ...values, ...pick(built.get() as IncomingRecord, changed) } : values;
 };
 
 /**
@@ -75,6 +92,20 @@ export const saveUpdates = async (
     // into the SET clause — which Postgres rejects for GENERATED columns. Filtering
     // here keeps the write valid regardless of the hooks/validate behaviour.
     const { id, ...values } = r;
-    return model.update(values, { where: { id }, fields, paranoid: false, hooks: false });
+    /**
+     * `validate: false` because a record is persisted as it stands, the same way whether or not
+     * this server already holds it. `Model.update` validates by default where `bulkCreate` does
+     * not, so without this a record central holds but the model rejects — a column the model marks
+     * `allowNull: false` over a column the database leaves nullable, say — lands on a facility
+     * silently the first time and throws on every pull after it. The facility cannot edit central's
+     * copy, so that pull fails and retries until someone repairs the row by hand.
+     */
+    return model.update(applySetters(model, values), {
+      where: { id },
+      fields,
+      paranoid: false,
+      hooks: false,
+      validate: false,
+    });
   });
 };

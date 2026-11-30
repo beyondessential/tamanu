@@ -14,6 +14,7 @@ import { INVOICE_ITEMS_CATEGORIES, INVOICE_STATUSES, REFERENCE_TYPES } from '@ta
 import { FACT_CURRENT_SYNC_TICK } from '@tamanu/constants/facts';
 import { fake } from '@tamanu/fake-data/fake';
 import { log } from '@tamanu/shared/services/logging/log';
+import { toDateTimeString } from '@tamanu/utils/dateTime';
 import { SYNC_TICK_FLAGS, sanitizeRecord, saveChangesForModel } from '../../src/sync';
 import * as saveChangeModules from '../../src/sync/saveChanges';
 import { closeDatabase, createTestDatabase } from '../utilities';
@@ -173,6 +174,104 @@ describe('saveChangesForModel', () => {
       expect(updatedRecordInDb).toBeDefined();
       expect(updatedRecordInDb.deletedAt).not.toBeNull();
       expect(updatedRecordInDb.text).toEqual(newRecord.text);
+    });
+  });
+
+  // A record is persisted as it stands, the same way whether or not the server already holds it.
+  // Prescription.route is the example that bit: the model marks it allowNull: false over a column
+  // the database leaves nullable, so imported rows with no route reached facilities through
+  // saveCreates and then threw on every pull after that, wedging the facility's sync.
+  describe('persists records the model would reject', () => {
+    const createWithNullRoute = async () => {
+      // bulkCreate is how such a row arrives in the first place: it doesn't validate
+      const [prescription] = await models.Prescription.bulkCreate(
+        [fake(models.Prescription, { route: null })],
+        { hooks: false },
+      );
+      return prescription;
+    };
+
+    afterEach(async () => {
+      await models.Prescription.destroy({ where: {}, force: true });
+    });
+
+    it('updates a record whose data fails model validation, pulling to a facility', async () => {
+      const prescription = await createWithNullRoute();
+      const changes = [
+        {
+          data: {
+            ...sanitizeRecord(prescription.get({ plain: true })),
+            notes: 'updated on central',
+          },
+          isDeleted: false,
+        },
+      ];
+
+      await saveChangesForModel(models.Prescription, changes, false, log);
+
+      const updated = await models.Prescription.findByPk(prescription.id);
+      expect(updated.notes).toEqual('updated on central');
+      expect(updated.route).toBeNull();
+    });
+
+    it('updates a record whose data fails model validation, pushing to central', async () => {
+      const prescription = await createWithNullRoute();
+      const changes = [
+        {
+          data: {
+            ...sanitizeRecord(prescription.get({ plain: true })),
+            notes: 'updated on a facility',
+          },
+          isDeleted: false,
+        },
+      ];
+
+      await saveChangesForModel(models.Prescription, changes, true, log);
+
+      const updated = await models.Prescription.findByPk(prescription.id);
+      expect(updated.notes).toEqual('updated on a facility');
+      expect(updated.route).toBeNull();
+    });
+  });
+
+  // Validation used to pull the model's setters in as a side effect, which is what converted a
+  // date-time into the form its character(19) column stores. The setters are applied directly now,
+  // so a value in any other form still reaches the column converted rather than being rejected.
+  describe('normalises values through the model setters', () => {
+    afterEach(async () => {
+      await models.Prescription.destroy({ where: {}, force: true });
+    });
+
+    it('converts a date-time arriving in another form', async () => {
+      const prescription = await models.Prescription.create(fake(models.Prescription));
+      const endDate = '2024-06-01T03:04:05.000Z';
+      const changes = [
+        {
+          data: { ...sanitizeRecord(prescription.get({ plain: true })), endDate },
+          isDeleted: false,
+        },
+      ];
+
+      await saveChangesForModel(models.Prescription, changes, false, log);
+
+      const updated = await models.Prescription.findByPk(prescription.id);
+      expect(updated.endDate).toEqual(toDateTimeString(endDate));
+      expect(updated.endDate).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    });
+
+    it('leaves a column the payload omits alone rather than writing the model default', async () => {
+      const prescription = await models.Prescription.create(
+        fake(models.Prescription, { date: '2020-02-02 02:02:02' }),
+      );
+      const changes = [{ data: { id: prescription.id, notes: 'partial' }, isDeleted: false }];
+
+      await saveChangesForModel(models.Prescription, changes, false, log);
+
+      const updated = await models.Prescription.findByPk(prescription.id);
+      expect(updated.notes).toEqual('partial');
+      // Prescription.date defaults to the current date-time, which a build() of the payload would
+      // otherwise carry into the write
+      expect(updated.date).toEqual('2020-02-02 02:02:02');
     });
   });
 
@@ -599,9 +698,9 @@ describe('saveChangesForModel', () => {
     });
 
     it('persists a pulled delete whose data would fail validation as a live record', async () => {
-      // model validators such as Department's mustHaveFacility are gated on `!this.deletedAt`,
-      // so a record central has deleted may be invalid as a live one; because the delete rides
-      // along on the same write, the validator sees the record as deleted and lets it through
+      // a record central has deleted may be invalid as a live one — model validators such as
+      // Department's mustHaveFacility are gated on `!this.deletedAt` — and sync persists it
+      // regardless, because it writes what the payload holds rather than validating it
       const facility = await models.Facility.create(fake(models.Facility));
       const department = await models.Department.create(
         fake(models.Department, { facilityId: facility.id }),

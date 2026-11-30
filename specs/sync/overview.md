@@ -38,3 +38,12 @@ Applies to multi-directional data synchronisation between central, facility, and
 - A pull covers the facilities the session was started for.
 - A pull may name some of the session's facilities, and then covers only those.
 - A pull naming a facility the session was not started for is refused.
+
+## Persisting incoming changes
+
+- A server persists the records a sync session brings it as they stand, without applying the validation the application layer holds records to when a user creates them.
+- A record is persisted the same way whether or not the server already holds a copy of it, so a record that arrives without complaint once arrives without complaint every time.
+- A date or date-time value is stored in the form the product stores dates in, whatever form it arrived in.
+
+> [!NOTE]
+> A facility cannot repair data that central holds, so a record it refuses is one it can never accept: the pull fails, retries, and that facility stops syncing until someone edits the row on central. Validation there protects nothing either, since a record the server has not seen before is written without it.
