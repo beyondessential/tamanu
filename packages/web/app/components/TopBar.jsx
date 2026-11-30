@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { Toolbar, Typography } from '@material-ui/core';
 import { ENCOUNTER_TYPES } from '@tamanu/constants';
 import { Colors } from '../constants';
+import { getEncounterTypeColor } from '../utils/getPatientStatus';
 
 // Default height of the top bar
 export const TOP_BAR_HEIGHT = 66;
@@ -51,14 +52,14 @@ export const TopBar = React.memo(({ title, subTitle, children, className, encoun
     [ENCOUNTER_TYPES.TRIAGE]: Colors.orange,
     [ENCOUNTER_TYPES.OBSERVATION]: Colors.orange,
     [ENCOUNTER_TYPES.EMERGENCY]: Colors.orange,
+    [ENCOUNTER_TYPES.PRE_ADMISSION]: getEncounterTypeColor(ENCOUNTER_TYPES.PRE_ADMISSION),
   };
+  const dotColor = dotColors[encounterType];
 
   return (
     <AppBar className={className} data-testid="appbar-eplg">
       <Bar data-testid="bar-0r5f">
-        {dotColors[encounterType] && (
-          <Dot color={dotColors[encounterType]} data-testid="dot-lfmg" />
-        )}
+        {dotColor && <Dot color={dotColor} data-testid="dot-lfmg" />}
         {title && (
           <TopBarHeading variant="h3" data-testid="topbarheading-bgnl">
             {title}

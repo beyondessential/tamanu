@@ -34,10 +34,9 @@ import { MenuButton } from '../../../components/MenuButton';
 import { NoteModalActionBlocker } from '../../../components/NoteModalActionBlocker';
 import { MedicationLabelPrintModal } from '../../../components/PatientPrinting/modals/MedicationLabelPrintModal';
 import { DataFetchingTable } from '../../../components/Table';
-import { PATIENT_STATUS_COLORS } from '../../../constants';
 import { Colors } from '../../../constants/styles';
 import { useAuth } from '../../../contexts/Auth';
-import { getPatientStatus } from '../../../utils/getPatientStatus';
+import { getEncounterTypeColor } from '../../../utils/getPatientStatus';
 import {
   DispensedMedicationName,
   getDispensedPrescription,
@@ -68,7 +67,7 @@ const NotifyBanner = styled(Box)`
     left: -1px;
     width: 10px;
     height: calc(100% + 2px);
-    background-color: ${props => PATIENT_STATUS_COLORS[props.patientStatus]};
+    background-color: ${props => props.$color ?? Colors.primary};
     border-radius: 5px 0 0 5px;
   }
 `;
@@ -420,7 +419,7 @@ export const PatientMedicationPane = ({ patient }) => {
   const { getSetting } = useSettings();
   const { data: currentEncounter } = usePatientCurrentEncounterQuery(patient.id);
   const { data: facility } = useFacilityQuery(facilityId);
-  const patientStatus = getPatientStatus(currentEncounter?.encounterType);
+  const encounterColor = getEncounterTypeColor(currentEncounter?.encounterType);
 
   const { getTranslation, getEnumTranslation, getReferenceDataTranslation } = useTranslation();
   const { getCurrentDateTime } = useDateTime();
@@ -624,7 +623,7 @@ export const PatientMedicationPane = ({ patient }) => {
   return (
     <Box px={2.5} pb={2.5} overflow={'auto'}>
       {currentEncounter && (
-        <NotifyBanner patientStatus={patientStatus}>
+        <NotifyBanner $color={encounterColor}>
           <TranslatedText
             stringId="patient.medication.warning.activeEncounter"
             fallback="This patient has an active encounter and these ongoing medications may change on discharge."
