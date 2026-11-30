@@ -83,20 +83,23 @@ export const CheckInModal = React.memo(
         facilityId,
       ],
     );
-    return (
-      <FormModal
+    const title =
+      props?.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION ? (
+        <TranslatedText
+          stringId="patient.modal.preAdmission.title"
+          fallback="Create encounter | Pre-admission"
+        />
+      ) : (
         // using replacements avoids [Object object] in the title
-        title={
-          <TranslatedText
-            stringId="patient.modal.checkIn.title"
-            fallback="Admit or check in | :encounterType"
-            replacements={{ encounterType: getEncounterTypeLabel(props?.encounterType) }}
-          />
-        }
-        open={open}
-        onClose={onClose}
-        data-testid="formmodal-4oua"
-      >
+        <TranslatedText
+          stringId="patient.modal.checkIn.title"
+          fallback="Admit or check in | :encounterType"
+          replacements={{ encounterType: getEncounterTypeLabel(props?.encounterType) }}
+        />
+      );
+
+    return (
+      <FormModal title={title} open={open} onClose={onClose} data-testid="formmodal-4oua">
         <EncounterForm
           onSubmit={async data =>
             withExistingEncounterCheck(async () => await onCreateEncounter(data))
