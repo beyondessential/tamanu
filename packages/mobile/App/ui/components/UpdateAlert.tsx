@@ -134,7 +134,13 @@ export const UpdateAlert = (): ReactElement | null => {
         ) : (
           <>
             <AlertText>
-              {percent === null ? (
+              {stage === UPDATE_STAGE.RETRYING && manualUrl ? (
+                // Waiting out a gap after repeated failures, so saying it is downloading would mislead
+                <TranslatedText
+                  stringId="update.alert.downloadFailing"
+                  fallback="The Tamanu update could not be downloaded. Tamanu will keep trying. Sync paused. Please contact your system administrator."
+                />
+              ) : percent === null ? (
                 <TranslatedText
                   stringId="update.alert.downloading"
                   fallback="Downloading a Tamanu update. Sync paused."

@@ -79,6 +79,7 @@ The Sync tab is where staff go when sync looks wrong, so it says why sync is pau
 - Once downloaded, it reads "Tamanu needs to update before it can sync." and offers Install update.
 - Where the device does not yet allow Tamanu to install apps, it reads "Tamanu needs permission to update before it can sync." and offers Allow, which opens the Android settings screen that grants it.
 - Where the update has stopped and cannot continue on its own (not enough space, no package for this server, or an update the server did not accept), it says which, rather than reading as still downloading.
+- Wherever the banner offers the address to download the package by hand, the Sync tab offers it too, as Download by hand, so a device not yet linked to a facility, which never reaches the home screen, is not left waiting on a download that keeps failing.
 - Install update is available on the Sync tab whether or not the home screen banner has been closed.
 - The time of the last successful sync stays visible, so staff can see how long the device has been held back.
 
@@ -117,7 +118,7 @@ The download is built for the connections Tamanu is used on: slow, interrupted, 
 - Before downloading, the app checks there is enough free space for the package and for installing it. If there is not, the banner says so and sync stays paused.
 - A failed download is retried automatically, with a longer gap before each successive attempt.
 - A download that completes at a size other than the one declared is discarded and retried rather than installed.
-- After three failed download attempts, the banner offers the address the package can be downloaded from by hand, alongside continuing to retry automatically. Not enough free space offers the same address without waiting for three attempts.
+- After three failed download attempts, the banner and the Sync tab offer the address the package can be downloaded from by hand, alongside continuing to retry automatically. While it waits to retry, the banner and the Sync tab say the update could not be downloaded, that Tamanu will keep trying, and to contact their system administrator, rather than reading as still downloading. Not enough free space offers the same address without waiting for three attempts.
 
 ## When the install doesn't finish
 
