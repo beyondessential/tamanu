@@ -820,6 +820,98 @@ describe('Reference Data Manage', () => {
     });
   });
 
+  describe('system-managed records', () => {
+    const LOCATION = OTHER_REFERENCE_TYPES.LOCATION;
+    let facility;
+    let placeholder;
+    let ordinary;
+
+    beforeAll(async () => {
+      facility = await models.Facility.create(fake(models.Facility));
+      placeholder = await models.Location.findOne({
+        where: { facilityId: facility.id, visibilityStatus: VISIBILITY_STATUSES.SYSTEM },
+      });
+      ordinary = await models.Location.create({
+        ...fake(models.Location),
+        facilityId: facility.id,
+        visibilityStatus: VISIBILITY_STATUSES.CURRENT,
+      });
+    });
+
+    it('lists ordinary records but not the placeholder', async () => {
+      expect(placeholder).toBeTruthy();
+      const response = await adminApp
+        .get(BASE_URL)
+        .query({ referenceDataType: LOCATION, rowsPerPage: 100 });
+      expect(response).toHaveSucceeded();
+      const ids = response.body.data.map(row => row.id);
+      expect(ids).toContain(ordinary.id);
+      expect(ids).not.toContain(placeholder.id);
+    });
+
+    it('does not list the placeholder even when asked for system records', async () => {
+      const response = await adminApp.get(BASE_URL).query({
+        referenceDataType: LOCATION,
+        rowsPerPage: 100,
+        visibilityStatus: `${VISIBILITY_STATUSES.CURRENT},${VISIBILITY_STATUSES.SYSTEM}`,
+      });
+      expect(response).toHaveSucceeded();
+      expect(response.body.data.map(row => row.id)).not.toContain(placeholder.id);
+    });
+
+    it('refuses to update the placeholder', async () => {
+      const response = await adminApp
+        .put(`${BASE_URL}/${placeholder.id}`)
+        .send({ referenceDataType: LOCATION, name: 'Renamed' });
+      expect(response).toHaveRequestError();
+      await placeholder.reload();
+      expect(placeholder.name).not.toBe('Renamed');
+      expect(placeholder.visibilityStatus).toBe(VISIBILITY_STATUSES.SYSTEM);
+    });
+
+    it('refuses to create a record with visibilityStatus system', async () => {
+      const response = await adminApp.post(BASE_URL).send({
+        referenceDataType: LOCATION,
+        id: 'x20-system-create',
+        code: 'x20-system-create',
+        name: 'System create',
+        facilityId: facility.id,
+        visibilityStatus: VISIBILITY_STATUSES.SYSTEM,
+      });
+      expect(response).toHaveRequestError();
+      expect(await models.Location.findByPk('x20-system-create')).toBeNull();
+    });
+
+    it('refuses to set an ordinary record to system', async () => {
+      const response = await adminApp
+        .put(`${BASE_URL}/${ordinary.id}`)
+        .send({ referenceDataType: LOCATION, visibilityStatus: VISIBILITY_STATUSES.SYSTEM });
+      expect(response).toHaveRequestError();
+      await ordinary.reload();
+      expect(ordinary.visibilityStatus).toBe(VISIBILITY_STATUSES.CURRENT);
+    });
+
+    it('refuses to set a plain reference data record to system', async () => {
+      const record = await models.ReferenceData.create({
+        ...fake(models.ReferenceData),
+        type: TEST_TYPE,
+      });
+      const response = await adminApp
+        .put(`${BASE_URL}/${record.id}`)
+        .send({ referenceDataType: TEST_TYPE, visibilityStatus: VISIBILITY_STATUSES.SYSTEM });
+      expect(response).toHaveRequestError();
+    });
+
+    it('still updates an ordinary record', async () => {
+      const response = await adminApp
+        .put(`${BASE_URL}/${ordinary.id}`)
+        .send({ referenceDataType: LOCATION, name: 'Ordinary renamed' });
+      expect(response).toHaveSucceeded();
+      await ordinary.reload();
+      expect(ordinary.name).toBe('Ordinary renamed');
+    });
+  });
+
   describe('GET /', () => {
     beforeAll(async () => {
       // Create test records with known data
