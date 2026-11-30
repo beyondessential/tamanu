@@ -111,6 +111,19 @@ describe('Pre-admission', () => {
     describe('with the feature on', () => {
       beforeEach(() => setPreAdmissionEnabled(true));
 
+      it.each([['__proto__'], ['constructor'], ['global'], ['not-a-facility']])(
+        'is refused as a client error for the facility %s',
+        async unknownFacilityId => {
+          const patient = await createPatient();
+          const result = await app
+            .post('/api/encounter')
+            .send(preAdmissionBody(patient, { facilityId: unknownFacilityId }));
+          expect(result).toHaveRequestError();
+          expect(result.status).toBeLessThan(500);
+          expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
+        },
+      );
+
       it('is refused without a planned admission date', async () => {
         const patient = await createPatient();
         const result = await app

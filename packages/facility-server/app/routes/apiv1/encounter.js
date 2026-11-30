@@ -181,9 +181,12 @@ encounter.post(
     }
 
     if (validatedBody.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
-      const facilitySettings = req.settings[facilityId];
-      if (!facilitySettings)
+      // req.settings is a plain object keyed by facility id, plus the server-wide `global` reader
+      const isFacilityOfThisServer =
+        Object.hasOwn(req.settings, facilityId) && facilityId !== 'global';
+      if (!isFacilityOfThisServer)
         throw new InvalidParameterError('A facility of this server is required');
+      const facilitySettings = req.settings[facilityId];
       const isPreAdmissionEnabled = await facilitySettings.get('features.preAdmission');
       if (!isPreAdmissionEnabled) {
         throw new InvalidOperationError('Pre-admission is not enabled at this facility');
