@@ -4,6 +4,7 @@ import { PageLoading, PortalGlobalStyle, PortalRoot } from '@components/layout';
 import { PageHeader } from './header/PageHeader';
 import { useCurrentUserQuery } from '@api/queries/useCurrentUserQuery';
 import { type PatientWithAdditionalData } from '@tamanu/shared/schemas/patientPortal';
+import { usePortalTelemetrySetting } from '../telemetry';
 
 const CurrentUserContext = createContext<PatientWithAdditionalData | undefined>(undefined);
 
@@ -20,6 +21,8 @@ const PrivatePageLayout = ({ children }: { children: React.ReactNode }) => (
 
 export const PrivateRoute = ({ element }: { element: React.ReactElement }) => {
   const { data: user, isError, isPending } = useCurrentUserQuery();
+  // spec: BTEL
+  usePortalTelemetrySetting(Boolean(user) && !isError);
 
   if (isPending) {
     return <PageLoading />;

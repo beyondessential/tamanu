@@ -82,9 +82,9 @@ describe('Browser telemetry ingest', () => {
     expect(request.statusCode).toBe(200);
   });
 
-  // The route is mounted ahead of the auth middleware so pre-login navigations
-  // are captured, so there is no auth context to read the user from: the span's
-  // userId is whatever the client reported. These two cases pin that down.
+  // The route is mounted ahead of the auth middleware, so there is no auth
+  // context to read the user from: the span's userId is whatever the client
+  // reported. These two cases pin that down.
   it('records the user the client reports, with or without a token', async () => {
     await baseApp
       .post('/api/public/telemetry')

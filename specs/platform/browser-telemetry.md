@@ -16,7 +16,7 @@ Applies to the web clients measuring how the application performs from the user'
 - Measurement is done in the browser with OpenTelemetry.
 - Telemetry is collected on all three web interfaces: the clinical web app, the admin panel, and the patient portal.
 - The receiving server is the one the client already talks to: the facility server for the clinical client, and central for the admin panel and the patient portal.
-- Measurement starts once a client has [read the enablement setting](#settings), so the login screen and an application load with no user signed in are not measured.
+- Measurement starts once a client has [read the enablement setting](#settings), so the login screen and any page that loads before the setting has been read are not measured.
 - Collecting and reporting telemetry never blocks the application or surfaces an error to the user; it is best-effort, and any failure in the telemetry path is swallowed.
 
 > [!NOTE]
@@ -70,10 +70,10 @@ Applies to the web clients measuring how the application performs from the user'
 
 - A setting turns browser telemetry on or off, defaulting to on; when off, the clients collect and send nothing.
 - A client that has not read the setting collects and sends nothing, whatever the default; once it has read the setting it follows it.
-- A client reads the setting when a user signs in and forgets it when their session ends, so a browser with no user signed in collects and sends nothing.
+- A client reads the setting once a user is signed in and forgets it when their session ends, so a browser with no user signed in collects and sends nothing.
 - The enablement setting is exposed to every web client, including the patient portal.
 - A single server-wide setting defines the retention period, defaulting to one month; the scheduled prune on each server holding raw telemetry (facility and central) applies it.
 - The retention setting is read only by the servers.
 
 > [!NOTE]
-> Telemetry is governed by settings so operators can control it without a redeploy. The settings are server-wide rather than per facility because every web client collects telemetry and they do not all talk to a facility server. A client that has not read the setting stays silent rather than assume the default, because the site it talks to may have turned telemetry off; the cost is that nothing before sign-in is measured.
+> Telemetry is governed by settings so operators can control it without a redeploy. The settings are server-wide rather than per facility because every web client collects telemetry and they do not all talk to a facility server. A client that has not read the setting stays silent rather than assume the default, because the site it talks to may have turned telemetry off; the cost is that nothing is measured until the setting has been read.

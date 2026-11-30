@@ -176,5 +176,17 @@ describe('Patient Portal Settings', () => {
       expect(response).toHaveSucceeded();
       expect(response.body.fields).toBeDefined();
     });
+
+    // The portal reads this on every signed-in page to decide whether to send telemetry
+    it('returns whether browser telemetry is on without a facility', async () => {
+      await store.models.Setting.set('telemetry.enabled', false, SETTINGS_SCOPES.GLOBAL);
+
+      const response = await baseApp
+        .get('/api/portal/settings')
+        .set('Authorization', `Bearer ${authToken}`);
+
+      expect(response).toHaveSucceeded();
+      expect(response.body.telemetry.enabled).toBe(false);
+    });
   });
 });

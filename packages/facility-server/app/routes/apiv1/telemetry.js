@@ -22,8 +22,8 @@ telemetry.post(
       const [facilityId = null] = getServerFacilityIds() ?? [];
       return facilityId;
     },
-    // Intentionally public: telemetry is collected before sign-in, and carries no
-    // action a permission could gate.
+    // Public, so there is no permission to check: a batch carries no action a
+    // permission could gate.
     onRequest: req => req.flagPermissionChecked(),
   }),
 );

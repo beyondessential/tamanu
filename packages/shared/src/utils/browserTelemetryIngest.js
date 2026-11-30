@@ -15,7 +15,7 @@ import { TELEMETRY_MAX_BATCH_SIZE } from '@tamanu/constants';
 // server; the admin panel and the patient portal post to two separate central
 // mounts). This avoids the client having to infer which app it is.
 //
-// Mounted on public routes so pre-login navigations are recorded; an
+// Mounted on public routes, so a batch is accepted without a session; an
 // authenticated client's batch simply carries a userId per span. Best-effort:
 // malformed or oversized batches are rejected, and patient-identifiable values
 // (telemetry paths may hold search terms) are never logged.

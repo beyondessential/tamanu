@@ -48,7 +48,7 @@ const queryClient = new QueryClient({
 
 async function bootstrap() {
   const api = new TamanuApi(__VERSION__);
-  // spec: BTEL — start browser performance telemetry (collects from before sign-in).
+  // spec: BTEL — start browser performance telemetry (collects once the setting is known).
   initPortalTelemetry(api);
   try {
     await api.restoreSession();

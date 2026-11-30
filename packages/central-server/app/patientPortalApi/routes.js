@@ -41,8 +41,8 @@ export const patientPortalApi = ({ authLimiter } = {}) => {
   router.post('/request-login-token', limiter, requestLoginToken);
   router.post('/verify-registration', limiter, register);
 
-  // Browser performance telemetry ingest (spec: BTEL). Pre-auth so the login
-  // screen is measured too; stored locally on central (portal has no facility).
+  // Browser performance telemetry ingest (spec: BTEL). Pre-auth, so a batch is
+  // accepted without a session; stored locally on central (portal has no facility).
   // Not behind the strict auth limiter (clients post frequently).
   router.post('/public/telemetry', portalTelemetryIngest);
 

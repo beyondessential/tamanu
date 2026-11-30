@@ -6,8 +6,8 @@ import { createTestContext } from '../utilities';
 
 // spec: BTEL
 // The patient portal talks to central, so its telemetry lands on the portal's
-// own public mount. Mounted ahead of the portal auth middleware so navigations
-// before sign-in are captured; rows carry no facility.
+// own public mount. Mounted ahead of the portal auth middleware, so a batch is
+// accepted without a session; rows carry no facility.
 const ENDPOINT = '/api/portal/public/telemetry';
 
 function makeSpan(overrides = {}) {
