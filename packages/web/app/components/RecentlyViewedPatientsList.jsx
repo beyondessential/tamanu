@@ -24,6 +24,7 @@ import {
   useApi,
   VisuallyHidden,
 } from '@tamanu/ui-components';
+import { getEncounterTypeColor } from '../utils/getPatientStatus';
 import { usePatientNavigation } from '../utils/usePatientNavigation';
 
 /** @satisfies {Partial<Record<EncounterType, CssColor>> & { default: CssColor }} */
@@ -42,7 +43,10 @@ function getPatientStatusColor({ $encounterType, $isPatientDeceased }) {
     return TAMANU_COLORS.midText;
   }
 
-  return colorFromEncounterType[$encounterType || 'default'] || colorFromEncounterType.default;
+  return getEncounterTypeColor(
+    $encounterType,
+    colorFromEncounterType[$encounterType || 'default'] || colorFromEncounterType.default,
+  );
 }
 
 const SectionLabel = styled.h2`
