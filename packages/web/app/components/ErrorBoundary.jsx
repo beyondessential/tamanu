@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import styled from 'styled-components';
 
 import { useAuth } from '../contexts/Auth';
@@ -16,7 +16,13 @@ const DebugInfo = styled.pre`
 `;
 
 export const ErrorView = React.memo(({ error }) => {
-  const auth = useAuth();
+  const authContext = useAuth();
+  // The session token is a live credential, and this view ends up in screenshots and support
+  // tickets, so it's kept off the screen and out of the console
+  const auth = useMemo(
+    () => ({ ...authContext, token: authContext.token ? '[redacted]' : null }),
+    [authContext],
+  );
   const logError = useCallback(() => {
     // eslint-disable-next-line no-console
     console.log(error);
