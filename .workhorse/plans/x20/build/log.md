@@ -6,6 +6,12 @@ The loop's memory. A fresh session resumes from here.
 
 Building the first version (playbook steps 1 to 4). No round reported yet; round 1 starts once the first version works.
 
+## Load rule (after the machine stopped once)
+
+The machine (15 GB) stopped without warning while a first rig build, a dependency install inside it, and four agents were running together. From here: **one heavy thing at a time.** One rig build or one test run at once, tests by named file and never a whole suite, at most one working agent beside a read-only one, and never an agent beside a rig build.
+
+The card's specs and designs are now **locked**: a spec change is filed as an issue, not written.
+
 ## Environment
 
 - Dependencies installed at the repo root (`npm ci`, clean).
@@ -26,9 +32,9 @@ Building the first version (playbook steps 1 to 4). No round reported yet; round
 | P2 Database: migration, model, placeholder helper | — | waiting on the design review |
 | P3 Central provisioning of the placeholder location | — | waiting on the design review |
 | P4 Facility server: create, edit, cancel, listing query | — | waiting on the design review |
-| P5 Web: the create flow | agent | in flight |
+| P5 Web: the create flow | agent | done (d930cd9552, f1304683e0, 5c074dd579, 423277c531) |
 | P6 Web: the encounter view | — | queued behind P5 |
-| P7 Web: listing, sidebar, colour | agent | in flight |
+| P7 Web: listing, sidebar, colour | agent | cut off mid-way; code swept into 39a47f2625, two test files truncated to empty; a second agent is finishing it |
 | P8 FHIR and mobile | — | queued |
 
 ## Notes and corrections
@@ -41,3 +47,4 @@ Building the first version (playbook steps 1 to 4). No round reported yet; round
 
 - The pre-admission create form gets Cancel and Create encounter buttons, as the design and the spec say. The other encounter types keep their single Confirm button, so this is a deviation between forms; revisit in a feature round if it reads as inconsistent.
 - **The repo's `.gitignore` line 23 is a bare `build`,** which matches `.workhorse/plans/x20/build/`. That is a build-output rule catching a Workhorse folder by accident, so this log and `packages.md` were force-added once. Being tracked, they behave normally from now on; a later `qa/` or `design/` log folder will not hit it.
+- **Cut-off, 04:56.** Lost: the design review's report (agent resumed from its transcript), the rig preflight (a build at 423277c5 left in state `building` with no lease), the test-cases draft (file truncated to empty; to redo). Survived: P1, P5, and most of P7.
