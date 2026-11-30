@@ -118,6 +118,30 @@ describe('Pre-admission', () => {
         expect(result).toHaveRequestError();
       });
 
+      it('treats empty optional fields as not given', async () => {
+        const patient = await createPatient();
+        const result = await app.post('/api/encounter').send(
+          preAdmissionBody(patient, {
+            patientBillingTypeId: '',
+            referralSourceId: null,
+            reasonForEncounter: '',
+          }),
+        );
+        expect(result).toHaveSucceeded();
+        const encounter = await models.Encounter.findByPk(result.body.id);
+        expect(encounter.patientBillingTypeId).toBeNull();
+        expect(encounter.referralSourceId).toBeNull();
+      });
+
+      it('is refused with an empty planned admission date', async () => {
+        const patient = await createPatient();
+        const result = await app
+          .post('/api/encounter')
+          .send(preAdmissionBody(patient, { plannedAdmissionDate: '' }));
+        expect(result).toHaveRequestError();
+        expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
+      });
+
       it('is refused with a location', async () => {
         const patient = await createPatient();
         const result = await app
@@ -396,6 +420,17 @@ describe('Pre-admission', () => {
         .send({ reasonForCancellation: '' });
       expect(result).toHaveSucceeded();
       expect(await fetchNotes(encounterId)).toContain('Cancelled pre-admission.');
+    });
+
+    it('treats a null reason as no reason', async () => {
+      const { encounterId } = await createPreAdmission();
+      const result = await app
+        .post(`/api/encounter/${encounterId}/cancelPreAdmission`)
+        .send({ reasonForCancellation: null });
+      expect(result).toHaveSucceeded();
+      const notes = await fetchNotes(encounterId);
+      expect(notes).toContain('Cancelled pre-admission.');
+      expect(notes.join('\n')).not.toMatch(/Reason/);
     });
 
     it('refuses a second cancel', async () => {
