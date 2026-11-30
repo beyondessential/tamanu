@@ -13,7 +13,8 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 - An active pre-admission is the patient's active encounter. A patient has one active encounter at a time, so no other encounter is started for them until the pre-admission is admitted or cancelled.
 - An active pre-admission offers everything recorded against any other active encounter: notes, forms, vitals, requests, and the rest of the encounter view's tabs.
 - A pre-admission has a planned admission date, a date without a time, where other encounters have the date and time they started.
-- A pre-admission belongs to the facility it was created at, whether or not it has a location.
+- A pre-admission belongs to the facility it was created at.
+- A pre-admission has no area or location for staff to choose or see. The patient's area and location are first chosen when the pre-admission is admitted.
 - Pre-admission is colour-coded pink wherever encounter types are colour-coded, including the Create encounter modal, the patient summary, the encounter history table, the encounter view, the sidebar, and recently viewed patients.
 - A pre-admission carries no patient status, so a patient with an active pre-admission is not an inpatient, an outpatient, or an emergency patient.
 
@@ -26,18 +27,17 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 - Choosing it opens the pre-admission form, titled "Create encounter | Pre-admission", with Cancel and Create encounter actions.
 - The form shows the encounter type, which cannot be changed.
 - Planned admission date, Department, and Supervising clinician are required.
-- Area, Location, Patient type, Referral source, Diet, and Reason for encounter are optional.
-- A location on a pre-admission is where the patient is expected to be admitted.
+- Patient type, Referral source, Diet, and Reason for encounter are optional.
 
 ## On the patient summary
 
-- An active pre-admission shows as the patient's current encounter, in the card every encounter type uses, with its planned admission date where other encounters show when they started, and a View encounter action.
-- In the encounter history table, an active pre-admission's Date column shows its planned admission date alone, and its Area is blank when it has no location.
+- An active pre-admission shows as the patient's current encounter, in the card every encounter type uses, with its planned admission date where other encounters show when they started, no location, and a View encounter action.
+- In the encounter history table, an active pre-admission's Date column shows its planned admission date alone, and its Area is blank.
 
 ## Viewing a pre-admission
 
 - View encounter on its card, or its row in the encounter history table, opens the pre-admission in the encounter view.
-- The encounter view shows the pre-admission's encounter type, planned admission date, department, supervising clinician, patient type, referral source, diet, reason for encounter, and location.
+- The encounter view shows the pre-admission's encounter type, planned admission date, department, supervising clinician, patient type, referral source, diet, and reason for encounter.
 - Admit to hospital is the only action button on an active pre-admission.
 - Its overflow menu offers Edit encounter details and Cancel pre-admission.
 - Edit encounter details opens the pre-admission's details with the same required and optional fields as creating it.
@@ -49,7 +49,7 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 - It asks for the time of transfer, supervising clinician, department, area, location, admission date and time, estimated discharge date, patient type, and diet.
 - Time of transfer, Supervising clinician, Department, Area, Location, and Admission date & time are required.
 - Time of transfer is when the change of encounter type happened, and Admission date & time is when the admission starts. Both start at the current date and time.
-- Details already on the pre-admission are filled in.
+- Details already on the pre-admission are filled in. Area and Location start empty.
 - The location chosen is where the patient is from the moment of admission, with no option to plan the move.
 - Admitting adds a system-generated note recording the change of encounter type, as every other change of encounter type does.
 - Once admitted, the encounter is a hospital admission like any other, starting at its admission date and time, and everything recorded during the pre-admission stays on it.
@@ -59,7 +59,8 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 - Cancel pre-admission asks the user to confirm, warning that cancelling cannot be undone, and takes an optional reason for cancellation.
 - The confirmation's actions are Go back and Cancel pre-admission.
 - A cancelled pre-admission is closed. Nothing further is recorded against it, and the patient can be given a new encounter of any type.
-- A cancelled pre-admission stays in the patient's encounter history, marked as cancelled, with its reason and everything recorded against it still viewable.
+- Cancelling adds a system-generated note to the pre-admission recording that it was cancelled, with the reason when one was given.
+- A cancelled pre-admission stays in the patient's encounter history, marked as cancelled, with everything recorded against it still viewable.
 
 ## Location bookings
 
@@ -80,6 +81,7 @@ Applies to the Pre-admission encounter type in the desktop app: opening one ahea
 ## Configuration
 
 - A deployment switches the Pre-admission encounter type on with a feature setting, which is off by default.
+- Switching it on gives each facility a location named "Pre-admission", which holds that facility's pre-admissions until they are admitted. It is not offered wherever a location is chosen, and is not listed in bed management.
 - With it off, the Create encounter modal does not offer Pre-admission, and the Pre-admissions listing is absent from the sidebar.
 - A pre-admission created before the type was switched off stays the patient's active encounter, and can still be viewed, admitted, or cancelled.
 - The Pre-admissions item is part of the facility sidebar layout settings in the admin panel, alongside the other Patients items.
