@@ -26,16 +26,19 @@ The card's specs and designs are now **locked**: a spec change is filed as an is
 
 ## Packages
 
-| Package | Owner | State |
-|---|---|---|
-| P1 Constants and the feature setting | agent | done |
-| P2 Database: migration, model, placeholder helper | — | waiting on the design review |
-| P3 Central provisioning of the placeholder location | — | waiting on the design review |
-| P4 Facility server: create, edit, cancel, listing query | — | waiting on the design review |
-| P5 Web: the create flow | agent | done (d930cd9552, f1304683e0, 5c074dd579, 423277c531) |
-| P6 Web: the encounter view | — | queued behind P5 |
-| P7 Web: listing, sidebar, colour | agent | cut off mid-way; code swept into 39a47f2625, two test files truncated to empty; a second agent is finishing it |
-| P8 FHIR and mobile | — | queued |
+| Package | State |
+|---|---|
+| P1 Constants and the feature setting | done |
+| P2 Database: migrations, model, placeholder hook, fake data, dbt | done (5f9157d3ef .. 6759075657). The central-only provisioning migration has not been run anywhere yet: the rig seed will be its first run |
+| P3 Central guards: exporter, importer, Manage tab | done (b213f57653, 024618a534, 333e0ef2b5) |
+| P4 Facility server: schema, create, PUT guard, cancel, listing | done (69b1ee5fac .. b4c9095449), 34 tests |
+| P5 Web: the create flow | done |
+| P6 Web: the encounter view, admit, edit, cancel | in flight |
+| P7 Web: listing, sidebar, colour | done (finished by a second agent after the cut-off) |
+| P8 FHIR and mobile constants | queued |
+| F1 Fix batch: importer translation test, blank optional fields on create, request fakers | in flight |
+
+**Next after P6 and F1:** P8, then redo the test-cases draft, then one rig lease at the head commit (alone, nothing else running) for the first walkthrough of the six jobs.
 
 ## Notes and corrections
 
