@@ -78,6 +78,14 @@ import {
 
 export const encounter = softDeletionCheckingRouter('Encounter');
 
+// Web forms send '' or null for an optional field left blank, which means "not given"
+const withoutBlankValues = data =>
+  Object.fromEntries(
+    Object.entries(data).filter(
+      ([, value]) => value !== null && value !== undefined && value !== '',
+    ),
+  );
+
 const cancelPreAdmissionSchema = z.object({
   reasonForCancellation: stringWithMaxLength.trim().optional(),
 });
@@ -91,7 +99,8 @@ const validateCreateBody = data => {
     data.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION || data.plannedAdmissionDate !== undefined;
   if (!needsStrictValidation) return validate(createEncounterSchema, data);
 
-  const result = createEncounterSchema.safeParse(rest);
+  const isPreAdmission = data.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  const result = createEncounterSchema.safeParse(isPreAdmission ? withoutBlankValues(rest) : rest);
   if (!result.success) throw new InvalidParameterError(z.prettifyError(result.error));
   return { ...result.data, dietIds };
 };
@@ -421,7 +430,9 @@ encounter.post(
   asyncHandler(async (req, res) => {
     const { db, models, user, params, body } = req;
     req.checkPermission('write', 'Encounter');
-    const { reasonForCancellation } = cancelPreAdmissionSchema.parse(body ?? {});
+    const { reasonForCancellation } = cancelPreAdmissionSchema.parse(
+      withoutBlankValues(body ?? {}),
+    );
 
     const encounterObject = await models.Encounter.findByPk(params.id);
     if (!encounterObject) throw new NotFoundError();
