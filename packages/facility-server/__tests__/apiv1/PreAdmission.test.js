@@ -7,6 +7,7 @@ import {
   DRUG_ROUTES,
   ENCOUNTER_TYPES,
   NOTE_TYPES,
+  PORTAL_SURVEY_ASSIGNMENTS_STATUSES,
   REFERENCE_TYPES,
   VISIBILITY_STATUSES,
   getPreAdmissionLocationCode,
@@ -535,6 +536,44 @@ describe('Pre-admission', () => {
 
       const filtered = await list({ plannedAdmissionDate: later });
       expect(filtered.map(row => row.id)).toEqual([first.patient.id]);
+    });
+
+    it('flags pre-admissions with an outstanding portal form, once each', async () => {
+      const survey = await models.Survey.create(fake(models.Survey));
+      const { OUTSTANDING, COMPLETED, CANCELLED } = PORTAL_SURVEY_ASSIGNMENTS_STATUSES;
+      const assign = (patientId, status) =>
+        models.PortalSurveyAssignment.create({
+          patientId,
+          surveyId: survey.id,
+          facilityId,
+          status,
+          assignedAt: getCurrentDateTimeString(),
+          assignedById: app.user.id,
+        });
+
+      const outstanding = await createPreAdmission();
+      await assign(outstanding.patient.id, OUTSTANDING);
+      const several = await createPreAdmission();
+      await assign(several.patient.id, OUTSTANDING);
+      await assign(several.patient.id, OUTSTANDING);
+      const finished = await createPreAdmission();
+      await assign(finished.patient.id, COMPLETED);
+      await assign(finished.patient.id, CANCELLED);
+      const deleted = await createPreAdmission();
+      await (await assign(deleted.patient.id, OUTSTANDING)).destroy();
+      const none = await createPreAdmission();
+
+      const result = await app
+        .get('/api/patient')
+        .query({ facilityId, preAdmission: 1, rowsPerPage: 100 });
+      expect(result).toHaveSucceeded();
+      const rowsFor = ({ patient }) => result.body.data.filter(row => row.id === patient.id);
+
+      expect(rowsFor(outstanding).map(row => row.hasOutstandingPortalForms)).toEqual([true]);
+      expect(rowsFor(several).map(row => row.hasOutstandingPortalForms)).toEqual([true]);
+      expect(rowsFor(finished).map(row => row.hasOutstandingPortalForms)).toEqual([false]);
+      expect(rowsFor(deleted).map(row => row.hasOutstandingPortalForms)).toEqual([false]);
+      expect(rowsFor(none).map(row => row.hasOutstandingPortalForms)).toEqual([false]);
     });
 
     it('is left out of the current patients of bed management', async () => {
