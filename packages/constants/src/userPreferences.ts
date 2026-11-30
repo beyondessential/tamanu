@@ -21,6 +21,7 @@ export const TABLE_PAGE_SIZE_PREFERENCE_KEYS = {
   INPATIENTS: 'tablePageSize.inpatients',
   EMERGENCY_PATIENTS: 'tablePageSize.emergencyPatients',
   OUTPATIENTS: 'tablePageSize.outpatients',
+  PRE_ADMISSIONS: 'tablePageSize.preAdmissions',
   BED_MANAGEMENT: 'tablePageSize.bedManagement',
   RECENTLY_DISCHARGED: 'tablePageSize.recentlyDischarged',
   ACTIVE_LAB_REQUESTS: 'tablePageSize.activeLabRequests',
