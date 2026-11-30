@@ -1,6 +1,7 @@
 import { camelCase, lowerCase, lowerFirst, startCase, upperFirst } from 'es-toolkit/compat';
 import { AggregateError, DataTypes, Op } from 'sequelize';
 import { ValidationError as YupValidationError } from 'yup';
+import { VISIBILITY_STATUSES } from '@tamanu/constants';
 import { ReadSettings } from '@tamanu/settings';
 import { likePattern } from '@tamanu/utils/likePattern';
 
@@ -330,6 +331,9 @@ export async function importRows(
       });
 
       if (existing) {
+        if (existing.visibilityStatus === VISIBILITY_STATUSES.SYSTEM) {
+          throw new Error('Cannot modify system-managed records');
+        }
         if (normalizedValues.deletedAt) {
           if (
             ![
