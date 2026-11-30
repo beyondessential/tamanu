@@ -57,8 +57,8 @@ const Screen = ({ navigation, selectedPatient }: BaseAppProps) => {
     Alert.alert(
       getTranslation('patient.details.removeReminderContact.title', 'Remove reminder contact?'),
       getTranslation(
-        'patient.details.removeReminderContact.confirmation.withNameAndRelationship',
-        ':contactName (:relationship)\n\nYou can add them again at any time',
+        'patient.details.removeReminderContact.contactNameAndRelationship',
+        ':contactName (:relationship)',
         { replacements: { contactName: contact.name, relationship } },
       ),
       [

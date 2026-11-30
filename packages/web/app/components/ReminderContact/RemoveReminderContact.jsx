@@ -17,12 +17,6 @@ const StyledHeading = styled(Typography)`
   font-weight: 500;
 `;
 
-const StyledSubHeading = styled(Typography)`
-  margin: 0;
-  font-size: 14px;
-  line-height: 18px;
-`;
-
 const StyledFullWidthContainer = styled(Box)`
   margin: 0 -32px 21px;
   grid-column: 1 / -1;
@@ -57,13 +51,6 @@ export const RemoveReminderContact = ({ selectedContact, onBack, onClose }) => {
           data-testid="translatedtext-lg2y"
         />
       </StyledHeading>
-      <StyledSubHeading data-testid="styledsubheading-m0c6">
-        <TranslatedText
-          stringId="patient.details.removeReminderContact.description"
-          fallback="You can add the contact again at any time."
-          data-testid="translatedtext-fbqb"
-        />
-      </StyledSubHeading>
       <ContactDetails
         selectedContact={selectedContact}
         isRemoveModal

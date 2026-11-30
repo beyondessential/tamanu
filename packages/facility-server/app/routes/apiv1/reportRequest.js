@@ -4,7 +4,8 @@ import { REPORT_REQUEST_STATUSES } from '@tamanu/constants';
 import { getReportModule } from '@tamanu/shared/reports';
 import { createNamedLogger } from '@tamanu/shared/services/logging/createNamedLogger';
 import { checkReportModulePermissions } from '@tamanu/shared/reports/utilities/checkReportModulePermissions';
-import { NotFoundError } from '@tamanu/errors';
+import { InvalidParameterError, NotFoundError } from '@tamanu/errors';
+import { isEmailAddress } from '@tamanu/utils/isEmailAddress';
 import { assertReportEnabled } from '../../utils/assertReportEnabled';
 
 export const reportRequest = express.Router();
@@ -37,10 +38,18 @@ reportRequest.post(
     assertReportEnabled(localisation, reportModule.reportDefinitionId);
     await checkReportModulePermissions(req, reportModule, body.parameters);
 
+    // central refuses any other recipients outright, and its error never syncs back here
+    const { emailList } = body;
+    if (!Array.isArray(emailList) || emailList.length === 0 || !emailList.every(isEmailAddress)) {
+      throw new InvalidParameterError(
+        'Report recipients must be a list of one or more valid email addresses',
+      );
+    }
+
     const newReportRequest = {
       reportDefinitionVersionId: reportId,
       recipients: JSON.stringify({
-        email: body.emailList,
+        email: emailList,
       }),
       status: REPORT_REQUEST_STATUSES.RECEIVED,
       requestedByUserId: user.id,
