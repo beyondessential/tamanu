@@ -1,6 +1,6 @@
 {
   "name": "scripts",
-  "version": "2.60.24",
+  "version": "2.60.25",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "clean": "rimraf -- dist",

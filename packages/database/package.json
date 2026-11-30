@@ -1,6 +1,6 @@
 {
   "name": "@tamanu/database",
-  "version": "2.60.24",
+  "version": "2.60.25",
   "private": true,
   "description": "BES - Database",
   "main": "./src/index",
