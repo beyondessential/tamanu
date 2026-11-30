@@ -81,8 +81,9 @@ export const noteListHandler = recordType =>
       replacements.noteTypeId = noteTypeId;
     }
     if (search) {
-      // Content carries inline <b>, <i> and <u> style tags, which would otherwise break up a
-      // phrase that is only partly styled.
+      // Content carries inline style tags, which would otherwise break up a phrase that is only
+      // partly styled. The tag set is owned by STYLE_TAG in
+      // packages/shared/src/utils/noteContent.js, and this pattern must stay in step with it.
       filterClauses.push("regexp_replace(latest.content, '</?[biu]>', '', 'g') ILIKE :search");
       replacements.search = likePattern`%${search}%`;
     }

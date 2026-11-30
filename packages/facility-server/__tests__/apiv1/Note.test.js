@@ -519,7 +519,8 @@ describe('Note', () => {
           makeNote({ recordId: styledEncounter.id, content, date });
         await makeStyledNote('<b>Range</b> of motion improved', '2024-06-01 09:00:00');
         await makeStyledNote('Range of motion unchanged', '2024-06-02 09:00:00');
-        await makeStyledNote('<i>Motion</i> sickness reported', '2024-06-03 09:00:00');
+        await makeStyledNote('<u>Range</u> of motion worse', '2024-06-03 09:00:00');
+        await makeStyledNote('<i>Motion</i> sickness reported', '2024-06-04 09:00:00');
 
         const response = await app.get(
           `/api/encounter/${styledEncounter.id}/notes?search=${encodeURIComponent(
@@ -528,7 +529,11 @@ describe('Note', () => {
         );
         expect(response).toHaveSucceeded();
         expect(contentsOf(response)).toEqual(
-          ['<b>Range</b> of motion improved', 'Range of motion unchanged'].sort(),
+          [
+            '<b>Range</b> of motion improved',
+            '<u>Range</u> of motion worse',
+            'Range of motion unchanged',
+          ].sort(),
         );
       });
     });
