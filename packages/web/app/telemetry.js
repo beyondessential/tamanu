@@ -12,19 +12,20 @@ import { LOCAL_STORAGE_KEYS } from './constants';
 
 // spec: BTEL
 // Wires browser performance telemetry for the web client (clinical + admin,
-// which share this bundle). Collection starts at bootstrap, before sign-in; the
-// route listener below starts a navigation on each route change.
+// which share this bundle). Nothing is collected until sign-in has saved the
+// setting; the route listener below starts a navigation on each route change.
 
 let telemetry = null;
 
-function readTelemetryEnabled() {
+export function readTelemetryEnabled() {
   try {
     const settings = JSON.parse(window?.localStorage?.getItem(LOCAL_STORAGE_KEYS.SETTINGS));
-    // On until the setting is known, matching the schema default, so the first
-    // load (before settings have ever been fetched) is measured too.
-    return settings?.telemetry?.enabled ?? true;
+    // Off until the setting is known: the site may have turned telemetry off, and
+    // a browser that has not read the setting (signed out, or never signed in)
+    // cannot tell, so it must not send.
+    return settings?.telemetry?.enabled ?? false;
   } catch {
-    return true;
+    return false;
   }
 }
 
