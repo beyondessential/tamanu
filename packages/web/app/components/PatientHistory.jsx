@@ -197,9 +197,15 @@ const getDate = ({ startDate, endDate, encounterType, plannedAdmissionDate }) =>
     </DateWrapper>
   );
 };
-const getType = ({ encounterType }) => (
-  <TranslatedEnum enumValues={ENCOUNTER_TYPE_LABELS} value={encounterType} />
-);
+const getType = ({ encounterType, endDate }) =>
+  encounterType === ENCOUNTER_TYPES.PRE_ADMISSION && endDate ? (
+    <TranslatedText
+      stringId="encounter.history.preAdmissionCancelled"
+      fallback="Pre-admission (cancelled)"
+    />
+  ) : (
+    <TranslatedEnum enumValues={ENCOUNTER_TYPE_LABELS} value={encounterType} />
+  );
 const getReasonForEncounter = ({ reasonForEncounter }) => (
   <ReasonForEncounterWrapper data-testid="reasonforencounterwrapper-7vsk">
     {reasonForEncounter}
