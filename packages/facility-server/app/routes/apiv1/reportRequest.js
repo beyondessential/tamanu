@@ -38,16 +38,18 @@ reportRequest.post(
     assertReportEnabled(localisation, reportModule.reportDefinitionId);
     await checkReportModulePermissions(req, reportModule, body.parameters);
 
-    // central refuses the whole request over one bad address, and that error never syncs back here
-    const { emailList = [] } = body;
-    if (!Array.isArray(emailList) || !emailList.every(isEmailAddress)) {
-      throw new InvalidParameterError('Report recipients must all be valid email addresses');
+    // central refuses any other recipients outright, and its error never syncs back here
+    const { emailList } = body;
+    if (!Array.isArray(emailList) || emailList.length === 0 || !emailList.every(isEmailAddress)) {
+      throw new InvalidParameterError(
+        'Report recipients must be a list of one or more valid email addresses',
+      );
     }
 
     const newReportRequest = {
       reportDefinitionVersionId: reportId,
       recipients: JSON.stringify({
-        email: body.emailList,
+        email: emailList,
       }),
       status: REPORT_REQUEST_STATUSES.RECEIVED,
       requestedByUserId: user.id,
