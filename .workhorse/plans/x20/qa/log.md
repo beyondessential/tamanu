@@ -75,6 +75,15 @@ Memory note: with nothing running, the guest shows about 6 GB available of 16; r
 
 The Refactor loop was started next by the queue, so this log is parked here. If a rig lease attempt is in flight when you read this after another stop, do not try the rig again: record every browser check as not verified.
 
+## Wound up for a client restart (second time)
+
+Nothing is running: no agents, no lease, no background job.
+
+- **Rig, third attempt:** leased alone against the ready build at 2a37d9d3. The machine held (11 GB available throughout), but the lease sat at `starting (no server)` for ten minutes and never became ready, so the recipe's `serve` step is not bringing the servers up. Not diagnosed: `lease-attempt3.err` in the work directory has only the wait lines, so the next look is at the lease's own server log. The lease was released.
+- **Security lens report is complete** (`qa-r1-security.md`, traced, not yet run or filed): two medium (a cancelled pre-admission can be reopened, retyped and moved through `PUT /encounter/:id`; `POST /encounter` lets another type be created in the placeholder location) and four low (the facility server's location routes can rewrite a placeholder; a cancellation reason can forge a type-change line in the encounter record printout; a double-submitted cancel can write two discharges; a `__proto__` facility id gives a 500).
+- **Asked for by Edwin, not started:** a column on the Pre-admissions listing showing whether the patient has outstanding patient portal forms. It changes a locked spec, so the spec text has to be filed as an issue and the build done on his say-so.
+- **Refactor loop:** started by the queue, no round begun, nothing measured.
+
 ## Findings ledger
 
 | Id | Round | Severity | Kind | Finding | Status | Commit | Test |
