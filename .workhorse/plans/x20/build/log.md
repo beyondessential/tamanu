@@ -23,22 +23,42 @@ The card's specs and designs are now **locked**: a spec change is filed as an is
 ## Rigs and disk
 
 - Round 0: free 94.8 GB, 0 leases, card use 0 of 10 GB budget, rig memory 0 of 6 GB.
+- Before the first lease: free 90.9 GB, 0 leases, card use 20 KB, rig memory 0. One stale build record (423277c5, `building`) left by the cut-off; `rig gc --card x20` does not collect it.
 
 ## Packages
+
+All eight packages and two fix batches are in. First version built; not yet seen running.
 
 | Package | State |
 |---|---|
 | P1 Constants and the feature setting | done |
-| P2 Database: migrations, model, placeholder hook, fake data, dbt | done (5f9157d3ef .. 6759075657). The central-only provisioning migration has not been run anywhere yet: the rig seed will be its first run |
-| P3 Central guards: exporter, importer, Manage tab | done (b213f57653, 024618a534, 333e0ef2b5) |
-| P4 Facility server: schema, create, PUT guard, cancel, listing | done (69b1ee5fac .. b4c9095449), 34 tests |
+| P2 Database: migrations, model, placeholder hook, fake data, dbt | done. The central-only provisioning migration has not run anywhere yet: the rig seed is its first run |
+| P3 Central guards: exporter, importer, Manage tab | done |
+| P4 Facility server: schema, create, PUT guard, cancel, listing | done |
 | P5 Web: the create flow | done |
-| P6 Web: the encounter view, admit, edit, cancel | in flight |
-| P7 Web: listing, sidebar, colour | done (finished by a second agent after the cut-off) |
-| P8 FHIR and mobile constants | queued |
-| F1 Fix batch: importer translation test, blank optional fields on create, request fakers | in flight |
+| P6 Web: the encounter view, admit, edit, cancel | done; no screen seen in a browser yet |
+| P7 Web: listing, sidebar, colour | done |
+| P8 FHIR and mobile constants | done |
+| F1 importer translation count, blank optional fields, request fakers | done |
+| F2 two failing tests the checkpoint found | done |
 
-**Next after P6 and F1:** P8, then redo the test-cases draft, then one rig lease at the head commit (alone, nothing else running) for the first walkthrough of the six jobs.
+## Checkpoint 0 (before round 1)
+
+Lint: 0 errors, 3 `react-hooks/exhaustive-deps` warnings on lines the branch did not write. Every new or changed test file passes run on its own, plus `Encounter.test.js`, `Patient.test.js`, `Suggestions.test.js`, `referenceDataManage.test.js`. Two failures found and fixed (34a67ad5e1, fa7b7af776): both were this branch's. CI gives each test file its own database, so the second would have failed there.
+
+## In flight
+
+- A rig lease at the head commit, taken by the orchestrator with no holder pid and a 4h life (`lease.json` in the work directory). It is the first build, so nothing else runs until it is up.
+
+## Next
+
+1. Walk the six jobs in a browser on the rig, with screenshots (one Sonnet agent, on the orchestrator's lease). Look at every screenshot against the Figma files.
+2. The package lenses over the whole first version: correctness and conventions review, security (Opus), then fixes re-checked by another agent.
+3. Round 1: feature round from the walkthrough, then the first backend round.
+
+## Seed
+
+The rig's provisioning now switches `features.preAdmission` on. There is no separate edge-case seed in the recipe: the rig's reference data has no patients at all, so awkward patients and encounters are created per lease by a script kept in the work directory. Revisit if a backend round needs the same shapes twice.
 
 ## Notes and corrections
 
