@@ -237,6 +237,9 @@ export class ScheduledTask {
 
         await this.runImmediately();
       });
+      if (!this.job) {
+        this.log.error(`ScheduledTask: ${name}: Invalid schedule ${this.schedule}, will never run`);
+      }
     }
   }
 

@@ -137,6 +137,18 @@ describe('ScheduledTask', () => {
     task.cancelPolling();
   });
 
+  it('Logs an error when the schedule cannot be parsed', () => {
+    const errorSpy = vi.spyOn(log, 'error');
+    const task = new TestScheduledTask(() => {}, { schedule: '61 * * * *' });
+
+    task.beginPolling();
+
+    expect(task.job).toBeNull();
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Invalid schedule 61 * * * *'));
+
+    errorSpy.mockRestore();
+  });
+
   it('Will not start another run until a previous run has completed', async () => {
     let runsStarted = 0;
     let runsCompleted = 0;
