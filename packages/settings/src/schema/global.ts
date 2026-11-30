@@ -1717,6 +1717,7 @@ export const globalSettings = {
                 patientsInpatients: { properties: layoutModuleProperties },
                 patientsEmergency: { properties: layoutModuleProperties },
                 patientsOutpatients: { properties: layoutModuleProperties },
+                patientsPreAdmissions: { properties: layoutModuleProperties },
               },
             },
             scheduling: {
