@@ -163,8 +163,10 @@ encounter.post(
     const { referralId, ...encounterData } = validatedBody;
 
     if (validatedBody.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
-      if (!facilityId) throw new InvalidParameterError('A facility is required');
-      const isPreAdmissionEnabled = await req.settings[facilityId].get('features.preAdmission');
+      const facilitySettings = req.settings[facilityId];
+      if (!facilitySettings)
+        throw new InvalidParameterError('A facility of this server is required');
+      const isPreAdmissionEnabled = await facilitySettings.get('features.preAdmission');
       if (!isPreAdmissionEnabled) {
         throw new InvalidOperationError('Pre-admission is not enabled at this facility');
       }
