@@ -84,6 +84,12 @@ Nothing is running: no agents, no lease, no background job.
 - **Asked for by Edwin, not started:** a column on the Pre-admissions listing showing whether the patient has outstanding patient portal forms. It changes a locked spec, so the spec text has to be filed as an issue and the build done on his say-so.
 - **Refactor loop:** started by the queue, no round begun, nothing measured.
 
+## Wound up for a client restart (third time)
+
+Nothing is running. Since the last note: the **Outstanding portal forms** column Edwin asked for is built and committed (551885781c, b3507f9a06): a Yes or No column, last on the Pre-admissions listing, shown only where `features.patientPortal` is on; `PreAdmission.test.js` 38 of 38 and a new web test pass. The spec wording for it is filed as an issue, since the spec is locked.
+
+Still waiting, in order: file and fix the six security findings; diagnose why the rig's `serve` never becomes ready; walk the six jobs in a browser; the refactor loop (no round begun).
+
 ## Findings ledger
 
 | Id | Round | Severity | Kind | Finding | Status | Commit | Test |
