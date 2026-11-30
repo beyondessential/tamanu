@@ -33,7 +33,9 @@ describe('useProgramRegistryLinkedChartsQuery', () => {
 
   it('waits for the patient before fetching', async () => {
     const { rerender } = renderQuery('registry-1', null);
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await new Promise(resolve => {
+      setTimeout(resolve, 50);
+    });
     expect(getMock).not.toHaveBeenCalled();
 
     rerender({ patientId: 'patient-1' });
