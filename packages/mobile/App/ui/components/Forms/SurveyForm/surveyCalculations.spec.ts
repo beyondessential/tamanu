@@ -100,10 +100,24 @@ describe('Survey calculations', () => {
       ['sum(INPUT, 1, 2) % 4', 0],
       ['abs(-INPUT) ^ 2', 25],
       ['pi * 0 + INPUT', 5],
+      ['2 < INPUT <= 5 ? 1 : 0', 1],
+      ['max([INPUT, 0])', 5],
     ])('should calculate %s', (calculation, expected) => {
       const survey = makeDummySurvey([{ code: 'TEST', type: FieldTypes.CALCULATED, calculation }]);
       const calculations = runCalculations(survey, { INPUT: 5 });
       expect(calculations.TEST).toEqual(expected);
+    });
+
+    it('should compare text answers with equalText', () => {
+      const survey = makeDummySurvey([
+        {
+          code: 'TEST',
+          type: FieldTypes.CALCULATED,
+          calculation: 'equalText(SMOKER, "Yes") ? 1 : 0',
+        },
+      ]);
+      expect(runCalculations(survey, { SMOKER: 'Yes' }).TEST).toEqual(1);
+      expect(runCalculations(survey, { SMOKER: 'No' }).TEST).toEqual(0);
     });
 
     it.each([
@@ -111,6 +125,8 @@ describe('Survey calculations', () => {
       'f(x) = x; f(INPUT)',
       'INPUT; 1',
       'INPUT["constructor"]',
+      '[INPUT, 1][1]',
+      '[INPUT, 1]',
       'evaluate("1 + 1")',
       'createUnit("thing")',
       '5 cm',
