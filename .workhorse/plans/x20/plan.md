@@ -203,3 +203,29 @@ These are the shared registries and components the work is expected to change, b
 - Settings: `packages/settings/src/schema/global.ts`.
 - Server: `packages/database/src/models/Encounter.ts`, `Location.ts`; `packages/shared/src/schemas/facility/requests/createEncounter.schema.ts`; `packages/facility-server/app/routes/apiv1/encounter.js`, `patient/patientFilters.js`, `patient/patient.js`; FHIR `Encounter/getValues.ts`.
 - Web: `constants/encounters.js`, `constants/patient.js`, `utils/getPatientStatus.js`, `utils/getEncounterStartDateLabel.jsx`, `components/SelectEncounterTypeModal.jsx`, `components/PatientHistory.jsx`, `components/TopBar.jsx`, `components/RecentlyViewedPatientsList.jsx`, `components/Sidebar/FacilityMenuItems.jsx`, `forms/EncounterForm.jsx`, `views/patients/PatientListingView.jsx`, `views/patients/components/{EncounterActions,MoveModal,EditEncounterModal,PatientEncounterSummary}.jsx`, `views/patients/panes/EncounterInfoPane.jsx`, `views/patients/EncounterView.jsx`.
+
+## Technical design review: what changed
+
+A fresh-eyes review of the design above (report kept in the card's work directory as `design-review.md`) found both load-bearing decisions sound, with these changes. Each is decided here; overrule any of them by saying so.
+
+**Placeholder location: provisioned always, not when the setting is switched on.**
+
+- One central-only DML migration inserts the placeholder for every existing facility, and a `Facility` `afterCreate` hook creates it for every facility made afterwards. Both use `INSERT ... ON CONFLICT (id) DO NOTHING`, since `locations.id` and `code` are unique and the constraint is deferrable.
+- This replaces the settings-save hook and the scheduled task. It removes the window where the setting has reached a facility server before its location has, and the gap for a facility created after the setting was switched on. Facilities arrive on a facility server through sync with hooks off, so only central ever creates one.
+- The cost is a hidden row per facility where the feature is off. Nothing a user sees differs from the spec's "switching it on gives each facility a location": with the setting on, every facility has one. Recorded as a build decision rather than a deviation, because the row is not visible in any location picker, bed management, the reference data export or the Manage tab.
+
+**The `system` visibility status needs guards the design did not have.**
+
+- The reference data importer validates against every visibility status and defaults a blank cell to current, so an export and re-import would flip the placeholder to current. The Manage tab's save does no server-side check either. So: placeholder rows are left out of the reference data export, and the importer and the Manage tab refuse writes to a `system` row, following the existing `systemRequired` pattern.
+- `LAB_TEST_TYPE_VISIBILITY_STATUSES` spreads `VISIBILITY_STATUSES`, so it must not pick up `system`.
+- `historical` would be no safer: it is listable and restorable from the Manage tab.
+
+**Planned admission date: no mobile migration.** The mobile `Encounter` entity already leaves out `estimatedEndDate`, mobile sync drops columns its model does not declare, and the spec is desktop-only. The server migration and the dbt model stand.
+
+**Admitting.** With `features.patientPlannedMove` on, `MoveModal` starts in plan mode and submits `plannedLocationId`. Hiding the choice is not enough: for a pre-admission the modal uses the plain location path. Location is only required today once an area is chosen, so Area needs its own required rule.
+
+**Cancelling.** Confirmed workable through `Encounter.update({ endDate, discharge: { dischargerId }, systemNote })` from a dedicated route, which bypasses the "Patient discharged by" note the general update route adds. "Ended and still a pre-admission" is a reliable test for cancelled, because admitting changes the type. The encounter history lists whoever cancelled it as the discharging clinician, so the row has to read cancelled.
+
+**FHIR.** `PRENC` is not in `FHIR_ENCOUNTER_CLASS_DISPLAY` and has to be added. Status: planned while active, cancelled once ended as a pre-admission.
+
+**Known and left:** bed-fee nights between a backdated admission time and the admit are attributed to the placeholder and skipped, the same shape as admitting from a clinic today.
