@@ -506,6 +506,7 @@ patientRoute.get(
         patients.*,
         encounters.id AS encounter_id,
         encounters.encounter_type,
+        encounters.planned_admission_date,
         diets.diets AS diets,
         clinician.display_name as clinician,
         department.id AS department_id,
