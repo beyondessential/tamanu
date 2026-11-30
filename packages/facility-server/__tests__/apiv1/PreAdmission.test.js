@@ -384,6 +384,21 @@ describe('Pre-admission', () => {
         .send({ plannedLocationId: placeholderLocationId });
       expect(planned).toHaveRequestError();
     });
+
+    it.each([
+      ['reopening it', () => ({ endDate: null })],
+      ['retyping it', () => ({ encounterType: ENCOUNTER_TYPES.ADMISSION, endDate: null })],
+      ['moving it', () => ({ locationId: ward.id })],
+    ])('refuses %s once cancelled', async (_name, buildBody) => {
+      const { encounterId } = await createPreAdmission();
+      await app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({});
+      const result = await app.put(`/api/encounter/${encounterId}`).send(buildBody());
+      expect(result).toHaveRequestError();
+      const encounter = await models.Encounter.findByPk(encounterId);
+      expect(encounter.encounterType).toBe(ENCOUNTER_TYPES.PRE_ADMISSION);
+      expect(encounter.endDate).toBeTruthy();
+      expect(encounter.locationId).toBe(placeholderLocationId);
+    });
   });
 
   describe('POST /encounter/:id/cancelPreAdmission', () => {

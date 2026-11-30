@@ -110,14 +110,15 @@ const validateCreateBody = data => {
 const assertEncounterUpdateAllowed = (encounterObject, body) => {
   const { encounterType, locationId, plannedLocationId, endDate, discharge, plannedAdmissionDate } =
     body;
-  const isActivePreAdmission =
-    encounterObject.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION && !encounterObject.endDate;
+  const isPreAdmission = encounterObject.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  const isActivePreAdmission = isPreAdmission && !encounterObject.endDate;
+
+  if (isPreAdmission && !isActivePreAdmission) {
+    throw new InvalidOperationError('A cancelled pre-admission is closed and cannot be changed');
+  }
 
   if (!isActivePreAdmission) {
-    if (
-      encounterType === ENCOUNTER_TYPES.PRE_ADMISSION &&
-      encounterObject.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION
-    ) {
+    if (encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
       throw new InvalidOperationError('An encounter cannot be changed to a pre-admission');
     }
     if (isPreAdmissionLocationId(locationId) || isPreAdmissionLocationId(plannedLocationId)) {
