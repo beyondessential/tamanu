@@ -11,6 +11,7 @@ Applies to the listing, under the Facility admin section of the sidebar, of pati
 - A discharge is an encounter at the current facility whose end date has been set.
 - Encounters are grouped by patient status, matching the Status column of the All patients listing: Inpatient (Hospital admission), Outpatient (Clinic, Imaging), and Emergency (Triage, Active ED care, Emergency short stay).
 - Form response and Vaccination record encounters carry no patient status, since they close as soon as they are created.
+- [Pre-admission](pre-admission.md) encounters carry no patient status, since the patient has not yet arrived, so a cancelled pre-admission is not listed as a discharge.
 - An encounter is listed when its location belongs to the current facility, its end date is no more than 24 hours ago, and its encounter type carries a patient status.
 - A discharge dated in the future is listed, so that a mistaken discharge date can be noticed and corrected.
 - Discharges made automatically by the system, such as outpatient encounters closed overnight or encounters closed on a patient's death, are listed like any other discharge.
