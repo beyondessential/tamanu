@@ -154,7 +154,7 @@ export const buildSyncRoutes = ctx => {
         if (storageEncryption !== undefined && recognisedStorageEncryption === undefined) {
           log.warn('Sync start: unrecognised storage encryption status dropped', {
             deviceId: device.id,
-            storageEncryption: String(storageEncryption).slice(0, 64),
+            storageEncryption: JSON.stringify(storageEncryption).slice(0, 64),
           });
         }
 

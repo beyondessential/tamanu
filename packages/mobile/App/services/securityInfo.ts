@@ -7,36 +7,39 @@ import {
 
 const SecurityInfoNativeModule: SecurityInfoModule = NativeModules.SecurityInfo;
 
-const STORAGE_ENCRYPTION_TIMEOUT_MS = 2000;
+const NATIVE_CALL_TIMEOUT_MS = 2000;
 
-const UNKNOWN_STORAGE_ENCRYPTION: StorageEncryptionStatus = {
-  status: ENCRYPTION_STATUS.UNKNOWN,
-  statusText: 'UNKNOWN',
-};
-
-// Sync start awaits this, so a native call that never settles must not hold it up.
-export async function getStorageEncryptionStatus(): Promise<StorageEncryptionStatus> {
+// Sync start and the app's startup security check both await these, so a native call that
+// never settles must not hold either up.
+async function callNative<T>(call: () => Promise<T>, fallback: T, description: string): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      SecurityInfoNativeModule.getStorageEncryptionStatus(),
-      new Promise<StorageEncryptionStatus>((_, reject) => {
-        timeout = setTimeout(() => reject(new Error('timed out')), STORAGE_ENCRYPTION_TIMEOUT_MS);
+      call(),
+      new Promise<T>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('timed out')), NATIVE_CALL_TIMEOUT_MS);
       }),
     ]);
   } catch (error) {
-    console.warn('Failed to get storage encryption status:', error);
-    return UNKNOWN_STORAGE_ENCRYPTION;
+    console.warn(`Failed to ${description}:`, error);
+    return fallback;
   } finally {
     clearTimeout(timeout);
   }
 }
 
-export async function checkIsDeviceSecure(): Promise<boolean> {
-  try {
-    return await SecurityInfoNativeModule.isDeviceSecure();
-  } catch (error) {
-    console.warn('Failed to check device security:', error);
-    return false;
-  }
+export function getStorageEncryptionStatus(): Promise<StorageEncryptionStatus> {
+  return callNative(
+    () => SecurityInfoNativeModule.getStorageEncryptionStatus(),
+    { status: ENCRYPTION_STATUS.UNKNOWN, statusText: 'UNKNOWN' },
+    'get storage encryption status',
+  );
+}
+
+export function checkIsDeviceSecure(): Promise<boolean> {
+  return callNative(
+    () => SecurityInfoNativeModule.isDeviceSecure(),
+    false,
+    'check device security',
+  );
 }

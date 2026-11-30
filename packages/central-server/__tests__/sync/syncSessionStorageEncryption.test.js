@@ -78,6 +78,7 @@ describe('sync session storage encryption', () => {
   it.each([
     ['an unknown status', 'NOT_A_STATUS'],
     ['a non-string', { status: 'ACTIVE' }],
+    ['an object String() cannot convert', { toString: 'x' }],
   ])('records nothing for %s', async (_, storageEncryption) => {
     const session = await startSession({ storageEncryption });
     expect(session.debugInfo).not.toHaveProperty('storageEncryption');

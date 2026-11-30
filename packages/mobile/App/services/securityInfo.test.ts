@@ -1,5 +1,5 @@
 import { NativeModules } from 'react-native';
-import { getStorageEncryptionStatus } from './securityInfo';
+import { checkIsDeviceSecure, getStorageEncryptionStatus } from './securityInfo';
 
 jest.mock('react-native', () => ({
   NativeModules: {
@@ -8,6 +8,7 @@ jest.mock('react-native', () => ({
 }));
 
 const nativeGetStatus = NativeModules.SecurityInfo.getStorageEncryptionStatus as jest.Mock;
+const nativeIsDeviceSecure = NativeModules.SecurityInfo.isDeviceSecure as jest.Mock;
 
 describe('getStorageEncryptionStatus', () => {
   beforeEach(() => {
@@ -41,5 +42,24 @@ describe('getStorageEncryptionStatus', () => {
     const result = getStorageEncryptionStatus();
     jest.advanceTimersByTime(2000);
     await expect(result).resolves.toEqual({ status: 6, statusText: 'UNKNOWN' });
+  });
+});
+
+describe('checkIsDeviceSecure', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('reports insecure when the native call never answers', async () => {
+    nativeIsDeviceSecure.mockReturnValue(new Promise(() => {}));
+    const result = checkIsDeviceSecure();
+    jest.advanceTimersByTime(2000);
+    await expect(result).resolves.toBe(false);
   });
 });
