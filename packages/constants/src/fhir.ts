@@ -272,6 +272,7 @@ export const FHIR_ENCOUNTER_CLASS_DISPLAY = {
   HH: 'home health',
   VR: 'virtual',
   FLD: 'field',
+  PRENC: 'pre-admission',
 };
 
 export const FHIR_ENCOUNTER_CLASS_CODE = Object.fromEntries(

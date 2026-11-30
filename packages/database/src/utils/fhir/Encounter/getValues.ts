@@ -7,6 +7,7 @@ import {
   FHIR_ENCOUNTER_STATUS,
   FHIR_LOCATION_PHYSICAL_TYPE_CODE,
   FHIR_LOCATION_PHYSICAL_TYPE_DISPLAY,
+  isPreAdmissionLocationId,
 } from '@tamanu/constants';
 import {
   FhirCodeableConcept,
@@ -45,6 +46,13 @@ async function getValuesFromEncounter(upstream: Encounter, models: Models) {
 }
 
 function status(encounter: Encounter) {
+  if (encounter.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
+    // an ended pre-admission was cancelled (it keeps its type and gets a discharge row)
+    return encounter.endDate
+      ? FHIR_ENCOUNTER_STATUS.CANCELLED
+      : FHIR_ENCOUNTER_STATUS.PLANNED;
+  }
+
   if (encounter.discharge) {
     return FHIR_ENCOUNTER_STATUS.DISCHARGED;
   }
@@ -80,6 +88,9 @@ function classificationCode({ encounterType }: Encounter) {
     case ENCOUNTER_TYPES.EMERGENCY:
     case ENCOUNTER_TYPES.TRIAGE:
       return FHIR_ENCOUNTER_CLASS_CODE.EMER;
+
+    case ENCOUNTER_TYPES.PRE_ADMISSION:
+      return FHIR_ENCOUNTER_CLASS_CODE.PRENC;
 
     case ENCOUNTER_TYPES.OBSERVATION:
       return FHIR_ENCOUNTER_CLASS_CODE.OBSENC;
@@ -121,7 +132,7 @@ const { BED, WARD, JURISDICTION } = FHIR_LOCATION_PHYSICAL_TYPE_CODE;
 
 async function locationRef(encounter: Encounter, models: Models, dataDicts: ReturnType<typeof getFhirDataDictionaries>) {
   const department = await models.Department.findOne({ where: { id: encounter.departmentId } });
-  return [
+  const departmentEntry = [
     new FhirEncounterLocation({
       location: new FhirReference({
         display: department?.name,
@@ -138,6 +149,12 @@ async function locationRef(encounter: Encounter, models: Models, dataDicts: Retu
         ],
       }),
     }),
+  ];
+  // the pre-admission placeholder location is not a real place, so it gets no ward or bed
+  if (isPreAdmissionLocationId(encounter.locationId)) return departmentEntry;
+
+  return [
+    ...departmentEntry,
     new FhirEncounterLocation({
       location: new FhirReference({
         display: encounter.location?.locationGroup?.name,
