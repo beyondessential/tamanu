@@ -508,6 +508,61 @@ describe('Note', () => {
         expect(response).toHaveSucceeded();
         expect(response.body.data.map((n) => n.content)).toEqual(['progress 100% complete']);
       });
+
+      it('matches a phrase that is only partly styled', async () => {
+        // Use a dedicated encounter so these notes don't affect the shared counts above.
+        const styledEncounter = await models.Encounter.create({
+          ...(await createDummyEncounter(models)),
+          patientId: patient.id,
+        });
+        const makeStyledNote = (content, date) =>
+          makeNote({ recordId: styledEncounter.id, content, date });
+        await makeStyledNote('<b>Range</b> of motion improved', '2024-06-01 09:00:00');
+        await makeStyledNote('Range of motion unchanged', '2024-06-02 09:00:00');
+        await makeStyledNote('<u>Range</u> of motion worse', '2024-06-03 09:00:00');
+        await makeStyledNote('<i>Motion</i> sickness reported', '2024-06-04 09:00:00');
+
+        const response = await app.get(
+          `/api/encounter/${styledEncounter.id}/notes?search=${encodeURIComponent(
+            'Range of motion',
+          )}&rowsPerPage=20`,
+        );
+        expect(response).toHaveSucceeded();
+        expect(contentsOf(response)).toEqual(
+          [
+            '<b>Range</b> of motion improved',
+            '<u>Range</u> of motion worse',
+            'Range of motion unchanged',
+          ].sort(),
+        );
+      });
+
+      it('treats style tags as styling, not as searchable text', async () => {
+        // Use a dedicated encounter so this note doesn't affect the shared counts above.
+        const taggedEncounter = await models.Encounter.create({
+          ...(await createDummyEncounter(models)),
+          patientId: patient.id,
+        });
+        await makeNote({
+          recordId: taggedEncounter.id,
+          content: '<b>Range</b> of motion improved',
+          date: '2024-06-01 09:00:00',
+        });
+        const searchTaggedEncounter = search =>
+          app.get(
+            `/api/encounter/${taggedEncounter.id}/notes?search=${encodeURIComponent(
+              search,
+            )}&rowsPerPage=20`,
+          );
+
+        const withTag = await searchTaggedEncounter('<b>Range');
+        expect(withTag).toHaveSucceeded();
+        expect(withTag.body.data).toHaveLength(0);
+
+        const withoutTag = await searchTaggedEncounter('Range');
+        expect(withoutTag).toHaveSucceeded();
+        expect(contentsOf(withoutTag)).toEqual(['<b>Range</b> of motion improved']);
+      });
     });
 
     describe('author filter', () => {
