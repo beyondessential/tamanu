@@ -132,3 +132,74 @@ So there is no direction to choose. Diverging into three directions would re-ope
 The deviations from the designs are subtractions the spec already states, each keeping the same grid: no Area or Location on the create form, the edit form or the encounter view, and no Telehealth option. The build is compared against the filed screenshots and the spec rather than against a mockup of our own.
 
 What this leaves for the build to get right, rather than for a design round to decide: the pink colour coding carried through every surface that colours by encounter type, and the four-option row in the Create encounter modal.
+
+---
+
+# Build loop
+
+## The brief
+
+- **Card and surface:** X20, the Pre-admission encounter type: a new encounter type, its create and edit forms, its encounter view actions, the admit and cancel modals, and a Pre-admissions patient listing.
+- **The ask, in the user's words:** "Supports creation of a pre-admission encounter... Another encounter may be open while a patient has an active pre-admission" (the Slab notes), narrowed on the call to "it's just another encounter type, and only one can exist at a time" (YAGNI).
+- **Reference product:** none. The reference is the Figma design, filed as screenshots in `.workhorse/design/mockups/x20/`, and the app's own neighbouring surfaces.
+- **Decisions already made:** everything under "Settled with Edwin" and "Design: this card needs none" above, and the spec PREADM. Do not reopen them.
+- **Out of scope:** a second encounter open alongside a pre-admission; more than one active pre-admission; choosing an area or location before admission; Telehealth.
+- **Delivery:** one PR on this card.
+- **Phase to stop at:** build, then rounds.
+
+## The jobs
+
+1. **Book a pre-admission.** A booking clerk, when a surgeon books a patient for surgery next month, opens a pre-admission with its planned admission date, department and supervising clinician. Done: it is the patient's current encounter, and the patient appears in the Pre-admissions listing.
+2. **Prepare the patient.** A pre-admission nurse, in the weeks before, records clinical history, a form the patient filled in, and vitals the patient reported from home, against the pre-admission, today, while its planned admission date is still in the future. Done: each record saves and shows on the encounter.
+3. **Admit on the day.** A ward clerk, on the morning of surgery, admits the patient to a bed. Done: a hospital admission with area and location, everything recorded carried over, a system note recording the change, and the bed shown as occupied.
+4. **Call it off.** A booking clerk, when the surgery is cancelled, cancels the pre-admission with a reason. Done: the encounter is closed, the history row reads cancelled, the reason is on the encounter, and the patient can be given a new encounter.
+5. **See who is coming.** A charge nurse reviews the facility's active pre-admissions, searching by name or planned admission date, leaves the page and comes back to the same search. Done: the listing answers, and the search is still there.
+6. **Turn it on.** A system administrator switches the type on for a deployment. Done: the option, the listing and the sidebar item appear, each facility has its pre-admission location, and with the setting off none of them show.
+
+## Design
+
+Decided above under "Design: this card needs none". New UI follows the filed Figma screenshots and the neighbouring surfaces. No feature batch in this run may add a surface or change a layout without bringing the design loop back for it.
+
+## Feature ledger
+
+**Asked** (fixed, may be refined, never dropped)
+
+- A pre-admission encounter type: create, view, edit, admit to hospital, cancel.
+- Area and location optional (narrowed on the call and in the spec to: not captured at all until admission).
+- Only one pre-admission at a time.
+- Linkable to a location booking.
+- A Pre-admissions patient listing, with its search retained.
+- Able to be switched off for a deployment.
+- The Create encounter modal updated to the new design.
+
+**In** (decided, with the job each serves)
+
+- Planned admission date in its own column, so records are made in the present against an encounter whose admission is in the future (job 2). Evidence: the prescription routes and the medication administration view both bound records by the encounter's start date.
+- A per-facility "Pre-admission" placeholder location, hidden by a new `system` visibility status (jobs 1 and 6). Evidence: an encounter's facility is derived from its location, and a null location breaks creation, sync scoping and about seven screens.
+- Pink colour coding through every surface that colours by encounter type (jobs 1, 3, 5).
+- Cancelling closes the encounter through the existing discharge path, with the reason in a system note (job 4).
+
+**Changed and cut**
+
+- Cut: a second encounter open alongside a pre-admission, and the three surfaces that serve it. Cut on the call as YAGNI.
+- Changed: Area and Location, optional in the design, are not shown at all before admission.
+
+**Backlog** (candidates for a feature round)
+
+- (empty at the start of the run)
+
+**Out** (do not build)
+
+- More than one active pre-admission per patient. Ruled out by the user.
+- Telehealth. Ruled out by the user.
+- A stored cancellation-reason field. Ruled out by the user; the system note carries it.
+- An invoice that waits until admission. Ruled out by the user; a pre-admission opens one like any other type.
+
+## Shared components fence
+
+These are the shared registries and components the work is expected to change, because they are where the app enumerates encounter types. Changing any other shared component needs a reason here and a before-and-after screenshot of every place it appears.
+
+- Constants: `packages/constants/src/encounters.ts`, `enumRegistry.ts`, `fhir.ts`, `userPreferences.ts`; mobile's `App/types/IEncounter.ts` and `App/ui/helpers/constants.ts`.
+- Settings: `packages/settings/src/schema/global.ts`.
+- Server: `packages/database/src/models/Encounter.ts`, `Location.ts`; `packages/shared/src/schemas/facility/requests/createEncounter.schema.ts`; `packages/facility-server/app/routes/apiv1/encounter.js`, `patient/patientFilters.js`, `patient/patient.js`; FHIR `Encounter/getValues.ts`.
+- Web: `constants/encounters.js`, `constants/patient.js`, `utils/getPatientStatus.js`, `utils/getEncounterStartDateLabel.jsx`, `components/SelectEncounterTypeModal.jsx`, `components/PatientHistory.jsx`, `components/TopBar.jsx`, `components/RecentlyViewedPatientsList.jsx`, `components/Sidebar/FacilityMenuItems.jsx`, `forms/EncounterForm.jsx`, `views/patients/PatientListingView.jsx`, `views/patients/components/{EncounterActions,MoveModal,EditEncounterModal,PatientEncounterSummary}.jsx`, `views/patients/panes/EncounterInfoPane.jsx`, `views/patients/EncounterView.jsx`.
