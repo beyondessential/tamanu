@@ -5,7 +5,7 @@ import { addDays, getYear } from 'date-fns';
 
 import { chance, fake } from '@tamanu/fake-data/fake';
 import { fakeUUID } from '@tamanu/utils/generateId';
-import { FHIR_DATETIME_PRECISION } from '@tamanu/constants';
+import { FHIR_DATETIME_PRECISION, getPreAdmissionLocationId } from '@tamanu/constants';
 import { formatFhirDate } from '@tamanu/shared/utils/fhir/datetime';
 import { toDateTimeString } from '@tamanu/utils/dateTime';
 
@@ -252,6 +252,62 @@ describe(`Materialised FHIR - Encounter`, () => {
         },
       });
       expect(response).toHaveSucceeded();
+    });
+
+    describe('a pre-admission', () => {
+      const makePreAdmission = (beforeMaterialising = () => {}) =>
+        makeEncounter(
+          {
+            encounterType: 'preAdmission',
+            locationId: getPreAdmissionLocationId(resources.facility.id),
+            plannedAdmissionDate: '2030-05-17',
+            endDate: null,
+          },
+          beforeMaterialising,
+        );
+
+      it('is planned, classed as pre-admission, and has no ward or bed', async () => {
+        const [, mat] = await makePreAdmission();
+
+        const response = await app.get(`/api/integration/${INTEGRATION_ROUTE}/Encounter/${mat.id}`);
+
+        expect(response).toHaveSucceeded();
+        expect(response.body).toMatchObject({
+          status: 'planned',
+          class: [
+            {
+              coding: [
+                {
+                  code: 'PRENC',
+                  display: 'pre-admission',
+                  system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode',
+                },
+              ],
+            },
+          ],
+        });
+        expect(response.body.location).toHaveLength(1);
+        expect(response.body.location[0]).toMatchObject({
+          location: { id: resources.department.id },
+          physicalType: { coding: [{ code: 'jdn' }] },
+        });
+      });
+
+      it('is cancelled once ended, even with a discharge row', async () => {
+        const [, mat] = await makePreAdmission(async (encounter, endDate) => {
+          const { Discharge } = ctx.store.models;
+          encounter.set('endDate', endDate);
+          await encounter.save();
+          await Discharge.create(fake(Discharge, { encounterId: encounter.id }));
+        });
+
+        const response = await app.get(`/api/integration/${INTEGRATION_ROUTE}/Encounter/${mat.id}`);
+
+        expect(response).toHaveSucceeded();
+        expect(response.body.status).toBe('cancelled');
+        expect(response.body.class[0].coding[0].code).toBe('PRENC');
+        expect(response.body.location).toHaveLength(1);
+      });
     });
 
     it('a survey response encounter', async () => {
