@@ -150,12 +150,20 @@ export const buildSyncRoutes = ctx => {
         // lastSyncedTick)
         await queueRecord.destroy();
 
+        const recognisedStorageEncryption = storageEncryptionSchema.parse(storageEncryption);
+        if (storageEncryption !== undefined && recognisedStorageEncryption === undefined) {
+          log.warn('Sync start: unrecognised storage encryption status dropped', {
+            deviceId: device.id,
+            storageEncryption: String(storageEncryption).slice(0, 64),
+          });
+        }
+
         const { sessionId, tick } = await syncManager.startSession({
           userId: user.id,
           deviceId: device.id,
           facilityIds,
           isMobile,
-          storageEncryption: storageEncryptionSchema.parse(storageEncryption),
+          storageEncryption: recognisedStorageEncryption,
         });
 
         res.json({ status: 'goodToGo', sessionId, tick });
