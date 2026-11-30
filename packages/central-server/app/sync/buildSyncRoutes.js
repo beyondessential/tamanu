@@ -63,7 +63,7 @@ export const buildSyncRoutes = ctx => {
         store,
         user,
         device,
-        body: { lastSyncedTick = 0, urgent = false, facilityIds, isMobile },
+        body: { lastSyncedTick = 0, urgent = false, facilityIds, isMobile, storageEncryption },
         models: { SyncQueuedDevice, SyncSession },
       } = req;
 
@@ -152,6 +152,7 @@ export const buildSyncRoutes = ctx => {
           deviceId: device.id,
           facilityIds,
           isMobile,
+          storageEncryption,
         });
 
         res.json({ status: 'goodToGo', sessionId, tick });

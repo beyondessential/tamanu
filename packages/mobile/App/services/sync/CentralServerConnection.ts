@@ -6,6 +6,7 @@ import { CAN_ACCESS_ALL_FACILITIES, DEVICE_SCOPES } from '@tamanu/constants';
 import { ERROR_TYPE, Problem } from '@tamanu/errors';
 import { CentralConnectionStatus } from '~/types';
 import { readConfig, writeConfig } from '../config';
+import { getStorageEncryptionStatus } from '../securityInfo';
 import {
   AuthenticationError,
   forbiddenFacilityMessage,
@@ -227,6 +228,7 @@ export class CentralServerConnection {
 
   async startSyncSession({ urgent, lastSyncedTick }) {
     const facilityId = await readConfig('facilityId', '');
+    const { statusText: storageEncryption } = await getStorageEncryptionStatus();
 
     // start a sync session (or refresh our position in the queue)
     const { sessionId, status } = (await this.post(
@@ -238,6 +240,7 @@ export class CentralServerConnection {
         facilityIds: [facilityId],
         deviceId: this.deviceId,
         isMobile: true,
+        storageEncryption,
       },
     ).catch((error: unknown) => {
       // a waking central, whether it answers the session start or the token refresh before it,

@@ -35,6 +35,10 @@ jest.mock('/root/package.json', () => ({
   version: 'test-version',
 }));
 
+jest.mock('../securityInfo', () => ({
+  getStorageEncryptionStatus: jest.fn().mockResolvedValue({ status: 3, statusText: 'ACTIVE' }),
+}));
+
 const mockAxiosRequest = jest.fn();
 const mockSleepAsync = sleepAsync as jest.MockedFunction<any>;
 
@@ -84,7 +88,11 @@ describe('CentralServerConnection', () => {
         urgent: false,
         lastSyncedTick: -1,
       });
-      expect(postSpy).toHaveBeenCalled();
+      expect(postSpy).toHaveBeenCalledWith(
+        'sync',
+        {},
+        expect.objectContaining({ isMobile: true, storageEncryption: 'ACTIVE' }),
+      );
       expect(pollUntilTrueSpy).toHaveBeenCalledWith(expect.stringContaining(mockSessionId));
       expect(getSpy).toHaveBeenCalledWith(expect.stringContaining(mockSessionId), {});
       expect(startSyncSessionRes).toEqual({ sessionId: mockSessionId, startedAtTick: 1 });
