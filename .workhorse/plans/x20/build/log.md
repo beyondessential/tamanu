@@ -48,7 +48,11 @@ Lint: 0 errors, 3 `react-hooks/exhaustive-deps` warnings on lines the branch did
 
 ## In flight
 
-- A rig lease at the head commit, taken by the orchestrator with no holder pid and a 4h life (`lease.json` in the work directory). It is the first build, so nothing else runs until it is up.
+Nothing. The run was wound up for a Workhorse client restart; no agent, lease or background job is left running.
+
+## Blocker to pick up first
+
+The first rig lease at fa7b7af776 **failed in the recipe's `deps` step**: `npm ci` inside the rig died in esbuild's install script (`spawnSync` error from `node install.js`, in `deps/9ee76f24e79e2d3d/work/node_modules/esbuild`). The full output is `lease.err` in the work directory and the npm log it names. Not yet diagnosed: memory was nearly exhausted at the time (about 200 MB free), so it may be the same pressure that stopped the machine, or the lockfile change in e082852720 (a vitest devDependency added to `packages/fake-data`). Try the lease once more with nothing else running before changing anything. Two build records are left behind: 423277c5 (`building`, from the cut-off) and fa7b7af7 (`failed`).
 
 ## Next
 
