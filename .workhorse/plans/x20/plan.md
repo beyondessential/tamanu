@@ -22,7 +22,9 @@ How the placeholder works:
 - One location per facility, named "Pre-admission", with a deterministic id and code derived from the facility id (a shared helper, e.g. `getPreAdmissionLocationId(facilityId)`), so either server can find it without a lookup table or a new column.
 - No area (`locationGroupId` null), so the encounter history's Area column is blank without special casing.
 - `maxOccupancy` null, so `Location.getAvailability()` always returns available and any number of pre-admissions can sit in it.
-- `visibilityStatus` historical, so the location suggester and the bed management query, which both filter on current, leave it out with no changes to either. To verify at build: nothing rejects or mis-displays an open encounter at a non-current location.
+- `visibilityStatus` is a new value, `system`, meaning a record the system manages and staff never pick. The existing values are only current, historical and merged, and none of them describes this. Every location consumer filters on `= current` (the location suggester, the bed management query), so any non-current value hides the placeholder with no change to them. The `!= historical` filters in the codebase are all on other record types (surveys, programs, vaccine schedules, insurance plans).
+- What the new value costs: add it to `VISIBILITY_STATUSES` and `HIDDEN_VISIBILITY_STATUSES`, give it a label in `TranslatedVisibilityStatus`, and add it to the dbt `accepted_values` test on `locations.visibility_status`. It stays out of `NONPATIENT_VISIBILITY_STATUS_VALUES`, so an admin cannot set it from the reference data Manage tab or an import.
+- To handle at build: the reference data export and import round trip, and the Manage tab, must neither trip on the placeholder row nor flip it to current. Leaving system rows out of both is the simplest way.
 - `Location` is `PULL_FROM_CENTRAL`, so the placeholder has to be created on central and synced down. A facility server cannot create it.
 - Central provisions it with one idempotent function that inserts the missing placeholder for every facility while `features.preAdmission` is on. It runs after a settings save in the admin panel, and from a small scheduled task so that a facility created later also gets one.
 - Switching the setting off leaves the placeholders in place, since existing pre-admissions still point at them.
@@ -37,10 +39,14 @@ Known and accepted: outside the encounter view, anything that prints or lists an
 
 ## Planned admission date
 
-- Stored in the encounter's existing `startDate`, as the chosen date at the start of the day. No new column, so no server migration, mobile migration or dbt change for it.
-- Admitting already rewrites `startDate` from the admit modal's "Admission date & time", which is what the spec asks for.
-- The encounter history sorts by `startDate` and the listing sorts by it, so both order by planned admission date for free.
-- Consequence: a pre-admission's start date is usually in the future while staff record against it. Few things read it: the MAR view and MAR date selector start from the encounter's start date, and the discharge form uses it as a minimum (not reachable for a pre-admission). To verify at build that notes, forms, vitals and requests have no check against the encounter's start.
+A pre-admission exists so that staff can record against it in the present, well before the planned admission: forms, notes, and even vitals reported from home. So the encounter starts when it is created, and the planned admission date is held separately.
+
+- New nullable column `encounters.planned_admission_date`, a date-only string, set on a pre-admission. One DDL-only server migration, the matching mobile migration and entity field, and the dbt model regenerated and documented.
+- `startDate` on a pre-admission is the time it was created, as for any other encounter. Everything that checks a record against the encounter's start then behaves as usual with no special cases.
+- This replaces an earlier idea of holding the planned date in `startDate`, which needed no migration but left the encounter starting in the future. That breaks at least: the prescription routes, which reject a prescription starting before the encounter's start (`medication.js`, two places), and the MAR view and date selector, whose earliest day is the encounter's start and latest is two days from now.
+- Admitting rewrites `startDate` from the admit modal's "Admission date & time", as it does when admitting from triage or clinic today, so records made during the pre-admission predate the admission's start in the same way triage records do.
+- The planned admission date stays on the encounter after admission. Nothing shows it then.
+- Display: the patient summary card, encounter view, and history Date column show the planned admission date for an active pre-admission, where other types show the start date.
 
 ## Creating and editing
 
@@ -74,7 +80,7 @@ Known and accepted: outside the encounter view, anything that prints or lists an
 
 ## Listing
 
-- `PatientListingView` gains a Pre-admissions view beside the inpatient and outpatient ones: a new filter in `patientFilters.js` (`encounter_type = 'preAdmission'`, scoped to the facility through the placeholder location like the others), a sort key and a search field for planned admission date on the encounter's start date, a new `PatientSearchKeys` entry so the search is kept, and a new `TABLE_PAGE_SIZE_PREFERENCE_KEYS` entry.
+- `PatientListingView` gains a Pre-admissions view beside the inpatient and outpatient ones: a new filter in `patientFilters.js` (`encounter_type = 'preAdmission'`, scoped to the facility through the placeholder location like the others), a sort key and a search field on the planned admission date, a new `PatientSearchKeys` entry so the search is kept, and a new `TABLE_PAGE_SIZE_PREFERENCE_KEYS` entry.
 - Route `/patients/pre-admission` in `PatientsRoutes.jsx`; sidebar item `patientsPreAdmissions` in `FacilityMenuItems.jsx` with `enabledBySetting: 'features.preAdmission'`; matching entry under `layouts.sidebar.patients` in the settings schema.
 - `RecentlyViewedPatientsList` takes the encounter type filter and the pink colour.
 - Query cost: the listing reuses the existing latest-open-encounter subquery with one more equality filter on the indexed `encounter_type`, so no new index.
@@ -86,7 +92,7 @@ Known and accepted: outside the encounter view, anything that prints or lists an
 - **Invoicing:** `Invoice.automaticallyCreateForEncounter` runs for every type except form response and vaccination, so a pre-admission gets an invoice when invoicing is on, and it carries into the admission. Left as is.
 - **Discharge dispositions:** `DischargeModal` throws for an unknown patient status when `features.filterDischargeDispositions` is on. Not reachable while Prepare discharge is hidden, but worth a guard.
 - **FHIR:** an unmapped type materialises with an empty class and status "in-progress". Map pre-admission to class `PRENC`, status "planned" while active and "cancelled" once ended as a pre-admission. `FHIR_ENCOUNTER_STATUS` already has both statuses; check `PRENC` is in `FHIR_ENCOUNTER_CLASS_DISPLAY`.
-- **Mobile:** the mobile app keeps its own `EncounterType` object, names and icons (`types/IEncounter.ts`, `ui/helpers/constants.ts`). Add the type, name and icon so a pre-admission reads correctly in mobile history. No mobile migration. Mobile attaches forms and vaccines to any open encounter, which includes a pre-admission.
+- **Mobile:** the mobile app keeps its own `EncounterType` object, names and icons (`types/IEncounter.ts`, `ui/helpers/constants.ts`). Add the type, name and icon so a pre-admission reads correctly in mobile history. The only mobile migration is the planned admission date column. Mobile attaches forms and vaccines to any open encounter, which includes a pre-admission.
 - **dbt:** `database/model/public/encounters.yml` and `encounter_history.yml` have `accepted_values` tests on the type, and the `.md` docs list the values; add the new one.
 - **Fake data and tests:** `fake-data` and the demo data pick encounter types at random from the full list, so tests will start generating pre-admissions. Check the suites that loop over every type (`Encounter.test.js`, `RecentlyDischargedPatients.test.js`).
 - **Recently discharged patients:** lists only types with a patient status, so a cancelled pre-admission is excluded with no change, as the RDISCH spec says.
