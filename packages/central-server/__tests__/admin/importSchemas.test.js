@@ -31,19 +31,25 @@ describe('admin import schemas', () => {
       calculation,
     });
 
-    it.each(['A + B', 'round((A + B) / 2, 1)', 'A > 5 ? max(A, B) : 0', 'sum(A, B, C) * pi'])(
-      'accepts %s',
-      async calculation => {
-        await expect(
-          SSCCalculatedQuestion.validate(calculatedQuestion(calculation)),
-        ).resolves.toMatchObject({ calculation });
-      },
-    );
+    it.each([
+      'A + B',
+      'round((A + B) / 2, 1)',
+      'A > 5 ? max(A, B) : 0',
+      'sum(A, B, C) * pi',
+      'equalText(A, "Yes") ? 1 : 0',
+      '18.5 <= A < 25 ? 1 : 0',
+      'max([A, 0])',
+    ])('accepts %s', async calculation => {
+      await expect(
+        SSCCalculatedQuestion.validate(calculatedQuestion(calculation)),
+      ).resolves.toMatchObject({ calculation });
+    });
 
     it.each([
       ['1 + + / * 4', /not a valid calculation/],
       ['x = A', /Unsupported expression: AssignmentNode/],
       ['A.constructor', /Unsupported expression: AccessorNode/],
+      ['[A, 1][1]', /Unsupported expression: AccessorNode/],
       ['evaluate("1")', /Unsupported function: evaluate/],
       ['A cm to mm', /Unsupported operator: to/],
     ])('rejects %s', async (calculation, message) => {
