@@ -1,8 +1,15 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, renderHook, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiContext } from '@tamanu/ui-components';
 import { TamanuApi } from '@api/TamanuApi';
-import { isPortalTelemetryEnabled, setPortalTelemetryEnabled } from '../src/telemetry';
+import { usePortalSettingsQuery } from '@api/queries/usePortalSettingsQuery';
+import {
+  isPortalTelemetryEnabled,
+  setPortalTelemetryEnabled,
+  usePortalTelemetrySetting,
+} from '../src/telemetry';
 import { createFakeApi, fakePatient, renderPortal, stubTranslations } from './renderPortal';
 
 const patient = { id: 'patient-1', email: 'patient@example.com', displayName: 'Pat' };
@@ -86,10 +93,10 @@ describe('portal telemetry enablement across a session', () => {
 });
 
 describe('portal telemetry setting on a signed-in page', () => {
-  const renderPage = (responses: Record<string, unknown>) => {
+  const renderPage = (responses: Record<string, unknown>, page = <p>Signed-in page</p>) => {
     stubTranslations();
     const api = { ...createFakeApi(responses), signInId: 'sign-in-kamaka' };
-    renderPortal({ page: <p>Signed-in page</p>, path: '/details', api });
+    renderPortal({ page, path: '/details', api });
     return api;
   };
 
@@ -144,5 +151,62 @@ describe('portal telemetry setting on a signed-in page', () => {
     expect(await screen.findByText('Login')).toBeTruthy();
     expect(api.get).not.toHaveBeenCalledWith('settings');
     expect(isEnabled(api)).toBe(false);
+  });
+
+  it('shares one settings request with a page that reads the settings itself', async () => {
+    const PageReadingSettings = () => {
+      const { isSuccess } = usePortalSettingsQuery();
+      return isSuccess ? <p>Settings read</p> : null;
+    };
+    const api = renderPage(
+      { me: fakePatient(), settings: { telemetry: { enabled: true } } },
+      <PageReadingSettings />,
+    );
+
+    await screen.findByText('Settings read');
+    await waitFor(() => expect(isEnabled(api)).toBe(true));
+    expect(api.get.mock.calls.filter(([endpoint]) => endpoint === 'settings')).toHaveLength(1);
+  });
+});
+
+describe('portal telemetry setting across sign-ins in one tab', () => {
+  afterEach(() => {
+    setPortalTelemetryEnabled({ signInId: null } as TamanuApi, false);
+  });
+
+  it('starts off for a new sign-in until its own settings load returns, though the last had it on', async () => {
+    const settingsOn = { telemetry: { enabled: true } };
+    const settingsLoads: Array<(settings: unknown) => void> = [];
+    const api = {
+      signInId: 'sign-in-first',
+      get: vi.fn(
+        () =>
+          new Promise(resolve => {
+            settingsLoads.push(resolve);
+          }),
+      ),
+    };
+    const isEnabled = () => isPortalTelemetryEnabled(api as unknown as TamanuApi);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = renderHook(() => usePortalTelemetrySetting(true), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <ApiContext.Provider value={api}>{children}</ApiContext.Provider>
+        </QueryClientProvider>
+      ),
+    });
+
+    await waitFor(() => expect(settingsLoads).toHaveLength(1));
+    settingsLoads[0](settingsOn);
+    await waitFor(() => expect(isEnabled()).toBe(true));
+
+    api.signInId = 'sign-in-second';
+    rerender();
+    expect(isEnabled()).toBe(false);
+
+    await waitFor(() => expect(settingsLoads).toHaveLength(2));
+    expect(isEnabled()).toBe(false);
+    settingsLoads[1](settingsOn);
+    await waitFor(() => expect(isEnabled()).toBe(true));
   });
 });

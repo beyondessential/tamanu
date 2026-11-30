@@ -14,8 +14,11 @@ export interface PortalSettings {
 }
 
 export const portalSettingsQueryOptions = (api: ReturnType<typeof useApi>) => ({
-  queryKey: ['settings', 'global'],
+  // Keyed by the sign-in, so a session only ever sees settings it loaded itself: browser
+  // telemetry must not be turned on by what an earlier session in this tab read.
+  queryKey: ['settings', 'global', api.signInId],
   queryFn: (): Promise<PortalSettings> => api.get('settings'),
+  staleTime: 5 * 60 * 1000,
 });
 
 /** The deployment's settings that apply everywhere in the portal, like which fields it uses. */
