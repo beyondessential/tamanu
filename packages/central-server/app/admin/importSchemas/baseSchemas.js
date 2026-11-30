@@ -40,7 +40,8 @@ import { rangeArraySchema, rangeObjectSchema } from './rangeObject';
 const visibilityStatus = yup
   .string()
   .default(VISIBILITY_STATUSES.CURRENT)
-  .oneOf(Object.values(VISIBILITY_STATUSES));
+  // 'system' is reserved for records the system creates (e.g. pre-admission locations)
+  .oneOf(Object.values(VISIBILITY_STATUSES).filter(status => status !== VISIBILITY_STATUSES.SYSTEM));
 const fieldTypes = {
   id: yup.string().matches(SAFE_ID_REGEX, SAFE_ID_ERROR_MESSAGE),
   code: yup.string().matches(SAFE_CODE_REGEX, SAFE_CODE_ERROR_MESSAGE),

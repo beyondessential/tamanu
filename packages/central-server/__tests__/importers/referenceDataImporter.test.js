@@ -3,7 +3,7 @@ import { access, copyFile, mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { Op } from 'sequelize';
-import { write, utils } from 'xlsx';
+import { write, writeFile, utils } from 'xlsx';
 
 import { fake } from '@tamanu/fake-data/fake';
 import {
@@ -21,6 +21,7 @@ import {
   ENCOUNTER_TYPES,
   REFERENCE_TYPES,
   REFERENCE_DATA_TRANSLATION_PREFIX,
+  VISIBILITY_STATUSES,
 } from '@tamanu/constants';
 
 import { importerTransaction } from '../../app/admin/importer/importerEndpoint';
@@ -311,6 +312,81 @@ describe('Data definition import', () => {
   });
 
   // as example of non-refdata import
+  describe('system-managed locations', () => {
+    let facility;
+    let placeholder;
+    const filesToClean = [];
+
+    beforeAll(async () => {
+      facility = await models.Facility.create(fake(models.Facility));
+      placeholder = await models.Location.findOne({
+        where: { facilityId: facility.id, visibilityStatus: VISIBILITY_STATUSES.SYSTEM },
+      });
+    });
+
+    afterEach(async () => {
+      await Promise.all(filesToClean.splice(0).map(file => rm(file, { force: true })));
+    });
+
+    const importLocations = async rows => {
+      const workbook = utils.book_new();
+      utils.book_append_sheet(workbook, utils.json_to_sheet(rows), 'Location');
+      const file = path.join(await tmpdir(), `locations-${Date.now()}-${Math.random()}.xlsx`);
+      writeFile(workbook, file);
+      filesToClean.push(file);
+      return importerTransaction({
+        importer: referenceDataImporter,
+        file,
+        models,
+        includedDataTypes: ['location'],
+        checkPermission: () => true,
+      });
+    };
+
+    const ordinaryRow = overrides => ({
+      id: 'x20-import-location',
+      code: 'x20-import-location',
+      name: 'X20 import location',
+      facilityId: facility.id,
+      ...overrides,
+    });
+
+    it('has a placeholder to protect', () => {
+      expect(placeholder).toBeTruthy();
+    });
+
+    it('refuses a row that sets visibilityStatus to system', async () => {
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({ visibilityStatus: VISIBILITY_STATUSES.SYSTEM }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainValidationError('location', 2, BAD_VIS_ERROR_MESSAGE);
+      expect(await models.Location.findByPk('x20-import-location')).toBeNull();
+    });
+
+    it('refuses a row that names an existing placeholder', async () => {
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({
+          id: placeholder.id,
+          code: placeholder.code,
+          visibilityStatus: VISIBILITY_STATUSES.CURRENT,
+        }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainAnError('location', 2, 'Cannot modify system-managed records');
+      await placeholder.reload();
+      expect(placeholder.visibilityStatus).toEqual(VISIBILITY_STATUSES.SYSTEM);
+    });
+
+    it('leaves a placeholder untouched by an ordinary locations import', async () => {
+      const { didntSendReason } = await importLocations([ordinaryRow()]);
+      expect(didntSendReason).toBeUndefined();
+      expect(await models.Location.findByPk('x20-import-location')).toBeTruthy();
+      await placeholder.reload();
+      expect(placeholder.visibilityStatus).toEqual(VISIBILITY_STATUSES.SYSTEM);
+    });
+  });
+
   it('should validate users', async () => {
     const { didntSendReason, errors } = await doImport({
       file: 'invalid-users',
