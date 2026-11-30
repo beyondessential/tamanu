@@ -1,14 +1,13 @@
 import { useEffect } from 'react';
 import { useLocation, matchPath } from 'react-router';
-import { useSelector } from 'react-redux';
 
 import { initBrowserTelemetry } from '@tamanu/ui-components';
 
-import { checkIsLoggedIn, checkIsFacilitySelected } from './store/auth';
 import { PATIENT_PATHS } from './constants/patientPaths';
 import { getDeviceId } from './utils';
 import { FULL_VERSION } from './utils/env';
 import { LOCAL_STORAGE_KEYS } from './constants';
+import { useAuth } from './contexts/Auth';
 
 // spec: BTEL
 // Wires browser performance telemetry for the web client (clinical + admin,
@@ -91,8 +90,9 @@ export function resolveNavigationRoute(pathname) {
 // load would never start a navigation and all its requests would be dropped.
 export const TelemetryRouteListener = () => {
   const location = useLocation();
-  const isUserLoggedIn = useSelector(checkIsLoggedIn);
-  const isFacilitySelected = useSelector(checkIsFacilitySelected);
+  const { currentUser, facilityId } = useAuth();
+  const isUserLoggedIn = Boolean(currentUser);
+  const isFacilitySelected = Boolean(facilityId);
   useEffect(() => {
     if (!telemetry) return;
     const { route, pathParams } = resolveNavigationRoute(location.pathname);
