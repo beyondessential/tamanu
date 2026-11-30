@@ -172,6 +172,14 @@ encounter.post(
     const validatedBody = validateCreateBody(data);
     const { referralId, ...encounterData } = validatedBody;
 
+    if (
+      validatedBody.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION &&
+      (isPreAdmissionLocationId(validatedBody.locationId) ||
+        isPreAdmissionLocationId(validatedBody.plannedLocationId))
+    ) {
+      throw new InvalidOperationError('Only a pre-admission can be in the pre-admission location');
+    }
+
     if (validatedBody.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
       const facilitySettings = req.settings[facilityId];
       if (!facilitySettings)
