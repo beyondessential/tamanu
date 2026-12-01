@@ -10,8 +10,9 @@
 
 Each definition declares its gates in this order, which is also the order Seedling runs them when several are due at once.
 
-- **`postgres`:** keyed on the PostgreSQL major, with the `postgres` deployment and every part that connects to the database as its exclusive selection. Its body pulls the new major's image, snapshots the database volume, and runs `pg_upgrade --link` in a Job from an image carrying the old and new majors' binaries, reading the old major from `last`. A `last` of `()` is a new install, or a volume holding data the gate never upgraded, which the body checks for (`PG_VERSION`) before treating the volume as new. It throws without retrying once the link step has started, naming the snapshot.
-- **`readiness`:** keyed on the crypto key, ordered after `postgres` and the `postgres` deployment. No body, and a check Job that connects to the database and decrypts the stored secrets with the crypto key. Every part that connects to the database is ordered after it, so a changed key makes them stale but they keep running on the old value until the check passes. The check declares an `interval`, around five minutes. A failed interval check invalidates the gate: running parts stay up, since Seedling never stops a running dependant because a target isn't ready, but a part that restarts waits.
+- **`postgres`:** keyed on the PostgreSQL major, with the `postgres` deployment and every part that connects to the database as its exclusive selection. Its body probes the volume for the highest major it holds data for (`<major>/docker/PG_VERSION`), passing when that is none or the definition's own, and throwing with both majors named when it is newer. Its check, `postgres-check`, runs the same probe, so a volume restored from another major's snapshot runs the gate again. The image's own layout keeps each major's data apart, so a new major never reads, or initialises over, an older one's.
+- **`database-password`:** keyed on the password derived from the seed, ordered after the `postgres` deployment. Its body sets the `tamanu` role's password over the container's local socket, since the image sets it only when it creates the database, so a seed rotation reaches the database.
+- **`readiness`:** keyed on the crypto key, ordered after `database-password`. No body, and a check Job that connects to the database and decrypts the stored secrets with the crypto key. Every part that connects to the database is ordered after it, so a changed key makes them stale but they keep running on the old value until the check passes. The check declares an `interval`, around five minutes. A failed interval check invalidates the gate: running parts stay up, since Seedling never stops a running dependant because a target isn't ready, but a part that restarts waits.
 - **`upgrade`:** keyed on the version, ordered after `readiness`, with the parts that connect to the database as its exclusive selection. Its body runs the new release's `upgrade` subcommand in a Job from the new server image. Its check runs `just-migrate list --pending --check`, which exits non-zero when migrations are pending.
 - **`certificates`:** keyed on the hostnames of the `https` URLs (canonical, and the portal's when set). Its body calls `rt.warm_certs(app).ready()`. Nothing is ordered after it, so a certificate that can't be issued raises `gate_failed` without holding the server back. Seedling reports the app as installing, not set up, until every gate is satisfied, including this one.
 - The frontends (the web app, and on central the patient portal) are ordered after `upgrade` only, outside its exclusive selection, so they go on serving the previous release until the upgrade succeeds, then roll to the new one.
@@ -32,7 +33,10 @@ The Retry upgrade action is gone: Seedling retries a failed gate on its own, and
 - A `postgres` deployment runs PostgreSQL with its data on the app volume `postgres`, at `/var/lib/postgresql/data`. The image is pinned in `shared/postgres.rhai` to an exact version, the major written separately as the `postgres` gate's key.
 - It is reached through a `database` service the parts mount, at `localmount:5432`, so `DATABASE_URL` is built by the definition. The password is `std::random_bytes("postgres-password", 32)` in hex, set on first start through `POSTGRES_PASSWORD`; the database name and role are `tamanu`.
 - A **psql** shell attaches a Job running `psql` with the same URL.
-- The major upgrade needs an image with every earlier major's binaries beside the current one's, which Tamanu builds from the PostgreSQL Debian packages (the community `pgautoupgrade` image does the same, but tracks its own majors). Each new major adds one, and dropping one is a release decision.
+- The container starts as root with `CHOWN`, `FOWNER`, `DAC_OVERRIDE`, `SETUID` and `SETGID`, so the image's entrypoint can own the data directory and drop to the `postgres` user. Its health check is `pg_isready`, monitoring rather than replacing, since crash recovery can outlast any grace window.
+- PostgreSQL 18 is the first major a Tamanu definition runs, matching CI's, so no definition yet upgrades from an older one, and the `postgres` gate refuses older data. The definition that first names 19 adds the in-place upgrade to the gate's body: snapshot the volume, then `pg_upgrade --link` in a Job from an image carrying the old and new majors' binaries, which Tamanu builds from the PostgreSQL Debian packages. Each later major adds one, and dropping one is a release decision.
+
+To verify on a Seedling host: that the volume's directory lets the entrypoint take ownership with those capabilities, and that `/dev/shm` is large enough for parallel queries (PostgreSQL's dynamic shared memory).
 
 ## Publishing
 
@@ -45,11 +49,13 @@ On a release tag, a job in `cd.yml`, shaped like `cd-package-frontend.yml`:
 
 Unlike the frontends' post, a failure here fails the job.
 
+No Seedling release carries `definitions pack` yet, so `.github/actions/install-seedling-ctl` builds `seedling-ctl` from a pinned commit on Seedling's main, which packs regardless of the bundles' version requirement. It moves to downloading a release's `seedling-ctl` once one carries it.
+
 `seedling-ctl definitions check` checks a bundle offline. Once a Seedling release carries it, a workflow runs it on both bundles, with sample values for their required parameters, on every PR that touches `seedling/`. A build of Seedling's main branch calls itself 0.12.0, which the bundles' `>0.12` requirement refuses, so the workflow waits on that release. The canonical URLs take Seedling's `url-origin` kind.
 
 Both bundles declare `seedling = ">0.12"`: they use gates, `std` helpers and the metadata table, none of which v0.12.0 has, and no later Seedling release exists yet.
 
-Only a release publishes definitions, so on a published definition the version and the frontend version both take the `version-semver` kind. Run from the repository, both stay untyped and accept any tag.
+The version parameter stays untyped, and its validator parses the tag itself. The frontend version takes the `version-semver` kind on a published definition, since only a release is accepted there.
 
 Publishing writes the release into the `[metadata]` table of each bundle's `seedling.toml`, as `tag` (the image tag) and `version` (the Tamanu version from `package.json`), and the version parameter's default and the minor checks read it through `app.metadata()`.
 

@@ -3,6 +3,7 @@ seedling = ">0.12"
 script = [
     "shared/helpers.rhai",
     "shared/params.rhai",
+    "shared/postgres.rhai",
     "central.rhai",
     "ingress.rhai",
     "parts.rhai",

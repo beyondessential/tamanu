@@ -2,9 +2,8 @@
 let sync_http = app.service("sync-http");
 
 let configure = |c| {
-    c.image(image.call("facility"))
+    connect_database.call(c).image(image.call("facility"))
         .env("TZ", timezone.value())
-        .env("DATABASE_URL", stored.call(database_url))
         .env("CRYPTO_KEY", stored.call(crypto_key))
         .env("AUTH_SECRET", auth_secret)
         .env("AUTH_REFRESH_TOKEN_SECRET", refresh_secret)
@@ -14,9 +13,6 @@ let configure = |c| {
         .env("LOG_CONSOLE_LEVEL", "http")
         .env("MIGRATE_ON_STARTUP", "false")
         .env("SYNC_API_URL", "http://localmount:3004");
-    if database_socket != () {
-        c.mount(database_socket, database_socket_volume);
-    }
     if canonical_url.is_set() {
         c.env("CANONICAL_HOST_NAME", canonical_url.value());
     }

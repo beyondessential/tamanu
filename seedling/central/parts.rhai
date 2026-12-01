@@ -1,7 +1,6 @@
 let configure = |c| {
-    c.image(image.call("central"))
+    connect_database.call(c).image(image.call("central"))
         .env("TZ", timezone.value())
-        .env("DATABASE_URL", stored.call(database_url))
         .env("CRYPTO_KEY", stored.call(crypto_key))
         .env("AUTH_SECRET", auth_secret)
         .env("AUTH_REFRESH_TOKEN_SECRET", refresh_secret)
@@ -10,9 +9,6 @@ let configure = |c| {
         .env("DISK_PATH", "/")
         .env("LOG_CONSOLE_LEVEL", "http")
         .env("MIGRATE_ON_STARTUP", "false");
-    if database_socket != () {
-        c.mount(database_socket, database_socket_volume);
-    }
     if canonical_url.is_set() {
         c.env("CANONICAL_HOST_NAME", canonical_url.value());
     }

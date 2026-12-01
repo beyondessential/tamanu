@@ -859,6 +859,15 @@ jobs:
       META_CERT: ${{ secrets.META_CERT }}
       META_KEY: ${{ secrets.META_KEY }}
 
+  package-seedling:
+    needs: images
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    name: Package Seedling definitions ${{ github.ref_name }}
+    uses: ./.github/workflows/cd-package-seedling.yml
+    secrets:
+      META_CERT: ${{ secrets.META_CERT }}
+      META_KEY: ${{ secrets.META_KEY }}
+
   package-android-release:
     needs: config
     # A release that doesn't change the mobile app publishes no package: central keeps devices on

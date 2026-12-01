@@ -1,5 +1,5 @@
 // spec: SDPUB#published-version
-// Publishing adds the build's image tag and the Tamanu version it carries to the
+// Publishing adds the release's image tag and the Tamanu version it carries to the
 // metadata table of seedling.toml. A definition run from the repository has
 // neither.
 let published = app.metadata();
@@ -11,8 +11,7 @@ let published = if published.tag != () {
 
 // spec: SDUPG#version-parameter
 // The release a tag names, or () for a tag that names none. The published tag
-// is read as the release it carries, since a build that is not a release is in
-// that release's minor.
+// is read as the release the metadata names, without parsing the tag.
 let release_of = |tag| {
     if published != () && tag == published.tag { return published.release; }
     try { return std::parse_version_semver(tag); } catch { return (); }
@@ -30,16 +29,4 @@ let stored = |param| {
 let hex_secret = |v| {
     if v.len() != 64 { throw "must be 64 hexadecimal digits"; }
     try { std::decode_hex(v); } catch { throw "must be 64 hexadecimal digits"; }
-};
-
-// spec: SDDEF#database
-// The socket directory a parsed PostgreSQL URL names as its host, such as
-// "/var/run/postgresql" in "postgresql://tamanu@/tamanu?host=/var/run/postgresql",
-// or () for a URL that connects over TCP.
-let socket_dir = |url| {
-    if !("query" in url) { return (); }
-    for pair in url.query.split("&") {
-        if pair.starts_with("host=/") { return pair.sub_string(5); }
-    }
-    ()
 };

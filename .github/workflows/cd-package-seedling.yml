@@ -1,0 +1,98 @@
+name: Package Seedling definitions
+
+# spec: SDPUB#artefacts
+# Only called for a release tag, so github.ref_name is the release's image tag.
+
+on:
+  workflow_call:
+    secrets:
+      META_CERT:
+        required: true
+      META_KEY:
+        required: true
+
+permissions:
+  contents: write # to update the release
+  id-token: write # OIDC token for AWS
+
+jobs:
+  pack:
+    name: Pack Seedling definitions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install seedling-ctl
+        uses: ./.github/actions/install-seedling-ctl
+
+      # spec: SDPUB#published-version
+      - name: Write the release into the definitions' metadata
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version package.json)
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "package.json carries $version, which is not the release $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+          for definition in central facility; do
+            printf '\n[metadata]\ntag = "%s"\nversion = "%s"\n' "$GITHUB_REF_NAME" "$version" \
+              >> "seedling/$definition/seedling.toml"
+          done
+
+      - name: Pack
+        env:
+          version: ${{ steps.version.outputs.version }}
+        run: |
+          set -euxo pipefail
+          for definition in central facility; do
+            seedling-ctl definitions pack "seedling/$definition" "seedling-$definition-$version.tar.gz"
+          done
+
+      - name: Upload to artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedling-definitions
+          path: seedling-*.tar.gz
+          retention-days: 15
+          if-no-files-found: error
+
+      - name: Configure AWS Credentials (upload)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ap-southeast-2
+          role-to-assume: arn:aws:iam::143295493206:role/gha-server-s3
+          role-session-name: GHA@Tamanu=SeedlingDefinitions
+
+      - name: Push to S3
+        env:
+          version: ${{ steps.version.outputs.version }}
+        run: |
+          set -x
+          for file in seedling-*.tar.gz; do
+            aws s3 cp "$file" "s3://bes-tamanu-release-servers/$version/$file" --no-progress
+          done
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: seedling-*.tar.gz
+
+      - name: Post central to Canopy
+        uses: ./.github/actions/meta-api
+        with:
+          url: ${{ vars.META_URL }}
+          crt: ${{ secrets.META_CERT }}
+          key: ${{ secrets.META_KEY }}
+          api: /artifacts/${{ steps.version.outputs.version }}/seedling-central/linux-any
+          arg: --data-binary 'https://servers.ops.tamanu.io/${{ steps.version.outputs.version }}/seedling-central-${{ steps.version.outputs.version }}.tar.gz'
+
+      - name: Post facility to Canopy
+        uses: ./.github/actions/meta-api
+        with:
+          url: ${{ vars.META_URL }}
+          crt: ${{ secrets.META_CERT }}
+          key: ${{ secrets.META_KEY }}
+          api: /artifacts/${{ steps.version.outputs.version }}/seedling-facility/linux-any
+          arg: --data-binary 'https://servers.ops.tamanu.io/${{ steps.version.outputs.version }}/seedling-facility-${{ steps.version.outputs.version }}.tar.gz'

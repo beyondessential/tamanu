@@ -1,0 +1,25 @@
+name: Install seedling-ctl
+description: Build the Seedling CLI, which packs and checks Seedling definitions, from a pinned Seedling commit
+inputs:
+  rev:
+    # No Seedling release carries `definitions pack` and `definitions check` yet,
+    # so this is a commit on Seedling's main. Once one does, install that
+    # release's seedling-ctl instead.
+    description: Seedling commit to build seedling-ctl from
+    required: false
+    default: 517bbc0237994234581814d4c1881d53a2fcb17d
+runs:
+  using: composite
+  steps:
+    - name: Install build dependencies
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y libsystemd-dev libtss2-dev
+
+    - name: Build seedling-ctl
+      shell: bash
+      env:
+        rev: ${{ inputs.rev }}
+      run: |
+        set -euo pipefail
+        cargo install --locked --git https://github.com/beyondessential/seedling --rev "$rev" seedling-ctl
+        seedling-ctl --version
