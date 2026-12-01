@@ -30,8 +30,8 @@ The Retry upgrade action is gone: Seedling retries a failed gate on its own, and
 
 ## Database
 
-- A `postgres` deployment runs PostgreSQL with its data on the app volume `postgres`, at `/var/lib/postgresql/data`. The image is pinned in `shared/postgres.rhai` to an exact version, the major written separately as the `postgres` gate's key.
-- It is reached through a `database` service the parts mount, at `localmount:5432`, so `DATABASE_URL` is built by the definition. The password is `std::random_bytes("postgres-password", 32)` in hex, set on first start through `POSTGRES_PASSWORD`; the database name and role are `tamanu`.
+- A `postgres` deployment runs PostgreSQL with its data on the app volume `postgres`, mounted at `/var/lib/postgresql`, beneath which the image keeps each major's data as `<major>/docker`. The image is pinned in `shared/postgres.rhai` to an exact version, the major written separately as the `postgres` gate's key.
+- It is reached through a `database` service the parts mount, at `localmount:5432`, so `DATABASE_URL` is built by the definition. The password is `std::random_bytes("database-password", 32)` in hex. `POSTGRES_PASSWORD` only applies when the database is created, so the `database-password` gate sets it on the role whenever it changes, as it does on a seed rotation. The database name and role are `tamanu`.
 - A **psql** shell attaches a Job running `psql` with the same URL.
 - The container starts as root with `CHOWN`, `FOWNER`, `DAC_OVERRIDE`, `SETUID` and `SETGID`, so the image's entrypoint can own the data directory and drop to the `postgres` user. Its health check is `pg_isready`, monitoring rather than replacing, since crash recovery can outlast any grace window.
 - PostgreSQL 18 is the first major a Tamanu definition runs, matching CI's, so no definition yet upgrades from an older one, and the `postgres` gate refuses older data. The definition that first names 19 adds the in-place upgrade to the gate's body: snapshot the volume, then `pg_upgrade --link` in a Job from an image carrying the old and new majors' binaries, which Tamanu builds from the PostgreSQL Debian packages. Each later major adds one, and dropping one is a release decision.
@@ -49,11 +49,11 @@ On a release tag, a job in `cd.yml`, shaped like `cd-package-frontend.yml`:
 
 Unlike the frontends' post, a failure here fails the job.
 
-No Seedling release carries `definitions pack` yet, so `.github/actions/install-seedling-ctl` builds `seedling-ctl` from a pinned commit on Seedling's main, which packs regardless of the bundles' version requirement. It moves to downloading a release's `seedling-ctl` once one carries it.
+`.github/actions/install-seedling-ctl` installs `seedling-ctl` from a pinned Seedling release's standalone build on `tools.ops.tamanu.io`, after verifying its build attestation. The APT package is not used: it installs and starts the daemon, and depends on podman.
 
-`seedling-ctl definitions check` checks a bundle offline. Once a Seedling release carries it, a workflow runs it on both bundles, with sample values for their required parameters, on every PR that touches `seedling/`. A build of Seedling's main branch calls itself 0.12.0, which the bundles' `>0.12` requirement refuses, so the workflow waits on that release. The canonical URLs take Seedling's `url-origin` kind.
+`check-seedling-definitions.yml` runs `seedling-ctl definitions check` on both bundles, with no parameters set and with sample values for every parameter, on every PR that touches `seedling/` or the install action. The canonical URLs take Seedling's `url-origin` kind.
 
-Both bundles declare `seedling = ">0.12"`: they use gates, `std` helpers and the metadata table, none of which v0.12.0 has, and no later Seedling release exists yet.
+Both bundles declare `seedling = ">=0.13"`: they use gates, `std` helpers and the metadata table, which v0.13.0 is the first release to carry. The install action's version is at least that requirement.
 
 The version parameter stays untyped, and its validator parses the tag itself. The frontend version takes the `version-semver` kind on a published definition, since only a release is accepted there.
 
@@ -64,12 +64,12 @@ Publishing writes the release into the `[metadata]` table of each bundle's `seed
 Tamanu:
 - **A `CRYPTO_KEY` environment variable** holding the key as 64 hex digits, read in place of `CRYPTO_KEY_FILE`. Today the key is read from a file holding 32 raw bytes (`readKeyFile` in `packages/shared/src/utils/crypto.js`), and Seedling's declared writes take a string or a bundle file, not the Blob `std::decode_hex` returns. The Seedling `random` kind generates a 64-hex-digit value, which is the reason for the hex form.
 - **A `checkReadiness` subcommand** on both servers. It connects with `DATABASE_URL`, decrypts every stored secret with the key, exits non-zero naming which check failed, and never prints the password.
+- **A `SYNC_API_URL` environment variable** on the facility, so the API reaches the sync part. Today the address is in config only (`sync.syncApiConnection`).
+- **A `PATIENT_PORTAL_URL` environment variable** on central. Today it is in config only (`patientPortal.portalUrl`).
 
 Seedling:
 - **A runtime handle method that snapshots an app volume**, which the `postgres` gate calls before upgrading. Today a snapshot is only an Operator Interface request (`/volumes/site/snapshot`).
 - **Installing a definition from Canopy**, by its artefact or through a catalogue of what a host can run. Today Seedling fetches a definition only by OCI reference, or takes one pushed to it.
-- **A `SYNC_API_URL` environment variable** on the facility, so the API reaches the sync part. Today the address is in config only (`sync.syncApiConnection`).
-- **A `PATIENT_PORTAL_URL` environment variable** on central. Today it is in config only (`patientPortal.portalUrl`).
 
 Authentication secrets: optional, and derived from the app seed with `std::random_bytes` when unset. Losing one only logs everyone out, so a new host or a seed rotation costs no more than a logout, and rotating the seed becomes the way to rotate them.
 

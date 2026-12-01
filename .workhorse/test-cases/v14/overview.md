@@ -9,6 +9,7 @@ Most of these run on a Seedling host. The offline ones run with `seedling-ctl de
 - [x] A crypto key that is not 64 hex digits is refused (verifies spec: SDDEF)
 - [x] A published central definition defaults its version to its release, and refuses a release in another minor (verifies spec: SDUPG)
 - [x] `seedling-ctl definitions pack` writes each bundle with its shared scripts assembled into it (verifies spec: SDPUB)
+- [ ] The Seedling definitions check runs on a pull request touching `seedling/`, and fails it when a bundle does not evaluate
 
 ## Installing
 

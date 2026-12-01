@@ -1,0 +1,61 @@
+name: Check Seedling definitions
+
+on:
+  workflow_dispatch:
+  merge_group:
+  pull_request:
+    paths:
+      - seedling/**
+      - .github/actions/install-seedling-ctl/**
+      - .github/workflows/check-seedling-definitions.yml
+  push:
+    branches:
+      - main
+    paths:
+      - seedling/**
+      - .github/actions/install-seedling-ctl/**
+      - .github/workflows/check-seedling-definitions.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check ${{ matrix.definition }} definition
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        definition: [central, facility]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install seedling-ctl
+        uses: ./.github/actions/install-seedling-ctl
+
+      - name: Check with no parameters set
+        run: seedling-ctl definitions check "seedling/${{ matrix.definition }}"
+
+      - name: Check with sample parameter values
+        env:
+          definition: ${{ matrix.definition }}
+        run: |
+          set -euo pipefail
+          release="v$(jq -r .version package.json)"
+          samples=(
+            --set "crypto-key=$(printf '%064x' 1)"
+            --set canonical-url=https://tamanu.example.org
+            --set timezone=Pacific/Auckland
+            --set "version=$release"
+            --set "frontend-version=$release"
+            --set auth-secret=sample-auth-secret
+            --set auth-refresh-secret=sample-refresh-secret
+          )
+          if [[ "$definition" == central ]]; then
+            samples+=(--set patient-portal-url=https://portal.example.org)
+          fi
+          seedling-ctl definitions check "seedling/$definition" "${samples[@]}"

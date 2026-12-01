@@ -1,4 +1,4 @@
-seedling = ">0.12"
+seedling = ">=0.13"
 
 script = [
     "shared/helpers.rhai",

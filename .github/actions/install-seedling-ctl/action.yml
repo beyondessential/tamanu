@@ -1,25 +1,26 @@
 name: Install seedling-ctl
-description: Build the Seedling CLI, which packs and checks Seedling definitions, from a pinned Seedling commit
+description: Install the Seedling CLI, which packs and checks Seedling definitions, from a Seedling release
 inputs:
-  rev:
-    # No Seedling release carries `definitions pack` and `definitions check` yet,
-    # so this is a commit on Seedling's main. Once one does, install that
-    # release's seedling-ctl instead.
-    description: Seedling commit to build seedling-ctl from
+  version:
+    # At least the Seedling version the definitions' `seedling` requirement names.
+    description: Seedling release to install seedling-ctl from
     required: false
-    default: 517bbc0237994234581814d4c1881d53a2fcb17d
+    default: '0.13.0'
 runs:
   using: composite
   steps:
-    - name: Install build dependencies
-      shell: bash
-      run: sudo apt-get update && sudo apt-get install -y libsystemd-dev libtss2-dev
-
-    - name: Build seedling-ctl
+    - name: Install seedling-ctl
       shell: bash
       env:
-        rev: ${{ inputs.rev }}
+        version: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
-        cargo install --locked --git https://github.com/beyondessential/seedling --rev "$rev" seedling-ctl
+        file="seedling-ctl-x86_64-unknown-linux-gnu-$version.tar.zst"
+        dir=$(mktemp -d)
+        curl -fsSLo "$dir/$file" "https://tools.ops.tamanu.io/seedling-ctl/$version/$file"
+        gh attestation verify "$dir/$file" -R beyondessential/seedling
+        zstd -dq < "$dir/$file" | tar -x -C "$dir" seedling-ctl
+        sudo install -m755 "$dir/seedling-ctl" /usr/local/bin/seedling-ctl
+        rm -rf "$dir"
         seedling-ctl --version
