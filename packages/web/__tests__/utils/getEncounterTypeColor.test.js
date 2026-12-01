@@ -10,8 +10,9 @@ describe('getEncounterTypeColor', () => {
   });
 
   it('leaves a pre-admission without a patient status, as before', () => {
-    expect(getPatientStatus(ENCOUNTER_TYPES.PRE_ADMISSION)).toBeUndefined();
-    expect(PATIENT_STATUS_COLORS[undefined]).toBe(TAMANU_COLORS.primary);
+    const patientStatus = getPatientStatus(ENCOUNTER_TYPES.PRE_ADMISSION);
+    expect(patientStatus).toBeUndefined();
+    expect(PATIENT_STATUS_COLORS[patientStatus]).toBe(TAMANU_COLORS.primary);
   });
 
   const existingTypes = Object.values(ENCOUNTER_TYPES).filter(

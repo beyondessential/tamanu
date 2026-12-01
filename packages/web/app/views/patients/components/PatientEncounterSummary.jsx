@@ -29,7 +29,7 @@ import { route } from '@tamanu/api-client';
 
 const Border = css`
   border: 1px solid ${Colors.outline};
-  border-inline-start: 10px solid ${props => props.$color ?? PATIENT_STATUS_COLORS[undefined]};
+  border-inline-start: 10px solid ${props => props.$color ?? Colors.primary};
   border-radius: 5px;
 `;
 
@@ -51,7 +51,7 @@ const NoVisitContainer = styled.div`
 
 const Header = styled.div`
   align-items: center;
-  border-block-end: 1px solid ${props => props.$color ?? PATIENT_STATUS_COLORS[undefined]};
+  border-block-end: 1px solid ${props => props.$color ?? Colors.primary};
   display: flex;
   justify-content: flex-start;
   padding-block: 18px;
