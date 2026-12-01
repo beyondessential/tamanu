@@ -170,6 +170,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [ ] Materialise a cancelled pre-admission: status is "cancelled"
 - [ ] Materialise an admitted pre-admission: it reads as an admission like any other
 - [ ] `PRENC` has a display in the FHIR encounter class display map
+- [x] Mobile creates an encounter in a current location, never the hidden placeholder; with only the placeholder it throws the existing no-default-location error [mobile models/Encounter.defaultLocation.test.ts: skips the placeholder location and uses a current one; throws the no-default-location error when only the placeholder exists]
 - [ ] Mobile history shows a pre-admission with its name and icon
 - [ ] Mobile syncs a pre-admission without error, with the planned admission date column ignored
 - [x] Fake data never generates a pre-admission, and keeps start date and location populated [fake-data fakeCreateEncounterRequestBody.test.ts: never produces a pre-admission; keeps the start date and location populated]

@@ -13,6 +13,7 @@ import {
 import { formatDateForQuery } from '~/infra/db/formatDateForQuery';
 import { type ReferenceData, ReferenceDataRelation } from '~/models/ReferenceData';
 import { readConfig } from '~/services/config';
+import { VisibilityStatus } from '~/visibilityStatuses';
 import { EncounterType, type IEncounter } from '~/types';
 import { getCurrentDateTimeString, toDateTimeString } from '~/ui/helpers/date';
 import type { SummaryInfo } from '~/ui/navigation/screens/home/Tabs/PatientHome/ReportScreen/SummaryBoard';
@@ -195,8 +196,9 @@ export class Encounter extends BaseModel implements IEncounter {
     }
 
     if (!locationId) {
+      // Current locations only: each facility also has a hidden Pre-admission placeholder
       const defaultLocation = await Location.findOne({
-        where: { facility: { id: facilityId } },
+        where: { facility: { id: facilityId }, visibilityStatus: VisibilityStatus.Current },
       });
 
       if (!defaultLocation) {
