@@ -64,6 +64,7 @@ export const CancelPreAdmissionModal = React.memo(({ open, onClose, encounter })
               <Field
                 name="reasonForCancellation"
                 component={TextField}
+                inputProps={{ maxLength: 255 }}
                 label={
                   <TranslatedText
                     stringId="encounter.cancelPreAdmission.reason.label"
