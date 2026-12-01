@@ -90,6 +90,18 @@ Departments: Gynaecology, Ophthalmology, Orthopaedics, Urogynaecology, Urology, 
 
 The roster script is `/tmp/d21/theatre-roster.mjs`, outside the repository. A re-run skips sessions already in place, since the server refuses an overlapping assignment.
 
+## Fresh redeploy for pre-admission
+
+Creating a pre-admission on facility-1 failed with "Pre-admission is not yet available at this facility": the facility had no pre-admission placeholder location. The site was first deployed from this card's first commit, before X20's commits were cherry-picked in, so facility-1 existed and had synced when X20's backfill migration created the placeholder on central. Migrations run with the sync tick trigger off, so the row kept tick 0, which only a facility's first full sync pulls. Central has the row; facility-1 never received it. No API can write a system location, so the site is redeployed from scratch: on a fresh database the placeholder is created with the facility and comes down in facility-1's first sync. The defect, which would hit any upgraded deployment, is filed on X20.
+
+Before the teardown on 2 December 2026, a snapshot was saved outside the repository (`/tmp/d21/snapshot/`, copied with the seeding scripts to `~/.cache/workhorse-d21/`):
+
+- the Facility, Location Group, Location and Department sheets, as exported
+- every settings scope, to compare against the fresh site and restore anything set by hand
+- what else was on the site: all of it came from the seeding scripts except one admission for William Clark (Pre-op Bay 1, Orthopaedics, 2 December 07:34) and one Theatre 1 booking for him (2 December 09:00–11:00, Grace Chen, Surgical, Confirmed), both entered in the app and to be recreated
+
+Rebuild order once the fresh site is up and clean: check facility-1 has `location-preadmission-facility-1`; import the facility, areas, locations and departments; roles and users; the Vitals and presentation programs; the reference data; templates; settings; patients; survey defaults; the theatre roster; William Clark's admission and booking.
+
 ## Steps
 
 - [x] Open the PR and set the deploy line above by editing the body text (#11879)
@@ -100,4 +112,8 @@ The roster script is `/tmp/d21/theatre-roster.mjs`, outside the repository. A re
 - [x] Decide what to do with the seven mixed lab test panels (left out)
 - [x] Check the hand-imported areas, locations and departments; set survey defaults; make Operating Theatres bookable by the day
 - [x] Roster the five doctors to Theatre 1 and 2 for six months
+- [x] Snapshot the site's hand-made set-up before the redeploy
+- [ ] Untick Deploy, wait for the site to stop responding, then re-tick it by editing the body text
+- [ ] Check the fresh site: facility-1 has its pre-admission placeholder, and no reference data
+- [ ] Rebuild the site in the order above, then create a pre-admission to confirm it works
 - [ ] Push to the branch within each 7 days, for as long as the demo is needed
