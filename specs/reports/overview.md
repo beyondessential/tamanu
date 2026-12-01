@@ -25,6 +25,10 @@ Applies to report definitions, generation, and exports.
 - An exported spreadsheet carries a metadata tab listing the report name, the date it was generated, the user who generated it, and the filters it ran with.
 - A Generic Survey Export - Line List metadata tab has a Survey row directly after the filters, giving the name of the survey being exported.
 
+## Emailed report requests
+
+- A facility refuses a request to email a report unless it has at least one recipient and every recipient is a valid email address, so a request the central server would [refuse for its recipients](../sync/pushed-records.md#report-requests) is never accepted.
+
 ## Report connections
 
 - Every database-defined report runs against one of two reporting connections, chosen on its report definition: reporting, which reads the curated reporting schema, or raw, which reads the application's own tables.

@@ -1,5 +1,5 @@
 import React from 'react';
-import * as Yup from 'yup';
+import { isEmailAddress } from '@tamanu/utils/isEmailAddress';
 import { Field, TextField } from '../../components';
 import { TranslatedText } from '../../components/Translation/TranslatedText';
 
@@ -9,9 +9,7 @@ export const parseEmails = commaSeparatedEmails =>
     .map(email => email.trim())
     .filter(email => email);
 
-const emailSchema = Yup.string().email();
-
-const validateCommaSeparatedEmails = async emails => {
+export const validateCommaSeparatedEmails = emails => {
   if (!emails) {
     return (
       <TranslatedText
@@ -35,8 +33,7 @@ const validateCommaSeparatedEmails = async emails => {
   }
 
   for (let i = 0; i < emailList.length; i++) {
-    const isEmailValid = await emailSchema.isValid(emailList[i]);
-    if (!isEmailValid) {
+    if (!isEmailAddress(emailList[i])) {
       return (
         <TranslatedText
           stringId="report.generate.email.validation.invalid"

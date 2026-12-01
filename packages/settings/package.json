@@ -41,6 +41,7 @@
   "dependencies": {
     "@tamanu/constants": "*",
     "config": "^3.3.9",
+    "cron-parser": "^4.9.0",
     "date-fns": "^2.25.0",
     "es-toolkit": "^1.48.1",
     "yup": "^1.4.0"

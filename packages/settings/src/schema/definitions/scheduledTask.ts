@@ -1,18 +1,34 @@
 import * as yup from 'yup';
+import cronParser from 'cron-parser';
 import { SETTING_EDITORS } from '@tamanu/constants';
 
 import type { Setting, SettingsSchema } from '../../types';
 import { msDurationSchema } from './msDuration';
 
-// Field-count and charset check only; full parsing is node-schedule's job at task
-// start, and the admin UI shows a live human-readable preview via cronstrue.
+// cron-parser alone accepts fewer than 5 fields, so the field count is checked here.
 const CRON_PATTERN = /^([\dA-Za-z*,/?-]+\s+){4,5}[\dA-Za-z*,/?-]+$/;
+
+// node-schedule parses with cron-parser and silently never runs a task whose
+// expression it rejects, so refuse those before they are saved.
+const isParseableCronExpression = (expression: string) => {
+  try {
+    cronParser.parseExpression(expression);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export const cronExpressionSchema = yup
   .string()
   .matches(
     CRON_PATTERN,
     'must be a 5 or 6 field cron expression (a leading 6th field schedules seconds)',
+  )
+  .test(
+    'parseable-cron-expression',
+    'must be a valid cron expression, with every field in range (e.g. minutes 0-59, hours 0-23)',
+    value => value == null || !CRON_PATTERN.test(value) || isParseableCronExpression(value),
   );
 
 // Common shape for a scheduled background task: on/off switch, cron schedule, and an

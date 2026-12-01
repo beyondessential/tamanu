@@ -30,7 +30,10 @@ describe('ReportRequest', () => {
   describe('permissions', () => {
     testReportPermissions(
       () => ctx,
-      (reportApp, reportId, data = {}) => reportApp.post('/api/reportRequest').send({ reportId, ...data }),
+      (reportApp, reportId, data = {}) =>
+        reportApp
+          .post('/api/reportRequest')
+          .send({ reportId, emailList: ['example@gmail.com'], ...data }),
     );
   });
 
@@ -63,6 +66,39 @@ describe('ReportRequest', () => {
         JSON.stringify({ email: ['example@gmail.com', 'other@gmail.com'] }),
       );
       expect(result.body).toHaveProperty('requestedByUserId', app.user.dataValues.id);
+    });
+
+    it.each(['a@x.c', 'a@localhost', 'Example <example@gmail.com>'])(
+      'should reject the recipient %s and create no request',
+      async invalidEmail => {
+        const { ReportRequest } = ctx.store.models;
+        const requestCountBefore = await ReportRequest.count();
+
+        const result = await app.post('/api/reportRequest').send({
+          reportId: reportVersionId,
+          emailList: ['example@gmail.com', invalidEmail],
+        });
+
+        expect(result).toHaveStatus(422);
+        expect(await ReportRequest.count()).toBe(requestCountBefore);
+      },
+    );
+
+    it.each([
+      { description: 'missing', emailList: undefined },
+      { description: 'empty', emailList: [] },
+      { description: 'not a list', emailList: 'example@gmail.com' },
+    ])('should reject recipients that are $description and create no request', async ({ emailList }) => {
+      const { ReportRequest } = ctx.store.models;
+      const requestCountBefore = await ReportRequest.count();
+
+      const result = await app.post('/api/reportRequest').send({
+        reportId: reportVersionId,
+        emailList,
+      });
+
+      expect(result).toHaveStatus(422);
+      expect(await ReportRequest.count()).toBe(requestCountBefore);
     });
 
     // This context has no reporting connections, which is what a server whose reporting roles
