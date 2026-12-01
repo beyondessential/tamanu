@@ -329,6 +329,17 @@ describe('Schemas', () => {
     );
   });
 
+  describe('Fiji VRS username', () => {
+    it.each([null, '', 'vrs-user'])('accepts %j', async username => {
+      await expect(
+        validateSettings({
+          settings: { integrations: { fijiVrs: { username } } },
+          scope: 'central',
+        }),
+      ).resolves.not.toThrow();
+    });
+  });
+
   describe('Facility settings', () => {
     it('Should validate valid settings', async () => {
       const validSettings = {
