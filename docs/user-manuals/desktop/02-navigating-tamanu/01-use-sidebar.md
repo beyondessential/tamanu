@@ -1,13 +1,13 @@
 Move between the areas of Tamanu with the sidebar on the left of the screen. The sidebar is there on
 every screen once you have logged in, and Tamanu opens on its first section, usually **Dashboard**.
 
-# Before you start
+## Before you start
 
 The sidebar shows only the sections your site uses and your account can open, so yours may list
 fewer sections than described here. Contact your system administrator if you believe you should be
 able to open a section you cannot see.
 
-# Open a page
+## Open a page
 
 1. Click a section in the sidebar, such as **Patients**.
 
@@ -30,7 +30,7 @@ able to open a section you cannot see.
      <figcaption>Click a section, then click the page you want.</figcaption>
    </figure>
 
-# Collapse and expand the sidebar
+## Collapse and expand the sidebar
 
 1. Click the arrow&nbsp;(&nbsp;›&nbsp;) at the top of the sidebar, beside the Tamanu logo.
 
@@ -50,7 +50,7 @@ able to open a section you cannot see.
      <figcaption>Click the arrow to expand/collapse the sidebar.</figcaption>
    </figure>
 
-# Get help
+## Get help
 
 1. If the sidebar is collapsed, click the arrow at the top of the sidebar to expand it.
 
