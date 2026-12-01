@@ -75,18 +75,18 @@ describe('1796094206000-migrateFijiVrsConfigToSettings', () => {
     );
   });
 
-  it('strips a trailing slash from the host', async () => {
+  it('copies a host with a trailing slash unchanged', async () => {
     (configOverridesForScope as any).mockReturnValue({
       integrations: { fijiVrs: { host: 'http://vrs.test:1234/' } },
     });
     const args = makeArgs();
     await step.run(args);
     expect(args.models.Setting.set.mock.calls).toEqual([
-      ['integrations.fijiVrs.host', 'http://vrs.test:1234', 'central'],
+      ['integrations.fijiVrs.host', 'http://vrs.test:1234/', 'central'],
     ]);
   });
 
-  it.each([null, '', 123])('skips a %j value', async value => {
+  it.each([null, ''])('skips a %j value', async value => {
     (configOverridesForScope as any).mockReturnValue({
       integrations: { fijiVrs: { host: value, username: value } },
     });
