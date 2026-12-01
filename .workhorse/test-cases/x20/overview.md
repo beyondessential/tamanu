@@ -1,30 +1,30 @@
 # X20 test cases: pre-admission encounters
 
-The scenarios card X20 owes, for the [pre-admission spec](../../../specs/encounters/pre-admission.md) (PREADM). A ticked case names the automated test on the branch that exercises it, as `[file: test title]`. An unticked case is still owed: it needs a browser, a running rig, or a test not yet written.
+The scenarios card X20 owes, for the [pre-admission spec](../../../specs/encounters/pre-admission.md) (PREADM). A ticked case names what exercised it: the automated test on the branch, as `[file: test title]`, or the browser run that walked it, as `[browser, QA round N at <commit>: screenshots]` (the screenshots and scripts are in the card's rig work directory, not the repository). An unticked case is still owed.
 
 Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/__tests__/apiv1/PreAdmission.test.js`, `preAdmission.test.ts` is `packages/database/__tests__/models/preAdmission.test.ts`, and web tests are under `packages/web/__tests__/`.
 
 ## What a pre-admission is
 
-- [ ] With `features.preAdmission` on, open the encounter type list for a patient with no active encounter: Pre-admission is offered, described as "Record details of an admission ahead of time" (verifies spec: PREADM)
+- [x] With `features.preAdmission` on, open the encounter type list for a patient with no active encounter: Pre-admission is offered, described as "Record details of an admission ahead of time" (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/02]
 - [x] With `features.preAdmission` off, open the Create encounter modal: Pre-admission is not offered (verifies spec: PREADM) [forms/EncounterForm.test.jsx: omits the Pre-admission option when features.preAdmission is off]
 - [x] With the feature on, the Create encounter modal does offer Pre-admission [forms/EncounterForm.test.jsx: shows the Pre-admission option when features.preAdmission is on]
 - [x] With the feature off, post a pre-admission to the create route: it is refused [PreAdmission.test.js: with the feature off, is refused]
 - [x] Create a pre-admission for a patient who has an active encounter: refused (verifies spec: PREADM) [PreAdmission.test.js: is refused when the patient already has an active encounter]
 - [x] Create a pre-admission, then try to start a clinic encounter for the same patient: refused while it is active (verifies spec: PREADM) [PreAdmission.test.js: stops a clinic encounter being created while it is active]
-- [ ] Create a pre-admission, then open the Create encounter modal for the patient from the UI: no encounter can be started until the pre-admission is admitted or cancelled
+- [x] Create a pre-admission, then open the Create encounter modal for the patient from the UI: no encounter can be started until the pre-admission is admitted or cancelled [browser, QA round 1 at 3338aeb920: shots/r1/06 (the summary card offers View encounter only; no Admit or check in action)]
 - [x] A pre-admission lands in the facility's placeholder location and starts now, not at the planned date [PreAdmission.test.js: lands in the placeholder location, starting now]
 - [x] A planned admission date is refused on any other encounter type, and other types still create as before [PreAdmission.test.js: refuses a planned admission date on any other type; still creates an ordinary encounter]
 - [x] A pre-admission requires a planned admission date at the model level; other types do not [preAdmission.test.ts: rejects a pre-admission without a planned admission date; does not require it for other encounter types]
-- [ ] Open an active pre-admission: the patient is not shown as an inpatient, outpatient or emergency patient (verifies spec: PREADM)
-- [ ] Open an active pre-admission in the encounter view: every tab other encounters have (notes, forms, vitals, requests) is present (verifies spec: PREADM)
+- [x] Open an active pre-admission: the patient is not shown as an inpatient, outpatient or emergency patient (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/76, 77, 77b]
+- [x] Open an active pre-admission in the encounter view: every tab other encounters have (notes, forms, vitals, requests) is present (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/10]
 
 ## Creating a pre-admission
 
-- [ ] Choose Pre-admission: the form is titled "Create encounter | Pre-admission", with Cancel and Create encounter actions and the encounter type shown unchangeable (verifies spec: PREADM)
+- [x] Choose Pre-admission: the form is titled "Create encounter | Pre-admission", with Cancel and Create encounter actions and the encounter type shown unchangeable (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/03b]
 - [x] The form has a required date-only Planned admission date, and no location or start date field [forms/EncounterForm.test.jsx: has a required date-only planned admission date and no location or start date]
 - [x] Submitting with the planned admission date empty is blocked; no location or start date is required [forms/EncounterForm.test.jsx: requires the planned admission date but not a location or start date]
-- [ ] Submit with Department or Supervising clinician empty: each is flagged as required (verifies spec: PREADM)
+- [x] Submit with Department or Supervising clinician empty: each is flagged as required (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/04b]
 - [x] Post without a planned admission date, or with an empty one: refused [PreAdmission.test.js: is refused without a planned admission date; is refused with an empty planned admission date]
 - [x] Post with no area and no location: created against the placeholder location [PreAdmission.test.js: lands in the placeholder location, starting now]
 - [x] Post with a location: refused, since none can be chosen [PreAdmission.test.js: is refused with a location]
@@ -40,17 +40,17 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 
 - [x] Add a note to a pre-admission planned for next month: accepted [PreAdmission.test.js: accepts a note on a pre-admission planned for next month]
 - [x] Prescribe a medication starting today on a pre-admission planned for next month: accepted [PreAdmission.test.js: accepts a prescription starting today]
-- [ ] Submit a form response against a pre-admission planned for next month: saved and shown on the encounter (verifies spec: PREADM)
-- [ ] Record vitals, as if reported from home, against a pre-admission planned for next month: saved and shown on the Vitals tab (verifies spec: PREADM)
-- [ ] Open the medication administration view on a pre-admission planned for next month: the dates shown include today
+- [x] Submit a form response against a pre-admission planned for next month: saved and shown on the encounter (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/19]
+- [x] Record vitals, as if reported from home, against a pre-admission planned for next month: saved and shown on the Vitals tab (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/14]
+- [x] Open the medication administration view on a pre-admission planned for next month: the dates shown include today [browser, QA round 1 at 3338aeb920: shots/r1/25]
 
 ## Viewing and editing
 
-- [ ] View encounter from the patient summary card: the encounter view shows type, planned admission date, department, supervising clinician, patient type, referral source, diet and reason for encounter, and no location (verifies spec: PREADM)
-- [ ] The encounter view's start label reads "Planned admission date"
+- [x] View encounter from the patient summary card: the encounter view shows type, planned admission date, department, supervising clinician, patient type, referral source, diet and reason for encounter, and no location (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/10]
+- [x] The encounter view's start label reads "Planned admission date" [browser, QA round 1 at 3338aeb920: shots/r1/10]
 - [x] Admit to hospital is the only action button, with Edit encounter details and Cancel pre-admission in the overflow menu (verifies spec: PREADM) [views/patients/EncounterActions.preAdmission.test.jsx: offers only Admit to hospital, with Edit and Cancel in the menu]
 - [x] An admission still offers Prepare discharge, Move patient and its menu [views/patients/EncounterActions.preAdmission.test.jsx: still offers Prepare discharge, Move patient and its menu]
-- [ ] Choose Edit encounter details: the form has the same required and optional fields as creating, with no "No edit template" message (verifies spec: PREADM)
+- [x] Choose Edit encounter details: the form has the same required and optional fields as creating, with no "No edit template" message (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/51b]
 - [x] Edit the planned admission date through the update route: saved [PreAdmission.test.js: edits the planned admission date]
 - [x] Edit with an invalid planned admission date: refused [PreAdmission.test.js: refuses an invalid planned admission date]
 
@@ -59,7 +59,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Admit to hospital opens the admission move modal [views/patients/EncounterActions.preAdmission.test.jsx: opens the move modal for an admission from Admit to hospital]
 - [x] The admit form starts with Area and Location empty, Time of transfer set to now, and the existing details prefilled (verifies spec: PREADM) [views/patients/MoveModal.preAdmission.test.jsx: starts with no location, the time of transfer now, and the existing details prefilled]
 - [x] Submit with Area, Location or Time of transfer empty: blocked (verifies spec: PREADM) [views/patients/MoveModal.preAdmission.test.jsx: requires area, location and time of transfer]
-- [ ] The admit modal states the change from Pre-admission to Hospital admission, each type underlined in its colour (verifies spec: PREADM)
+- [x] The admit modal states the change from Pre-admission to Hospital admission, each type underlined in its colour (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/30c]
 - [x] Admit with `features.patientPlannedMove` off and on: the modal offers no plan-move choice and submits `locationId` and `submittedTime`, never `plannedLocationId` (verifies spec: PREADM) [views/patients/MoveModal.preAdmission.test.jsx: submits locationId and submittedTime, never plannedLocationId, with planned moves false/true]
 - [x] Admit into a real location: the type becomes admission, the location is the chosen one, and system notes record the change of type and of location (verifies spec: PREADM) [PreAdmission.test.js: admits into a real location, writing the system notes]
 - [x] The encounter record's type history built from the real admit note ('Preadmission' to 'Admission') yields the preAdmission then admission keys, and a form response yields surveyResponse, so the printout shows the type [components/EncounterRecordModalNotes.test.jsx: maps an admitted pre-admission back to the encounter type keys; maps a form response back to the encounter type key]
@@ -67,15 +67,15 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Admitting a pre-admission: Time of transfer sits on its own row above the Patient care heading, and the location section reads "Location" / "Confirm or select the patient location below." [views/patients/MoveModal.preAdmission.test.jsx: puts Time of transfer above Patient care and words the location section for confirming]
 - [x] Admitting another encounter type keeps the "Move location" / "Select new patient location." wording and adds no Time of transfer [views/patients/MoveModal.preAdmission.test.jsx: keeps the move wording and adds no Time of transfer for another type being admitted]
 - [ ] The type-change system note reads with the type names legibly ("Pre-admission" to "Hospital admission") and the encounter record modal parses it without error
-- [ ] Admit, then check the encounter: everything recorded during the pre-admission (note, form, vitals, prescription) is still on it (verifies spec: PREADM)
-- [ ] Admit into a bed: bed management shows the bed occupied by the patient (verifies spec: PREADM)
-- [ ] Admit: the admission starts at the Admission date & time chosen, and the planned admission date is no longer shown
+- [x] Admit, then check the encounter: everything recorded during the pre-admission (note, form, vitals, prescription) is still on it (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/36 to 39]
+- [x] Admit into a bed: bed management shows the bed occupied by the patient (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/40]
+- [x] Admit: the admission starts at the Admission date & time chosen, and the planned admission date is no longer shown [browser, QA round 1 at 3338aeb920: shots/r1/35b]
 - [x] Server refuses a change to any type but admission, a discharge, a discharge end date, a location or planned location without a type change, admitting without a location, admitting into the placeholder, and admitting with a planned move; the encounter is unchanged [PreAdmission.test.js: refuses %s (each row)]
 - [x] Server refuses changing another encounter to a pre-admission, and moving another encounter into the placeholder location [PreAdmission.test.js: refuses changing another encounter to a pre-admission; refuses moving another encounter into the placeholder location]
 
 ## Cancelling
 
-- [ ] Choose Cancel pre-admission: the confirmation warns it cannot be undone, takes an optional reason, and offers Go back and Cancel pre-admission (verifies spec: PREADM)
+- [x] Choose Cancel pre-admission: the confirmation warns it cannot be undone, takes an optional reason, and offers Go back and Cancel pre-admission (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/54b]
 - [x] Confirm with a reason: the reason is posted to the cancel route, then the user returns to the patient [views/patients/CancelPreAdmissionModal.test.jsx: posts the reason to the cancel route, then returns to the patient]
 - [x] Confirm with the reason blank: no reason is sent [views/patients/CancelPreAdmissionModal.test.jsx: omits the reason when it is blank]
 - [x] Cancel with a reason: the encounter ends, is discharged by the current user, and a note records the cancellation and the reason (verifies spec: PREADM) [PreAdmission.test.js: ends the encounter, discharging it with a note carrying the reason]
@@ -99,39 +99,39 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 
 ## Pre-admission listing
 
-- [ ] With the feature on, the sidebar lists Pre-admissions under Patients, after Outpatients (verifies spec: PREADM)
+- [x] With the feature on, the sidebar lists Pre-admissions under Patients, after Outpatients (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/70c]
 - [x] The sidebar offers pre-admissions after outpatients where the feature is on, and leaves them out where it is off [components/sidebar.test.js: offers pre-admissions after outpatients where the feature is on; leaves pre-admissions out where the feature is off]
-- [ ] Open the listing: titled "Pre-admissions", with columns Patient ID, First name, Last name, DOB, Sex, Planned admission date, Department, Clinician in that order (verifies spec: PREADM)
+- [x] Open the listing: titled "Pre-admissions", with columns Patient ID, First name, Last name, DOB, Sex, Planned admission date, Department, Clinician in that order (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/70 (Patient ID shows under the deployment's own label, NHN on the rig)]
 - [x] The listing returns only the facility's active pre-admissions, soonest planned date first by default, and sortable both ways [PreAdmission.test.js: returns only active pre-admissions of the facility, sortable by planned date]
 - [x] An admitted pre-admission, a cancelled one, and a clinic patient are not listed [PreAdmission.test.js: returns only active pre-admissions of the facility, sortable by planned date]
 - [x] Search by a listing field filters the rows [PreAdmission.test.js: returns only active pre-admissions of the facility, sortable by planned date]
-- [ ] The search bar shows Patient ID, First name, Last name and Planned admission date, with further fields under advanced search
-- [ ] Search, open a patient, return to the listing: the search fields are kept (verifies spec: PREADM)
-- [ ] Click a row: the patient's summary page opens
-- [ ] Recently viewed patients with an active pre-admission show above the search
+- [x] The search bar shows Patient ID, First name, Last name and Planned admission date, with further fields under advanced search [browser, QA round 1 at 3338aeb920: shots/r1/70, 73]
+- [x] Search, open a patient, return to the listing: the search fields are kept (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/74, 75]
+- [x] Click a row: the patient's summary page opens [browser, QA round 1 at 3338aeb920: shots/r1/74]
+- [x] Recently viewed patients with an active pre-admission show above the search [browser, QA round 1 at 3338aeb920: shots/r1/70]
 - [ ] Change the page size, leave and return: the choice is remembered
-- [ ] The Pre-admissions item appears in the admin panel's facility sidebar layout settings under Patients
+- [x] The Pre-admissions item appears in the admin panel's facility sidebar layout settings under Patients [browser, QA round 1 at 3338aeb920: shots/r1/81]
 - [x] A patient with an active pre-admission is not a current patient in bed management [PreAdmission.test.js: is left out of the current patients of bed management]
 
 ## On the patient summary and encounter history
 
-- [ ] The patient summary card shows the active pre-admission with its planned admission date where others show the start date, no location, no "Current admission" line, and a View encounter action (verifies spec: PREADM)
+- [x] The patient summary card shows the active pre-admission with its planned admission date where others show the start date, no location, no "Current admission" line, and a View encounter action (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/06, 07b]
 - [x] The encounter history Date column shows the planned admission date alone for an active pre-admission (verifies spec: PREADM) [components/PatientHistory.preAdmission.test.jsx: shows an active pre-admission as its planned admission date alone]
 - [x] An ended pre-admission shows a date range [components/PatientHistory.preAdmission.test.jsx: shows an ended pre-admission as a range]
 - [x] The history API carries the planned admission date [PreAdmission.test.js: carries the planned admission date]
-- [ ] The encounter history Area column is blank for an active pre-admission
+- [x] The encounter history Area column is blank for an active pre-admission [browser, QA round 1 at 3338aeb920: shots/r1/06, 07c]
 
 ## Colour coding
 
 - [x] Pre-admission is pink [utils/getEncounterTypeColor.test.js: is pink for a pre-admission]
 - [x] A pre-admission has no patient status, as before [utils/getEncounterTypeColor.test.js: leaves a pre-admission without a patient status, as before]
 - [x] No existing type changes colour, and a caller's fallback colour still applies [utils/getEncounterTypeColor.test.js: keeps the colour %s has always had; uses the fallback colour a caller supplies for an existing type]
-- [ ] Pink shows in the Create encounter modal for the Pre-admission option
-- [ ] Pink shows on the patient summary card
-- [ ] Pink shows in the encounter history table status indicator
-- [ ] Pink shows in the encounter view header and top bar dot
-- [ ] Pink shows in the sidebar
-- [ ] Pink shows in recently viewed patients
+- [x] Pink shows in the Create encounter modal for the Pre-admission option [browser, QA round 1 at 3338aeb920: shots/r1/02]
+- [x] Pink shows on the patient summary card [browser, QA round 1 at 3338aeb920: shots/r1/06]
+- [x] Pink shows in the encounter history table status indicator [browser, QA round 1 at 3338aeb920: shots/r1/06]
+- [x] Pink shows in the encounter view header and top bar dot [browser, QA round 1 at 3338aeb920: shots/r1/10]
+- [x] Pink shows in the sidebar [browser, QA round 1 at 3338aeb920: shots/r1/70]
+- [x] Pink shows in recently viewed patients [browser, QA round 1 at 3338aeb920: shots/r1/70]
 - [ ] The medication pane colours a pre-admission patient pink, and a patient with an existing type keeps their colour
 
 ## Placeholder location
@@ -139,8 +139,8 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Create a facility: its placeholder location exists, with the id and code derived from the facility id [preAdmission.test.ts: is created with every facility; derives the id and code from the facility id; recognises a placeholder location id]
 - [x] A new facility gets only the placeholder location [preAdmission.test.ts: is the only location a new facility gets]
 - [x] Creating the placeholder again is a no-op [preAdmission.test.ts: creating it again is a no-op]
-- [ ] Open any location or area picker (encounter forms, move modal, booking drawer, appointment forms): the placeholder is never offered
-- [ ] Open bed management: the placeholder is not listed
+- [x] Open any location or area picker (encounter forms, move modal, booking drawer, appointment forms): the placeholder is never offered [browser, QA round 1 at 3338aeb920: shots/r1/32, 33, 97, 98 (the admit modal and the location booking form; other forms use the same suggester)]
+- [x] Open bed management: the placeholder is not listed [browser, QA round 1 at 3338aeb920: shots/r1/40]
 - [x] Export the Location tab: placeholder rows are left out [central-server exporters/referenceDataExporter.test.js: Should leave system-managed locations out of the location export]
 - [x] Import a locations sheet that sets visibilityStatus to system, or names an existing placeholder: refused; an ordinary import leaves the placeholder untouched [central-server importers/referenceDataImporter.test.js: refuses a row that sets visibilityStatus to system; refuses a row that names an existing placeholder; leaves a placeholder untouched by an ordinary locations import]
 - [x] The Manage tab does not list the placeholder, even when asked for system records [central-server admin/referenceDataManage.test.js: lists ordinary records but not the placeholder; does not list the placeholder even when asked for system records]
@@ -153,11 +153,11 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 
 ## Configuration
 
-- [ ] Switch the feature off while a pre-admission is active: it stays the patient's active encounter and can still be viewed
-- [ ] With the feature off and a pre-admission active, admit it: succeeds (verifies spec: PREADM)
-- [ ] With the feature off and a pre-admission active, cancel it: succeeds (verifies spec: PREADM)
-- [ ] With the feature off and a pre-admission active, the Pre-admissions sidebar item is absent but the patient summary still shows the encounter
-- [ ] Switch the feature on: the option, listing and sidebar item appear, and each facility has its placeholder (verifies spec: PREADM)
+- [x] Switch the feature off while a pre-admission is active: it stays the patient's active encounter and can still be viewed [browser, QA round 1 at 3338aeb920: shots/r1/88, 89]
+- [x] With the feature off and a pre-admission active, admit it: succeeds (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/90]
+- [x] With the feature off and a pre-admission active, cancel it: succeeds (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/92]
+- [x] With the feature off and a pre-admission active, the Pre-admissions sidebar item is absent but the patient summary still shows the encounter [browser, QA round 1 at 3338aeb920: shots/r1/86, 88]
+- [x] Switch the feature on: the option, listing and sidebar item appear, and each facility has its placeholder (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/93, 94; the placeholder read back over the facility API]
 - [ ] A patient dies while a pre-admission is active: the pre-admission closes and reads as cancelled
 - [ ] Appointment check-in is disabled while a pre-admission is active
 - [ ] An active pre-admission whose planned date has passed stays active (not auto-discharged)
@@ -167,13 +167,13 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [ ] Create a pre-admission at one facility, sync: it reaches central with its planned admission date and placeholder location
 - [ ] Sync on to a second facility server: the pre-admission, its planned admission date and the placeholder location arrive, and it does not appear in that facility's listing
 - [ ] Admit or cancel at the first facility, sync: the change reaches central and the second facility
-- [ ] A facility created on central syncs its placeholder location down to its facility server before any pre-admission is created
+- [x] A facility created on central syncs its placeholder location down to its facility server before any pre-admission is created [rig seed at 3338aeb920: facilities provisioned on central, each facility server synced, and `location-preadmission-facility-1` read back from facility-1]
 - [ ] A pre-admission for a patient in a sensitive network is scoped to its facility through the placeholder location
 
 ## FHIR and mobile
 
-- [ ] Materialise an active pre-admission: class is PRENC and status is "planned"
-- [ ] Materialise a cancelled pre-admission: status is "cancelled"
+- [x] Materialise an active pre-admission: class is PRENC and status is "planned" [central-server hl7fhir/materialised/Encounter.test.js: is planned, classed as pre-admission, and has no ward or bed]
+- [x] Materialise a cancelled pre-admission: status is "cancelled" [central-server hl7fhir/materialised/Encounter.test.js: is cancelled once ended, even with a discharge row]
 - [ ] Materialise an admitted pre-admission: it reads as an admission like any other
 - [ ] `PRENC` has a display in the FHIR encounter class display map
 - [x] Mobile creates an encounter in a current location, never the hidden placeholder; with only the placeholder it throws the existing no-default-location error [mobile models/Encounter.defaultLocation.test.ts: skips the placeholder location and uses a current one; throws the no-default-location error when only the placeholder exists]
