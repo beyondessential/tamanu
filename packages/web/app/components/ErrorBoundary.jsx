@@ -1,7 +1,7 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import styled from 'styled-components';
-import { useSelector } from 'react-redux';
 
+import { useAuth } from '../contexts/Auth';
 import { ContentPane } from './ContentPane';
 import { TranslatedText } from './Translation/TranslatedText';
 
@@ -16,15 +16,21 @@ const DebugInfo = styled.pre`
 `;
 
 export const ErrorView = React.memo(({ error }) => {
-  const reduxState = useSelector(state => state);
+  const authContext = useAuth();
+  // The session token is a live credential, and this view ends up in screenshots and support
+  // tickets, so it's kept off the screen and out of the console
+  const auth = useMemo(
+    () => ({ ...authContext, token: authContext.token ? '[redacted]' : null }),
+    [authContext],
+  );
   const logError = useCallback(() => {
     // eslint-disable-next-line no-console
     console.log(error);
   }, [error]);
   const logState = useCallback(() => {
     // eslint-disable-next-line no-console
-    console.log({ reduxState });
-  }, [reduxState]);
+    console.log({ auth });
+  }, [auth]);
 
   return (
     <ContentPane data-testid="contentpane-3cof">
@@ -70,7 +76,7 @@ export const ErrorView = React.memo(({ error }) => {
         />
       </p>
       <DebugInfo onClick={logState} data-testid="debuginfo-w6d2">
-        {JSON.stringify({ reduxState }, null, 2)}
+        {JSON.stringify({ auth }, null, 2)}
       </DebugInfo>
     </ContentPane>
   );
