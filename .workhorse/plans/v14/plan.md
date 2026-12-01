@@ -40,7 +40,7 @@ To verify on a Seedling host: that the volume's directory lets the entrypoint ta
 
 ## Publishing
 
-On a release tag, a job in `cd.yml`, shaped like `cd-package-frontend.yml`:
+On a release tag, a job in `cd.yml`, shaped like `cd-package-frontend.yml` and run once `multi-arch` has created the release's image tag:
 
 1. Writes the release's image tag and Tamanu version into each bundle's `[metadata]`.
 2. Packs each bundle with `seedling-ctl definitions pack`, which assembles the include.
@@ -64,7 +64,6 @@ Publishing writes the release into the `[metadata]` table of each bundle's `seed
 Tamanu:
 - **A `CRYPTO_KEY` environment variable** holding the key as 64 hex digits, read in place of `CRYPTO_KEY_FILE`. Today the key is read from a file holding 32 raw bytes (`readKeyFile` in `packages/shared/src/utils/crypto.js`), and Seedling's declared writes take a string or a bundle file, not the Blob `std::decode_hex` returns. The Seedling `random` kind generates a 64-hex-digit value, which is the reason for the hex form.
 - **A `checkReadiness` subcommand** on both servers. It connects with `DATABASE_URL`, decrypts every stored secret with the key, exits non-zero naming which check failed, and never prints the password.
-- **A `SYNC_API_URL` environment variable** on the facility, so the API reaches the sync part. Today the address is in config only (`sync.syncApiConnection`).
 - **A `PATIENT_PORTAL_URL` environment variable** on central. Today it is in config only (`patientPortal.portalUrl`).
 
 Seedling:

@@ -860,8 +860,10 @@ jobs:
       META_KEY: ${{ secrets.META_KEY }}
 
   package-seedling:
-    needs: images
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    # The definitions name the release's image tag, which multi-arch creates.
+    needs: multi-arch
+    # always() so a failed Windows image, which multi-arch tolerates, doesn't skip this job.
+    if: always() && needs.multi-arch.result == 'success' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     name: Package Seedling definitions ${{ github.ref_name }}
     uses: ./.github/workflows/cd-package-seedling.yml
     secrets:
