@@ -9,6 +9,7 @@ import {
   SYNC_DIRECTIONS,
   SYSTEM_USER_UUID,
   TASK_DELETE_RECORDED_IN_ERROR_REASON_ID,
+  isPreAdmissionLocationId,
   type EncounterType,
 } from '@tamanu/constants';
 import { InvalidOperationError } from '@tamanu/errors';
@@ -102,6 +103,20 @@ export class Encounter extends Model {
           ) {
             throw new InvalidOperationError(
               'A pre-admission encounter must have a planned admission date.',
+            );
+          }
+        },
+        // Only a pre-admission sits in its facility's placeholder location, and nothing plans a
+        // move into it. Checked here so every writer of encounters is covered, not only the
+        // encounter routes. spec: specs/encounters/pre-admission.md
+        onlyPreAdmissionInPlaceholderLocation() {
+          if (this.deletedAt) return;
+          const isInPlaceholder =
+            isPreAdmissionLocationId(this.locationId) &&
+            this.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION;
+          if (isInPlaceholder || isPreAdmissionLocationId(this.plannedLocationId)) {
+            throw new InvalidOperationError(
+              'Only a pre-admission can be in the pre-admission location',
             );
           }
         },

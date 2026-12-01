@@ -14,6 +14,7 @@ import {
   getPreAdmissionLocationId,
   PRE_ADMISSION_LOCATION_NAME,
 } from '@tamanu/constants';
+import { createDummyTriage } from '@tamanu/database/demoData';
 import { fake } from '@tamanu/fake-data/fake';
 import { settingsCache } from '@tamanu/settings';
 import { selectFacilityIds } from '@tamanu/utils/selectFacilityIds';
@@ -430,6 +431,25 @@ describe('Pre-admission', () => {
       expect(encounter.encounterType).toBe(ENCOUNTER_TYPES.PRE_ADMISSION);
       expect(encounter.endDate).toBeTruthy();
       expect(encounter.locationId).toBe(placeholderLocationId);
+    });
+  });
+
+  describe('POST /triage', () => {
+    it('refuses a triage in the placeholder location', async () => {
+      const patient = await createPatient();
+      const result = await app.post('/api/triage').send(
+        await createDummyTriage(models, {
+          patientId: patient.id,
+          departmentId: department.id,
+          locationId: placeholderLocationId,
+          facilityId,
+        }),
+      );
+      expect(result).toHaveRequestError();
+      expect(result.body.error.message).toMatch(
+        /Only a pre-admission can be in the pre-admission location/,
+      );
+      expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
     });
   });
 

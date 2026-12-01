@@ -123,8 +123,119 @@ describe('pre-admission database layer', () => {
         encounterType: ENCOUNTER_TYPES.ADMISSION,
         plannedAdmissionDate: null,
       });
+      // Only a pre-admission may sit in the placeholder, so the admission goes in a real location
+      const { facilityId } = await models.Department.findByPk(data.departmentId);
+      const ward = await models.Location.create(fake(models.Location, { facilityId }));
+      data.locationId = ward.id;
       const encounter = await models.Encounter.create(data);
       expect(encounter.plannedAdmissionDate).toBeNull();
+    });
+  });
+
+  describe('Encounter in the pre-admission placeholder location', () => {
+    const buildInFacility = async () => {
+      const facility = await models.Facility.create(fake(models.Facility));
+      const [patient, department, examiner, ward] = await Promise.all([
+        models.Patient.create(fake(models.Patient)),
+        models.Department.create(fake(models.Department, { facilityId: facility.id })),
+        models.User.create(fake(models.User)),
+        models.Location.create(fake(models.Location, { facilityId: facility.id })),
+      ]);
+      const placeholderLocationId = getPreAdmissionLocationId(facility.id);
+      const buildEncounter = overrides =>
+        fake(models.Encounter, {
+          patientId: patient.id,
+          departmentId: department.id,
+          examinerId: examiner.id,
+          locationId: ward.id,
+          plannedLocationId: null,
+          plannedAdmissionDate: null,
+          endDate: null,
+          ...overrides,
+        });
+      return { placeholderLocationId, ward, examiner, buildEncounter };
+    };
+
+    it('refuses an ordinary encounter created in the placeholder', async () => {
+      const { placeholderLocationId, buildEncounter } = await buildInFacility();
+      await expect(
+        models.Encounter.create(
+          buildEncounter({
+            encounterType: ENCOUNTER_TYPES.TRIAGE,
+            locationId: placeholderLocationId,
+          }),
+        ),
+      ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
+    });
+
+    it('refuses an encounter planned to move into the placeholder', async () => {
+      const { placeholderLocationId, buildEncounter } = await buildInFacility();
+      await expect(
+        models.Encounter.create(
+          buildEncounter({
+            encounterType: ENCOUNTER_TYPES.CLINIC,
+            plannedLocationId: placeholderLocationId,
+          }),
+        ),
+      ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
+    });
+
+    it('refuses a pre-admission planned to move into the placeholder', async () => {
+      const { placeholderLocationId, buildEncounter } = await buildInFacility();
+      await expect(
+        models.Encounter.create(
+          buildEncounter({
+            encounterType: ENCOUNTER_TYPES.PRE_ADMISSION,
+            plannedAdmissionDate: '2030-05-17',
+            locationId: placeholderLocationId,
+            plannedLocationId: placeholderLocationId,
+          }),
+        ),
+      ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
+    });
+
+    it('refuses moving an ordinary encounter into the placeholder on update', async () => {
+      const { placeholderLocationId, examiner, buildEncounter } = await buildInFacility();
+      const encounter = await models.Encounter.create(
+        buildEncounter({ encounterType: ENCOUNTER_TYPES.CLINIC }),
+      );
+      await expect(
+        encounter.update({ locationId: placeholderLocationId }, examiner),
+      ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
+    });
+
+    it('refuses retyping a pre-admission while it is still in the placeholder', async () => {
+      const { placeholderLocationId, examiner, buildEncounter } = await buildInFacility();
+      const encounter = await models.Encounter.create(
+        buildEncounter({
+          encounterType: ENCOUNTER_TYPES.PRE_ADMISSION,
+          plannedAdmissionDate: '2030-05-17',
+          locationId: placeholderLocationId,
+        }),
+      );
+      await expect(
+        encounter.update({ encounterType: ENCOUNTER_TYPES.ADMISSION }, examiner),
+      ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
+    });
+
+    it('admits a pre-admission into a ward in one update', async () => {
+      const { placeholderLocationId, ward, examiner, buildEncounter } = await buildInFacility();
+      const encounter = await models.Encounter.create(
+        buildEncounter({
+          encounterType: ENCOUNTER_TYPES.PRE_ADMISSION,
+          plannedAdmissionDate: '2030-05-17',
+          locationId: placeholderLocationId,
+        }),
+      );
+      await encounter.update(
+        { encounterType: ENCOUNTER_TYPES.ADMISSION, locationId: ward.id },
+        examiner,
+      );
+      const reloaded = await models.Encounter.findByPk(encounter.id);
+      expect(reloaded).toMatchObject({
+        encounterType: ENCOUNTER_TYPES.ADMISSION,
+        locationId: ward.id,
+      });
     });
   });
 });
