@@ -15,6 +15,7 @@ import {
   PRE_ADMISSION_LOCATION_NAME,
 } from '@tamanu/constants';
 import { createDummyTriage } from '@tamanu/database/demoData';
+import { getStoredNoteDateFormatters } from '@tamanu/database/utils/storedNoteDateFormatters';
 import { fake } from '@tamanu/fake-data/fake';
 import { settingsCache } from '@tamanu/settings';
 import { selectFacilityIds } from '@tamanu/utils/selectFacilityIds';
@@ -386,7 +387,8 @@ describe('Pre-admission', () => {
       expect(encounter.plannedAdmissionDate).toBe(newDate);
     });
 
-    const toShortDate = isoDate => isoDate.split('-').reverse().join('/');
+    // The note is written in the server's own date format, which follows its locale
+    const toNoteDate = isoDate => getStoredNoteDateFormatters(models.Setting).formatShort(isoDate);
 
     it('records a change of planned admission date in a system note', async () => {
       const { encounterId } = await createPreAdmission();
@@ -401,8 +403,8 @@ describe('Pre-admission', () => {
         .split('\n')
         .find(text => text.includes('planned admission date'));
       expect(line).toBeDefined();
-      expect(line).toContain(toShortDate(oldDate));
-      expect(line).toContain(toShortDate(newDate));
+      expect(line).toContain(await toNoteDate(oldDate));
+      expect(line).toContain(await toNoteDate(newDate));
     });
 
     it('writes no planned admission date note when the date is unchanged', async () => {
