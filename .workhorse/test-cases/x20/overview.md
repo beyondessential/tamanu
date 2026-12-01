@@ -89,6 +89,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] A cancelled pre-admission offers only the encounter record, no actions [views/patients/EncounterActions.preAdmission.test.jsx: offers only Encounter record once cancelled]
 - [ ] Open a cancelled pre-admission: everything recorded against it is still viewable and nothing new can be recorded
 - [x] Admit and cancel posted at once: exactly one succeeds, the other gets a client error, and the encounter is never an ended admission; the loser of two cancels at once also gets a client error [PreAdmission.test.js: lets only one of an admit and a cancel made at once succeed; writes one discharge and one note when cancelled twice at once]
+- [x] Edit an ordinary encounter while another transaction holds a key-share lock on its row (as inserting a child row does): the edit is not blocked [PreAdmission.test.js: does not wait for a transaction that only references the encounter row]
 - [x] Cancel an encounter that is gone by the time it is locked: not found, not a 500 [PreAdmission.test.js: is not found when the encounter is gone by the time it is locked]
 - [ ] Cancel a pre-admission with open tasks and medication administrations: tasks end and administration records are cleaned up as on discharge
 - [ ] A cancelled pre-admission does not appear in recently discharged patients
