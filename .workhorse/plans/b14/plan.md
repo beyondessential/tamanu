@@ -79,5 +79,5 @@ Added through the API on 10 November 2026, after the clean deploy was tested.
 The branch carries card X20's pre-admission work, cherry-picked on 2 December from the Columba demo deploy (card D21, #11879): the 101 X20 commits there, subjects unchanged, with no conflict. This branch sits on an older main than D21's; the only differences in X20's files are main's own changes since, none of which X20's code relies on.
 
 - Active work stays on X20's branch. To carry new commits across, cherry-pick everything after "note the rebase onto main and the cherry-pick to the Columba deploy branch", matching commits by subject rather than sha.
-- The feature is off until `features.preAdmission` is turned on in the site's settings.
+- `features.preAdmission` was turned on in central's global settings on 2 December, once the redeploy carrying these commits was up, and facility-1 picked it up.
 - The redeploy's migrations add a hidden pre-admission placeholder location to Mercy Hospital. It is a system location and does not show in the location lists.
