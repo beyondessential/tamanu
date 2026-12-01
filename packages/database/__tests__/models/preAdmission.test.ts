@@ -218,6 +218,35 @@ describe('pre-admission database layer', () => {
       ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
     });
 
+    it('lets an ordinary encounter already in the placeholder be closed', async () => {
+      // A synced create skips validation, so such a row can exist
+      const { placeholderLocationId, examiner, buildEncounter } = await buildInFacility();
+      const encounter = await models.Encounter.create(
+        buildEncounter({
+          encounterType: ENCOUNTER_TYPES.CLINIC,
+          locationId: placeholderLocationId,
+        }),
+        { validate: false },
+      );
+      await encounter.update({ endDate: '2030-05-17 10:00:00' }, examiner);
+      const reloaded = await models.Encounter.findByPk(encounter.id);
+      expect(reloaded.endDate).toBe('2030-05-17 10:00:00');
+    });
+
+    it('still refuses changing an ordinary encounter already in the placeholder', async () => {
+      const { placeholderLocationId, examiner, buildEncounter } = await buildInFacility();
+      const encounter = await models.Encounter.create(
+        buildEncounter({
+          encounterType: ENCOUNTER_TYPES.CLINIC,
+          locationId: placeholderLocationId,
+        }),
+        { validate: false },
+      );
+      await expect(
+        encounter.update({ encounterType: ENCOUNTER_TYPES.ADMISSION }, examiner),
+      ).rejects.toThrow(/Only a pre-admission can be in the pre-admission location/);
+    });
+
     it('admits a pre-admission into a ward in one update', async () => {
       const { placeholderLocationId, ward, examiner, buildEncounter } = await buildInFacility();
       const encounter = await models.Encounter.create(

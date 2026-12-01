@@ -109,8 +109,16 @@ export class Encounter extends Model {
         // Only a pre-admission sits in its facility's placeholder location, and nothing plans a
         // move into it. Checked here so every writer of encounters is covered, not only the
         // encounter routes. spec: specs/encounters/pre-admission.md
+        // Only looks at a new record or a change to what it concerns: a synced create skips
+        // validation, and a row already in the placeholder must still be able to be closed.
         onlyPreAdmissionInPlaceholderLocation() {
           if (this.deletedAt) return;
+          const isRelevantChange =
+            this.isNewRecord ||
+            this.changed('locationId') ||
+            this.changed('plannedLocationId') ||
+            this.changed('encounterType');
+          if (!isRelevantChange) return;
           const isInPlaceholder =
             isPreAdmissionLocationId(this.locationId) &&
             this.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION;
