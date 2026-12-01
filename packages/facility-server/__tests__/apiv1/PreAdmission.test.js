@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import config from 'config';
 import { addMonths } from 'date-fns';
 
@@ -294,6 +294,25 @@ describe('Pre-admission', () => {
         });
         expect(result).toHaveSucceeded();
       });
+    });
+  });
+
+  describe('with invoicing on', () => {
+    beforeEach(async () => {
+      await setPreAdmissionEnabled(true);
+      await models.Setting.set('features.invoicing.enabled', true);
+      settingsCache.reset();
+    });
+
+    afterEach(async () => {
+      await models.Setting.set('features.invoicing.enabled', false);
+      settingsCache.reset();
+    });
+
+    it('opens an invoice on creation', async () => {
+      const { encounterId } = await createPreAdmission();
+      const invoice = await models.Invoice.findOne({ where: { encounterId } });
+      expect(invoice).toBeTruthy();
     });
   });
 
