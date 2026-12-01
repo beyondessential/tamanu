@@ -99,7 +99,8 @@ svg.icon { width: 1em; height: 1em; fill: currentColor; flex-shrink: 0; }
 .btn-link { height: 40px; padding: 0 8px; color: #326699; /* primary */ text-decoration: underline; font-weight: 500; }
 .btn-link:hover { color: #22486D; }
 
-table { width: 100%; border-collapse: collapse; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
 thead th { background: #F3F5F7; /* background */ text-align: left; font-weight: 500; white-space: nowrap; padding: 16px 15px; border-top: 1px solid #DEDEDE; border-bottom: 1px solid #DEDEDE; }
 th .sort { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
 th .sort .icon { font-size: 20px; color: #888; transition: rotate 200ms; }
@@ -108,10 +109,13 @@ th .sort[data-dir="desc"] .icon { color: #444; }
 tbody td { padding: 10px 15px; line-height: 1.3; border-bottom: 1px solid #DEDEDE; white-space: nowrap; }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #F4F9FF; /* veryLightBlue */ }
-td.actions { width: 48px; padding: 0 8px; position: relative; text-align: center; }
+td.actions, th.actions { position: sticky; right: 0; width: 48px; padding: 0 8px; text-align: center; }
+td.actions { z-index: 1; background: #fff; }
+td.actions:has(.menu:not([hidden])) { z-index: 2; }
+tbody tr:hover td.actions { background: #F4F9FF; /* veryLightBlue */ }
 .kebab { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; color: #666; }
 .kebab:hover, .kebab[aria-expanded="true"] { background: #EBF0F5; /* primary10 */ }
-.menu { position: absolute; right: 8px; top: calc(100% - 10px); z-index: 2; background: #fff; border-radius: 3px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); padding: 4px 0; min-width: 140px; }
+.menu { position: fixed; z-index: 10; background: #fff; border-radius: 3px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); padding: 4px 0; min-width: 140px; }
 .menu[hidden] { display: none; }
 .menu button { display: block; width: 100%; text-align: left; padding: 6px 14px; font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
 .menu button:hover { background: #F3F5F7; }
@@ -214,6 +218,7 @@ td.actions { width: 48px; padding: 0 8px; position: relative; text-align: center
           </div>
         </form>
 
+        <div class="table-scroll">
         <table>
           <thead>
             <tr>
@@ -227,11 +232,12 @@ td.actions { width: 48px; padding: 0 8px; position: relative; text-align: center
               <th>Clinician</th>
               <th>Form status</th>
               <th>Assessed</th>
-              <th aria-label="Actions"></th>
+              <th class="actions" aria-label="Actions"></th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
+        </div>
 
         <div class="table-footer">
           <button class="btn-outline" type="button" id="export-btn"><svg class="icon" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>Export</button>
@@ -345,12 +351,23 @@ function renderTable() {
       </td>
     </tr>`).join('') : '<tr class="empty"><td colspan="11">No data found</td></tr>';
 
+  positionMenu();
+
   $('#range').textContent = rows.length ? `${start + 1}-${start + pageRows.length} of ${rows.length}` : '0 of 0';
   renderPages(pageCount);
 
   document.querySelectorAll('th .sort').forEach(btn => {
     btn.dataset.dir = btn.dataset.key === state.sort.key ? state.sort.dir : '';
   });
+}
+
+// The menu is fixed to its button so neither the table's scroll area nor the panel clips it
+function positionMenu() {
+  const menu = document.querySelector('#rows .menu:not([hidden])');
+  if (!menu) return;
+  const button = menu.previousElementSibling.getBoundingClientRect();
+  menu.style.top = `${button.bottom + 2}px`;
+  menu.style.left = `${button.right - menu.offsetWidth}px`;
 }
 
 function renderPages(pageCount) {
@@ -475,6 +492,9 @@ $('#rows').addEventListener('click', e => {
 document.addEventListener('click', e => {
   if (state.openMenu && !e.target.closest('td.actions')) { state.openMenu = null; renderTable(); }
 });
+document.addEventListener('scroll', () => {
+  if (state.openMenu) { state.openMenu = null; renderTable(); }
+}, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && state.openMenu) { state.openMenu = null; renderTable(); }
 });
