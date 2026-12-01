@@ -357,6 +357,47 @@ describe('Data definition import', () => {
       expect(await models.Location.findByPk('x20-import-reserved-code')).toBeNull();
     });
 
+    it('re-imports an existing ordinary location whose code starts with the placeholder prefix', async () => {
+      const code = `preadmission-clinic-${Date.now()}`;
+      await models.Location.create({
+        ...fake(models.Location),
+        id: 'x20-import-prefixed',
+        code,
+        name: 'Before',
+        facilityId: facility.id,
+      });
+      const { didntSendReason } = await importLocations([
+        ordinaryRow({ id: 'x20-import-prefixed', code, name: 'After' }),
+      ]);
+      expect(didntSendReason).toBeUndefined();
+      expect((await models.Location.findByPk('x20-import-prefixed')).name).toBe('After');
+    });
+
+    it('refuses changing an existing location to a placeholder code', async () => {
+      await models.Location.create({
+        ...fake(models.Location),
+        id: 'x20-import-to-reserved',
+        code: 'x20-import-to-reserved',
+        name: 'Ordinary',
+        facilityId: facility.id,
+      });
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({
+          id: 'x20-import-to-reserved',
+          code: getPreAdmissionLocationCode('x20-unprovisioned-facility-d'),
+        }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainAnError(
+        'location',
+        2,
+        'Cannot use a code reserved for system-managed locations',
+      );
+      expect((await models.Location.findByPk('x20-import-to-reserved')).code).toBe(
+        'x20-import-to-reserved',
+      );
+    });
+
     it('leaves a placeholder untouched by an ordinary locations import', async () => {
       const { didntSendReason } = await importLocations([ordinaryRow()]);
       expect(didntSendReason).toBeUndefined();
