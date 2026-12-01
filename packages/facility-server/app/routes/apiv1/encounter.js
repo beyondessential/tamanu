@@ -180,13 +180,19 @@ encounter.post(
       throw new InvalidOperationError('Only a pre-admission can be in the pre-admission location');
     }
 
+    // req.settings is a plain object keyed by facility id, plus the server-wide `global` reader.
+    // Other types have always been created without a facility, but not with one foreign to this
+    // server (or a key such as __proto__, which would resolve to something that is not a reader).
+    const isFacilityOfThisServer =
+      Object.hasOwn(req.settings, facilityId) && facilityId !== 'global';
+    const isFacilityRequired =
+      validatedBody.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION || facilityId != null;
+    if (isFacilityRequired && !isFacilityOfThisServer) {
+      throw new InvalidParameterError('A facility of this server is required');
+    }
+    const facilitySettings = isFacilityOfThisServer ? req.settings[facilityId] : undefined;
+
     if (validatedBody.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
-      // req.settings is a plain object keyed by facility id, plus the server-wide `global` reader
-      const isFacilityOfThisServer =
-        Object.hasOwn(req.settings, facilityId) && facilityId !== 'global';
-      if (!isFacilityOfThisServer)
-        throw new InvalidParameterError('A facility of this server is required');
-      const facilitySettings = req.settings[facilityId];
       const isPreAdmissionEnabled = await facilitySettings.get('features.preAdmission');
       if (!isPreAdmissionEnabled) {
         throw new InvalidOperationError('Pre-admission is not enabled at this facility');
@@ -230,12 +236,12 @@ encounter.post(
         encounterObject.id,
         encounterObject.encounterType,
         encounterObject.startDate,
-        req.settings[facilityId],
+        facilitySettings,
       );
       if (invoice) {
         await models.Invoice.addEncounterFee(
           encounterObject,
-          req.settings[facilityId],
+          facilitySettings,
           getPrimaryTimeZone(),
         );
         // Charge the admission night immediately; the nightly BedFeeCharger accrues later nights.
@@ -245,11 +251,11 @@ encounter.post(
         const location = await models.Location.findByPk(encounterObject.locationId, {
           attributes: ['facilityId'],
         });
-        const facilitySettings = location && req.settings[location.facilityId];
-        if (facilitySettings) {
+        const locationFacilitySettings = location && req.settings[location.facilityId];
+        if (locationFacilitySettings) {
           await models.Invoice.recalculateBedFee(
             encounterObject,
-            facilitySettings,
+            locationFacilitySettings,
             getPrimaryTimeZone(),
           );
         }
@@ -458,6 +464,7 @@ encounter.post(
     const encounterObject = await db.transaction(async () => {
       // Re-read under a row lock, so a second cancel waits for the first and then finds it closed
       const lockedEncounter = await models.Encounter.findByPk(params.id, { lock: true });
+      if (!lockedEncounter) throw new NotFoundError();
       if (
         lockedEncounter.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION ||
         lockedEncounter.endDate

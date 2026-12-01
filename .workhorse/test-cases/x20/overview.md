@@ -32,6 +32,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] The other encounter types keep their required location and have no planned admission date [forms/EncounterForm.test.jsx: keeps the required location and has no planned admission date]
 - [x] Checking in from a location booking with a pre-admission type: the form values and submitted body carry no location field, the clinician is kept, and an ordinary type still prefills the location [forms/EncounterForm.test.jsx: never carries a location into the form values or the submitted body; still prefills the location for an ordinary type]
 - [x] The pre-admission form orders Patient type before Referral source (as the design), and other types keep Referral source first [forms/EncounterForm.test.jsx: puts Patient type before Referral source on a pre-admission; leaves Referral source before Patient type on other types]
+- [x] Post a pre-admission or an ordinary encounter with `__proto__`, `constructor`, `hasOwnProperty`, `global` or an unknown facility: refused as a client error saying a facility of this server is required, never a 500 [PreAdmission.test.js: is refused as a client error for the facility %s; refuses an ordinary encounter as a client error for the facility %s]
 - [x] Create a pre-admission at a facility whose placeholder has not synced down: a clear refusal, not a crash [PreAdmission.test.js: is refused when the facility has no placeholder location yet]
 - [ ] Create a pre-admission with invoicing on: an invoice opens as for any other type
 
@@ -88,6 +89,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] A cancelled pre-admission offers only the encounter record, no actions [views/patients/EncounterActions.preAdmission.test.jsx: offers only Encounter record once cancelled]
 - [ ] Open a cancelled pre-admission: everything recorded against it is still viewable and nothing new can be recorded
 - [x] Admit and cancel posted at once: exactly one succeeds, the other gets a client error, and the encounter is never an ended admission; the loser of two cancels at once also gets a client error [PreAdmission.test.js: lets only one of an admit and a cancel made at once succeed; writes one discharge and one note when cancelled twice at once]
+- [x] Cancel an encounter that is gone by the time it is locked: not found, not a 500 [PreAdmission.test.js: is not found when the encounter is gone by the time it is locked]
 - [ ] Cancel a pre-admission with open tasks and medication administrations: tasks end and administration records are cleaned up as on discharge
 - [ ] A cancelled pre-admission does not appear in recently discharged patients
 

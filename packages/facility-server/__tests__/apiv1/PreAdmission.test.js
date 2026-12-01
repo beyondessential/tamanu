@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import config from 'config';
 import { addMonths } from 'date-fns';
 
@@ -121,6 +121,7 @@ describe('Pre-admission', () => {
             .send(preAdmissionBody(patient, { facilityId: unknownFacilityId }));
           expect(result).toHaveRequestError();
           expect(result.status).toBeLessThan(500);
+          expect(result.body.error.message).toMatch(/A facility of this server is required/);
           expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
         },
       );
@@ -256,6 +257,26 @@ describe('Pre-admission', () => {
             [field]: placeholderLocationId,
           });
           expect(result).toHaveRequestError();
+          expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
+        },
+      );
+
+      it.each([['__proto__'], ['constructor'], ['hasOwnProperty'], ['global']])(
+        'refuses an ordinary encounter as a client error for the facility %s',
+        async unknownFacilityId => {
+          const patient = await createPatient();
+          const result = await app.post('/api/encounter').send({
+            facilityId: unknownFacilityId,
+            encounterType: ENCOUNTER_TYPES.CLINIC,
+            patientId: patient.id,
+            examinerId: app.user.id,
+            departmentId: department.id,
+            locationId: ward.id,
+            startDate: getCurrentDateTimeString(),
+          });
+          expect(result).toHaveRequestError();
+          expect(result.status).toBeLessThan(500);
+          expect(result.body.error.message).toMatch(/A facility of this server is required/);
           expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
         },
       );
@@ -559,6 +580,23 @@ describe('Pre-admission', () => {
           expect(encounter.locationId).toBe(placeholderLocationId);
           expect(encounter.endDate).toBeTruthy();
         }
+      }
+    });
+
+    it('is not found when the encounter is gone by the time it is locked', async () => {
+      const { encounterId } = await createPreAdmission();
+      const { findByPk } = models.Encounter;
+      const findByPkSpy = vi
+        .spyOn(models.Encounter, 'findByPk')
+        .mockImplementation(function (id, options) {
+          if (options?.lock) return Promise.resolve(null);
+          return findByPk.call(this, id, options);
+        });
+      try {
+        const result = await app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({});
+        expect(result).toHaveStatus(404);
+      } finally {
+        findByPkSpy.mockRestore();
       }
     });
 
