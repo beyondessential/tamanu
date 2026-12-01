@@ -236,6 +236,71 @@ export const centralSettings = {
           type: yup.number().integer().min(1),
           defaultValue: 4,
         },
+        maxConcurrentSessions: {
+          name: 'Max concurrent sync sessions',
+          description:
+            'How many sync sessions can be active at once. Devices that try to start a session beyond this are queued until one finishes.',
+          type: yup.number().integer().min(1),
+          defaultValue: 4,
+        },
+        maxRecordsPerSnapshotChunk: {
+          name: 'Max records per snapshot chunk',
+          description:
+            'How many records one query copies into a pull snapshot or the sync lookup table. The default is large enough to take everything at once; lower it if snapshot queries are slow.',
+          type: yup.number().integer().min(1),
+          defaultValue: 1000000000,
+        },
+        syncSessionTimeoutMs: {
+          name: 'Sync session timeout',
+          description:
+            'Mark a sync session as errored once it has run longer than this. Unset means no limit.',
+          type: yup.number().integer().positive().nullable(),
+          unit: 'ms',
+          defaultValue: null,
+        },
+        snapshotTransactionTimeoutMs: {
+          name: 'Snapshot transaction timeout',
+          description:
+            'Fail a pull snapshot that has been building for longer than this. Unset means no limit.',
+          type: yup.number().integer().positive().nullable(),
+          unit: 'ms',
+          defaultValue: null,
+        },
+        awaitPreparation: {
+          name: 'Await session preparation',
+          description:
+            'Make starting a sync session wait until the session is prepared, instead of letting the device poll for it.',
+          type: yup.boolean(),
+          defaultValue: false,
+        },
+        lookupTable: {
+          description:
+            'The sync lookup table, which pull snapshots read from instead of every synced table',
+          properties: {
+            enabled: {
+              name: 'Use sync lookup table',
+              description:
+                'Build pull snapshots from the sync lookup table. Sync sessions are refused until the table has finished its first build.',
+              type: yup.boolean(),
+              defaultValue: true,
+            },
+            avoidRepull: {
+              name: 'Avoid repull',
+              description:
+                'Leave out of a pull snapshot the records the same device pushed, so they are not sent back to it.',
+              type: yup.boolean(),
+              defaultValue: true,
+            },
+            perModelUpdateTimeoutMs: {
+              name: 'Per-table update timeout',
+              description:
+                'Statement timeout for updating the lookup table from one synced table. Unset means no limit.',
+              type: yup.number().integer().positive().nullable(),
+              unit: 'ms',
+              defaultValue: null,
+            },
+          },
+        },
       },
     },
     facilitySync: {
