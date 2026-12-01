@@ -157,6 +157,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [ ] Lab test type visibility statuses do not offer system
 - [ ] The system visibility status has a translated label and passes the dbt accepted_values test
 - [ ] Anything printing an encounter's location for a pre-admission shows "Pre-admission", as accepted in the plan
+- [x] A new vaccine record on a pre-admission has no default area or location (it takes the vaccination defaults, as with no encounter), so the user must choose; any other encounter keeps its location and area as the default [forms/VaccineForm.locationDefaults.test.jsx: takes no encounter-derived area or location for an encounter at the pre-admission placeholder; defaults to the encounter's location and area for an ordinary encounter; uses the vaccination defaults when there is no current encounter]
 
 ## Configuration
 

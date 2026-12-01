@@ -7,6 +7,7 @@ import {
   VACCINE_CATEGORIES,
   VACCINE_RECORDING_TYPES,
   FORM_TYPES,
+  isPreAdmissionLocationId,
 } from '@tamanu/constants';
 import { parseDate } from '@tamanu/utils/dateTime';
 import { Form, useDateTime } from '@tamanu/ui-components';
@@ -31,6 +32,21 @@ import { TranslatedReferenceData } from '../components/Translation';
 const validateGivenElsewhereRequiredField = (status, givenElsewhere) =>
   (status === VACCINE_RECORDING_TYPES.GIVEN && !givenElsewhere) ||
   status === VACCINE_RECORDING_TYPES.NOT_GIVEN; // If NOT_GIVEN then do not care about givenElsewhere
+
+// A pre-admission's location is a hidden placeholder the location field cannot show, so a new
+// vaccine record on one gets its area and location from the vaccination defaults, as it would with
+// no current encounter, and the user chooses.
+export const getNewVaccineLocationDefaults = (currentEncounter, vaccinationDefaults) =>
+  !currentEncounter ||
+  isPreAdmissionLocationId(currentEncounter.location?.id ?? currentEncounter.locationId)
+    ? {
+        locationGroupId: vaccinationDefaults?.locationGroupId,
+        locationId: vaccinationDefaults?.locationId,
+      }
+    : {
+        locationGroupId: currentEncounter.location?.locationGroup?.id,
+        locationId: currentEncounter.location?.id,
+      };
 
 const getInitialCategory = (editMode, existingValues) => {
   if (editMode)
@@ -206,12 +222,7 @@ export const VaccineForm = ({
         category,
         scheduledVaccineId: existingValues?.scheduledVaccineId,
         date: getCurrentDateTime(),
-        locationGroupId: !currentEncounter
-          ? vaccinationDefaults?.locationGroupId
-          : currentEncounter.location?.locationGroup?.id,
-        locationId: !currentEncounter
-          ? vaccinationDefaults?.locationId
-          : currentEncounter.location?.id,
+        ...getNewVaccineLocationDefaults(currentEncounter, vaccinationDefaults),
         departmentId: !currentEncounter
           ? vaccinationDefaults?.departmentId
           : currentEncounter.department?.id,
