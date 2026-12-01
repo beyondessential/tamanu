@@ -61,6 +61,15 @@ describe('VRS integration - connection details', () => {
     });
   });
 
+  it('still builds the remote when the recorded password cannot be read', async () => {
+    await Setting.set('integrations.fijiVrs.username', 'settings-user', CENTRAL);
+    await Setting.set('integrations.fijiVrs.password', 'not-encrypted', CENTRAL);
+
+    const remote = await buildRemote();
+    expect(remote.username).toBe('settings-user');
+    expect(remote.password).toBeUndefined();
+  });
+
   it('prefers a recorded setting over config', async () => {
     config.integrations.fijiVrs = {
       ...originalConfig,
