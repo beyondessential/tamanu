@@ -1,5 +1,5 @@
 import asyncHandler from 'express-async-handler';
-import { Op, literal } from 'sequelize';
+import { Op, Transaction, literal } from 'sequelize';
 import { subject } from '@casl/ability';
 import { NotFoundError, InvalidParameterError, InvalidOperationError } from '@tamanu/errors';
 import {
@@ -300,8 +300,11 @@ encounter.put(
     req.checkPermission('write', existingEncounter);
 
     const encounterObject = await db.transaction(async () => {
-      // Re-read under a row lock, so the guard sees what a concurrent cancel has committed
-      const lockedEncounter = await models.Encounter.findByPk(id, { lock: true });
+      // Re-read under a row lock, so the guard sees what a concurrent cancel has committed.
+      // NO KEY UPDATE, as a plain UPDATE takes, so inserting child rows is not blocked
+      const lockedEncounter = await models.Encounter.findByPk(id, {
+        lock: Transaction.LOCK.NO_KEY_UPDATE,
+      });
       if (!lockedEncounter) throw new NotFoundError();
       assertEncounterUpdateAllowed(lockedEncounter, req.body);
       let systemNote;
@@ -462,8 +465,11 @@ encounter.post(
 
     const now = getCurrentDateTimeString();
     const encounterObject = await db.transaction(async () => {
-      // Re-read under a row lock, so a second cancel waits for the first and then finds it closed
-      const lockedEncounter = await models.Encounter.findByPk(params.id, { lock: true });
+      // Re-read under a row lock, so a second cancel waits for the first and then finds it closed.
+      // NO KEY UPDATE, as a plain UPDATE takes, so inserting child rows is not blocked
+      const lockedEncounter = await models.Encounter.findByPk(params.id, {
+        lock: Transaction.LOCK.NO_KEY_UPDATE,
+      });
       if (!lockedEncounter) throw new NotFoundError();
       if (
         lockedEncounter.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION ||
