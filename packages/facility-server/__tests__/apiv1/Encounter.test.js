@@ -1128,8 +1128,11 @@ describe('Encounter', () => {
 
     describe('automatic invoice creation', () => {
       const excludedEncounterTypes = [ENCOUNTER_TYPES.SURVEY_RESPONSE, ENCOUNTER_TYPES.VACCINATION];
+      // A pre-admission takes a different create body (a planned admission date), so it is
+      // covered in PreAdmission.test.js rather than picked here
       const validEncounterTypes = Object.values(ENCOUNTER_TYPES).filter(
-        type => !excludedEncounterTypes.includes(type),
+        type =>
+          !excludedEncounterTypes.includes(type) && type !== ENCOUNTER_TYPES.PRE_ADMISSION,
       );
 
       beforeAll(async () => {
