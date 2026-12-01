@@ -223,3 +223,27 @@ Test cases: 42 more ticked from the browser walk, each naming its screenshots. 2
 ### Rigs and disk
 
 - Round 1 re-check: free 27.2 GB; 1 lease (orchestrator); card use 4.5 GB of 10; rig memory about 1.2 of 9 GB. Two builds kept (3338aeb9, 4400711a).
+
+## Round 1 re-check (after a usage cut-off and two more client restarts)
+
+**Server re-check (Opus), complete:** `qa-r1-recheck-server.md`. Every fix's test was seen to fail with its fix reversed (run in the scratch checkout `r1-recheck`), bar the mobile one, which was traced. P3, P4 (20 of 20), P6 and P7 now come out the other way. All seven fixes hold for what they were meant to close. New findings:
+
+| Id | Severity | Finding | Decision |
+|---|---|---|---|
+| R1 | medium, run | The race fix took `FOR UPDATE`, which blocks behind every child insert's `FOR KEY SHARE`; an ordinary edit waited 1.5 s behind a held key-share lock, 4 ms before the fix | Filed, fixing: `NO KEY UPDATE` in both routes, with the probe as a regression test |
+| R2 | low, run | Sync creates skip validation, so an ordinary encounter can still arrive in the placeholder, and the model rule then refuses every later update, so it cannot be closed | Filed, fixing: enforce the rule only on create or when location, planned location or type change |
+| R3 | low, run | The reserved-code check locks an existing ordinary location whose code starts `preadmission-` | Filed with R2, fixing: refuse only a code being set or changed |
+| R4 | low, traced | The mobile vaccine form defaults its location from today's encounter, which can be a pre-admission | With R2, fixing if small |
+
+Decided while triaging R2: the model rule stays. The alternative, asserting in each route that takes a location, is the route-by-route gap S2 was. A sync update of a row already in that state would still fail validation, as it would for the model's older `mustHave` rules; reaching it needs a client that pushes such a row, and honest mobile no longer does.
+
+Observed, not chased: `Encounter.test.js` "should record referralSourceId when create a new encounter" failed once in 12 full runs for the re-checker and passed alone and in the next 11; the flake fixer saw one unnamed single failure too. The body comes from `createDummyEncounter` with a random type and location. Cause not found; not shown to be this branch's.
+
+**Browser re-check (Sonnet) at 4400711a1c, Part A complete:** `qa-r1-browser-recheck.md`, shots `shots/r1b/`. A1 field order, A2 admit modal layout (and the triage admit modal unchanged), A3 encounter record (types "Pre-admission" then "Hospital admission"; area "----"), A4 check-in from a location booking (pre-admission created; a hospital admission still gets the booking's location), A5 server guards over the API: all HOLD. The orchestrator looked at the admit modal and the encounter record shots.
+
+- K1 (low): the record names the location "Pre Admission". Not filed: the plan accepts the placeholder's name on printouts, and the shared printout start-cases every location name.
+- B1 double submit: one encounter, one admission, one cancellation from two clicks and from a double click. K2 (medium, predates the card): three parallel creates all succeed for any type, since the one-active-encounter check is not atomic. Filed as needing a card.
+- B2 back, forward and reload: pass.
+- B3 to B6 were cut off with the agent, which could not be resumed; a fresh agent is finishing them (two stale tabs, the closed-encounter comparison, the never-walked cases, 1024 wide and keyboard only).
+
+In flight: fixer D (Sonnet: R1, R2, R3, R4; report `qa-r1-fixer-d.md`) and the browser agent for B3 to B6.
