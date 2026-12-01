@@ -228,7 +228,6 @@ export class CentralServerConnection {
 
   async startSyncSession({ urgent, lastSyncedTick }) {
     const facilityId = await readConfig('facilityId', '');
-    const { statusText: storageEncryption } = await getStorageEncryptionStatus();
 
     // start a sync session (or refresh our position in the queue)
     const { sessionId, status } = (await this.post(
@@ -240,7 +239,6 @@ export class CentralServerConnection {
         facilityIds: [facilityId],
         deviceId: this.deviceId,
         isMobile: true,
-        storageEncryption,
       },
     ).catch((error: unknown) => {
       // a waking central, whether it answers the session start or the token refresh before it,
@@ -384,10 +382,17 @@ export class CentralServerConnection {
 
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
+      const { statusText: storageEncryption } = await getStorageEncryptionStatus();
       const data = await this.post<LoginResponse>(
         'login',
         {},
-        { email, password, deviceId: this.deviceId, scopes: [DEVICE_SCOPES.SYNC_CLIENT] },
+        {
+          email,
+          password,
+          deviceId: this.deviceId,
+          scopes: [DEVICE_SCOPES.SYNC_CLIENT],
+          storageEncryption,
+        },
         { backoff: { maxAttempts: 1 } },
       );
 

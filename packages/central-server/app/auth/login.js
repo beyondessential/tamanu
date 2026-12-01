@@ -1,7 +1,8 @@
 import asyncHandler from 'express-async-handler';
 import bcrypt from 'bcrypt';
 import * as jose from 'jose';
-import { SERVER_TYPES, JWT_TOKEN_TYPES } from '@tamanu/constants';
+import * as z from 'zod';
+import { SERVER_TYPES, JWT_TOKEN_TYPES, STORAGE_ENCRYPTION_STATUSES } from '@tamanu/constants';
 import { getPermissionsForRoles } from '@tamanu/shared/permissions/rolesToPermissions';
 import { log } from '@tamanu/shared/services/logging';
 import { getPrimaryTimeZone } from '@tamanu/shared/utils/timeZoneCheck';
@@ -58,6 +59,22 @@ const getRefreshToken = async (models, settings, { refreshSecret, userId, device
   return refreshToken;
 };
 
+// An unrecognised status is dropped rather than refused, so it never stops a device signing in.
+const storageEncryptionSchema = z.enum(STORAGE_ENCRYPTION_STATUSES).optional().catch(undefined);
+
+const recordStorageEncryption = async (device, reported) => {
+  const storageEncryption = storageEncryptionSchema.parse(reported);
+  if (reported !== undefined && storageEncryption === undefined) {
+    log.warn('Login: unrecognised storage encryption status dropped', {
+      deviceId: device?.id,
+      storageEncryption: JSON.stringify(reported).slice(0, 64),
+    });
+  }
+  if (device && storageEncryption) {
+    await device.update({ storageEncryption });
+  }
+};
+
 export const login = asyncHandler(async (req, res) => {
   const secret = getAuthSecret();
   const refreshSecret = getRefreshTokenSecret();
@@ -85,6 +102,8 @@ export const login = asyncHandler(async (req, res) => {
     },
     { log, settings, tokenDuration, tokenIssuer: canonicalHostName, tokenSecret: secret },
   );
+
+  await recordStorageEncryption(device, body.storageEncryption);
 
   const [refreshToken, allowedFacilities, localisation, permissions, role] = await Promise.all([
     internalClient

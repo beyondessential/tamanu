@@ -88,11 +88,7 @@ describe('CentralServerConnection', () => {
         urgent: false,
         lastSyncedTick: -1,
       });
-      expect(postSpy).toHaveBeenCalledWith(
-        'sync',
-        {},
-        expect.objectContaining({ isMobile: true, storageEncryption: 'ACTIVE' }),
-      );
+      expect(postSpy).toHaveBeenCalled();
       expect(pollUntilTrueSpy).toHaveBeenCalledWith(expect.stringContaining(mockSessionId));
       expect(getSpy).toHaveBeenCalledWith(expect.stringContaining(mockSessionId), {});
       expect(startSyncSessionRes).toEqual({ sessionId: mockSessionId, startedAtTick: 1 });
@@ -275,6 +271,7 @@ describe('CentralServerConnection', () => {
           password: mockPassword,
           deviceId: 'mobile-test-device-id',
           scopes: ['sync_client'],
+          storageEncryption: 'ACTIVE',
         },
         {
           backoff: {

@@ -31,3 +31,10 @@ otherwise. Some scopes are restricted by quota. Devices aren't allowed to
 request more scopes than they currently have, but may login without
 specifying the full scopes they have.
 {% enddocs %}
+
+{% docs devices__storage_encryption %}
+The storage encryption status a mobile device reported at its most recent login that reported one.
+
+One of `UNSUPPORTED`, `INACTIVE`, `ACTIVATING`, `ACTIVE`, `ACTIVE_DEFAULT_KEY`, `ACTIVE_PER_USER`
+or `UNKNOWN`. Null for a device that has never reported one.
+{% enddocs %}

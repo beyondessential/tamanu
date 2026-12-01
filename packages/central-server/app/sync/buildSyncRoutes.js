@@ -3,7 +3,7 @@ import asyncHandler from 'express-async-handler';
 import { Op } from 'sequelize';
 import * as z from 'zod';
 
-import { DEVICE_SCOPES, STORAGE_ENCRYPTION_STATUSES } from '@tamanu/constants';
+import { DEVICE_SCOPES } from '@tamanu/constants';
 import { completeSyncSession } from '@tamanu/database/sync';
 import { ForbiddenError, InvalidParameterError, NotFoundError } from '@tamanu/errors';
 import { log } from '@tamanu/shared/services/logging';
@@ -54,9 +54,6 @@ export const buildSyncRoutes = ctx => {
     loadOwnSyncSession(req, sessionId).then(() => next(), next);
   });
 
-  // An unrecognised status is dropped rather than refused, so it never stops a device syncing.
-  const storageEncryptionSchema = z.enum(STORAGE_ENCRYPTION_STATUSES).optional().catch(undefined);
-
   // spec: SYNC#starting-a-session
   // create new sync session or join/update the queue for one
   syncRoutes.post(
@@ -66,7 +63,7 @@ export const buildSyncRoutes = ctx => {
         store,
         user,
         device,
-        body: { lastSyncedTick = 0, urgent = false, facilityIds, isMobile, storageEncryption },
+        body: { lastSyncedTick = 0, urgent = false, facilityIds, isMobile },
         models: { SyncQueuedDevice, SyncSession },
       } = req;
 
@@ -150,20 +147,11 @@ export const buildSyncRoutes = ctx => {
         // lastSyncedTick)
         await queueRecord.destroy();
 
-        const recognisedStorageEncryption = storageEncryptionSchema.parse(storageEncryption);
-        if (storageEncryption !== undefined && recognisedStorageEncryption === undefined) {
-          log.warn('Sync start: unrecognised storage encryption status dropped', {
-            deviceId: device.id,
-            storageEncryption: JSON.stringify(storageEncryption).slice(0, 64),
-          });
-        }
-
         const { sessionId, tick } = await syncManager.startSession({
           userId: user.id,
           deviceId: device.id,
           facilityIds,
           isMobile,
-          storageEncryption: recognisedStorageEncryption,
         });
 
         res.json({ status: 'goodToGo', sessionId, tick });

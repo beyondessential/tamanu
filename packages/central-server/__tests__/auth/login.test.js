@@ -4,7 +4,12 @@ import config from 'config';
 import * as jose from 'jose';
 
 import { JWT_TOKEN_TYPES, LOGIN_ATTEMPT_OUTCOMES } from '@tamanu/constants/auth';
-import { SERVER_TYPES, SETTING_KEYS, SETTINGS_SCOPES, VERSION_COMPATIBILITY_ERRORS } from '@tamanu/constants';
+import {
+  SERVER_TYPES,
+  SETTING_KEYS,
+  SETTINGS_SCOPES,
+  VERSION_COMPATIBILITY_ERRORS,
+} from '@tamanu/constants';
 import { settingsCache } from '@tamanu/settings';
 import { VISIBILITY_STATUSES } from '@tamanu/constants/importable';
 import { disableHardcodedPermissionsForSuite } from '@tamanu/shared/test-helpers';
@@ -258,6 +263,40 @@ describe('Auth - Login', () => {
         deviceId: TEST_DEVICE_ID,
       });
       expect(response).toHaveRequestError();
+    });
+  });
+
+  describe('Storage encryption', () => {
+    const loginReporting = storageEncryption =>
+      baseApp.post('/api/login').send({
+        email: TEST_EMAIL,
+        password: TEST_PASSWORD,
+        deviceId: TEST_DEVICE_ID,
+        storageEncryption,
+      });
+    const recordedStatus = async () =>
+      (await store.models.Device.findByPk(TEST_DEVICE_ID)).storageEncryption;
+
+    beforeEach(async () => {
+      await store.models.Device.update(
+        { storageEncryption: 'ACTIVE' },
+        { where: { id: TEST_DEVICE_ID } },
+      );
+    });
+
+    it("records the device's reported status", async () => {
+      expect(await loginReporting('INACTIVE')).toHaveSucceeded();
+      expect(await recordedStatus()).toBe('INACTIVE');
+    });
+
+    it.each([
+      ['an unknown status', 'NOT_A_STATUS'],
+      ['a non-string', { status: 'INACTIVE' }],
+      ['an object with a toString key', { toString: 'x' }],
+      ['no status', undefined],
+    ])('signs in and keeps the last status for %s', async (_, storageEncryption) => {
+      expect(await loginReporting(storageEncryption)).toHaveSucceeded();
+      expect(await recordedStatus()).toBe('ACTIVE');
     });
   });
 
