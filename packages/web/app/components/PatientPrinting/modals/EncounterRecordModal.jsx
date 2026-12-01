@@ -115,7 +115,7 @@ export const extractEncounterTypeHistory = (notes, encounterData) => {
   }));
 };
 
-const extractLocationHistory = (notes, encounterData) => {
+export const extractLocationHistory = (notes, encounterData) => {
   const history = extractUpdateHistoryFromNoteData(notes, encounterData, locationNoteMatcher);
   if (!history) {
     return [
@@ -131,7 +131,7 @@ const extractLocationHistory = (notes, encounterData) => {
     const locationArr = location.to?.split(/,\s+/);
     const hasLocationGroup = locationArr.length > 1;
     return {
-      newLocationGroup: hasLocationGroup && locationArr[0],
+      newLocationGroup: hasLocationGroup ? locationArr[0] : null,
       newLocation: hasLocationGroup ? locationArr[1] : locationArr[0],
       date: location.date,
     };
