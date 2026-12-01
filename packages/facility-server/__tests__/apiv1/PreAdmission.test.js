@@ -386,6 +386,35 @@ describe('Pre-admission', () => {
       expect(encounter.plannedAdmissionDate).toBe(newDate);
     });
 
+    const toShortDate = isoDate => isoDate.split('-').reverse().join('/');
+
+    it('records a change of planned admission date in a system note', async () => {
+      const { encounterId } = await createPreAdmission();
+      const oldDate = (await models.Encounter.findByPk(encounterId)).plannedAdmissionDate;
+      const newDate = toDateString(addMonths(new Date(), 5));
+      const result = await app
+        .put(`/api/encounter/${encounterId}`)
+        .send({ plannedAdmissionDate: newDate });
+      expect(result).toHaveSucceeded();
+      const line = (await fetchNotes(encounterId))
+        .join('\n')
+        .split('\n')
+        .find(text => text.includes('planned admission date'));
+      expect(line).toBeDefined();
+      expect(line).toContain(toShortDate(oldDate));
+      expect(line).toContain(toShortDate(newDate));
+    });
+
+    it('writes no planned admission date note when the date is unchanged', async () => {
+      const { encounterId } = await createPreAdmission();
+      const { plannedAdmissionDate } = await models.Encounter.findByPk(encounterId);
+      const result = await app
+        .put(`/api/encounter/${encounterId}`)
+        .send({ plannedAdmissionDate, reasonForEncounter: 'Updated reason' });
+      expect(result).toHaveSucceeded();
+      expect((await fetchNotes(encounterId)).join('\n')).not.toContain('planned admission date');
+    });
+
     it.each([
       ['an invalid planned admission date', { plannedAdmissionDate: 'next month' }],
       ['a change to any type but admission', { encounterType: ENCOUNTER_TYPES.CLINIC }],

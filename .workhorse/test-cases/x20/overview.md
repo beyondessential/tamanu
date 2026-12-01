@@ -53,6 +53,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] An admission still offers Prepare discharge, Move patient and its menu [views/patients/EncounterActions.preAdmission.test.jsx: still offers Prepare discharge, Move patient and its menu]
 - [x] Choose Edit encounter details: the form has the same required and optional fields as creating, with no "No edit template" message (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/51b]
 - [x] Edit the planned admission date through the update route: saved [PreAdmission.test.js: edits the planned admission date]
+- [x] Editing the planned admission date writes a system note with the old and new dates, and an edit that leaves it unchanged writes none [PreAdmission.test.js: records a change of planned admission date in a system note; writes no planned admission date note when the date is unchanged]
 - [x] Edit with an invalid planned admission date: refused [PreAdmission.test.js: refuses an invalid planned admission date]
 
 ## Admitting

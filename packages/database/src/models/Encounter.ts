@@ -689,6 +689,11 @@ export class Encounter extends Model {
         noteLabel: 'estimated discharge date',
         formatText: date => (date ? formatShort(date) : '-'),
       });
+      await onChangeTextColumn({
+        columnName: 'plannedAdmissionDate',
+        noteLabel: 'planned admission date',
+        formatText: date => (date ? formatShort(date) : '-'),
+      });
       await onChangeForeignKey({
         columnName: 'patientBillingTypeId',
         noteLabel: 'patient type',
