@@ -1,6 +1,6 @@
 # Columba demo autodeploy site
 
-The site is this card's PR deploy, set up like card B14's Mercy Hospital site but with no reference data imported, and kept up for 7 days rather than indefinitely. The PR is never merged.
+The site is this card's PR deploy, set up like card B14's Mercy Hospital site but kept up for 7 days rather than indefinitely, with clinical reference data and forms from the presentation site and no facility structure (areas, locations or departments). The PR is never merged.
 
 The branch carries card X20's pre-admission work, cherry-picked onto it on 1 December so the demo runs that feature. Active work on it stays on X20's own branch; see the note at the end of `.workhorse/plans/x20/qa/log.md` for how new commits are carried across. This card adds only this plan.
 
@@ -24,7 +24,7 @@ The deploy line in the PR body reads:
 
 ## Seeded on the site
 
-Added through the API on 2 December 2026. No reference data: no facility rename, areas, locations, departments or villages.
+Added through the API on 2 December 2026, with no facility rename, areas, locations, departments or villages.
 
 By then B14's site no longer held what its own plan records: its people had been replaced with five other roles, eight users (two of them real Mercy Hospital staff) and 23 patients whose suburbs are village reference data. So the roles, clinicians and patients B14's plan describes were recreated here rather than copied. Only the Vitals program came from B14's site.
 
@@ -36,10 +36,39 @@ By then B14's site no longer held what its own plan records: its people had been
 
 Without locations or departments, encounters can't be started, since both are required, so vitals can't be recorded against a patient until some are added.
 
+## Copied from the presentation site
+
+Copied on 2 December 2026 from `presentation.demos.tamanu.app` (v2.67.0) with the admin spreadsheet export and import, each type dry-run before its real import. Every count on facility-1 matches the presentation site's, apart from what is left out below.
+
+- **Reference data**: allergies, reactions, the imaging areas it has (angiogram, colonoscopy, CT, ECG, fluoroscopy, MRI, X-ray), appointment, arrival and booking types, designations, diagnoses, diets, discharge dispositions, drugs, encounter fees, lab sample sites, test categories, methods, priorities, test types and panels, medication dispense-modify and not-given reasons, medication templates and sets, note types, patient billing types, payment methods, procedure types, task deletion and not-completed reasons, task templates and sets, and triage reasons.
+- **Invoicing**: 5,549 invoice products, the one price list (Tamanu Hospital Standard Fees, applied to `facility-1`) with its prices, and four insurance plans. The insurance plan items sheet holds no coverage values there either, so the plans use their default coverage.
+- **Programs**: Neurological assessment, Pain assessment and Wound assessment (charts; desktop charting is already on), Patient Forms (five forms) and Surgical (`program-surgery`: Preoperative Checklist, Intraoperative nursing record, Operation report, Anaesthesia Record, Implant record). Procedure types link to the surgical forms, so programs went in first.
+- **Templates**: Comprehensive admission note, ISOBAR, Comprehensive treatment plan and Pre-op surgical note, plus the Medical certificate patient letter, with the Columba admin as their author.
+
+What the newer importer needed changed:
+
+- **Invoice product links**: the v2.67 export leaves out what each product bills for. Each product's source record was read from the presentation facility's product list and its category set from the type of that record.
+- **Drug routes** mapped onto the newer fixed list by meaning: case changes, plus IV to intravenous, IM to intramuscular, S/C to subcutaneous, Inhalation to inhaled, Opthalmic and Ophthalmic to eye, and Supp to rectal. Each drug keeps the presentation site's route, odd ones included. The `facility-2` stock column was dropped.
+- **IDs** trimmed: one triage reason's id ended in a space.
+
+Left out:
+
+- **Insurer**: the newer version removes this type; insurance plans replace it.
+- **C-arm imaging area**: v2.67 has no such type. These are empty there, so had nothing to copy (echocardiogram, endoscopy, Holter monitor, orthopantomography, the three mammogram types, stress test, ultrasound, vascular study and portable X-ray imaging areas, medication not-dispensed reasons, medication preset labels).
+- **Seven lab test panels** whose tests span categories, which the newer version refuses. Others, Comprehensive Metabolic Panel (CMP) and Bloods are retired on the presentation site. Thyroid Function Test, CSF Chemistry, PT (the Haematology one) and Coagulation Studies are current, but each has a near-duplicate already imported (Thyroid function, PT under Coagulation, Coagulation), apart from CSF Chemistry. Their invoice products are left out with them.
+
+> Re-filing the odd tests into each panel's category was considered and turned down: TSH, CSF Glucose and INR each also sit in a consistent panel of their own category, so moving them would make Thyroid function, CSF Microscopy Tests, PT and Coagulation mixed instead.
+- **Eight bed fees**, priced inpatient stays for the presentation site's Ward 1 and Ward 2 beds, which the Columba site doesn't have.
+- **The other Surgical program** (`program-surgical`), whose three forms are all retired.
+
+Patient Forms asks for ethnicity and country of birth, which come from reference data not copied, so those two questions have no options yet.
+
 ## Steps
 
 - [x] Open the PR and set the deploy line above by editing the body text (#11879)
 - [x] Check the site once up: facility-1 only ("Test Facility 1"), no reference data, no programs. Deployed 1 December 03:30 UTC, from the run on `c6240e1770`
 - [x] Recreate the roles, clinicians and patients, and copy the Vitals program from B14's site
 - [x] Check on facility-1 after a sync: Tom Henderson signs in and sees all 100 patients, and the Vitals form is there
+- [x] Copy the reference data, programs and templates from the presentation site, and check counts on facility-1
+- [x] Decide what to do with the seven mixed lab test panels (left out)
 - [ ] Push to the branch within each 7 days, for as long as the demo is needed
