@@ -184,9 +184,9 @@ async function resolveSettingsPsk() {
   return fromConfig;
 }
 
-// The settings PSK key never changes at runtime so we decrypt it once and
-// reuse the buffer. A failed first read clears the cache so the next call
-// retries instead of permanently breaking secret access.
+// The key buffer is cached until storeSettingsPsk stores a PSK. A failed read
+// clears the cache so the next call retries instead of permanently breaking
+// secret access.
 let settingsPskKeyBufferPromise = null;
 
 export async function getSettingsPskKeyBuffer() {
