@@ -307,6 +307,22 @@ describe('Schemas', () => {
     });
   });
 
+  describe('Fiji VRS host', () => {
+    const validateHost = host =>
+      validateSettings({ settings: { integrations: { fijiVrs: { host } } }, scope: 'central' });
+
+    it.each(['http://vrs.example:8786', 'https://vrs.example/api', 'http://localhost:8080', ''])(
+      'accepts %j',
+      async host => {
+        await expect(validateHost(host)).resolves.not.toThrow();
+      },
+    );
+
+    it.each(['http://vrs.example:8786/', 'not a url'])('rejects %j', async host => {
+      await expect(validateHost(host)).rejects.toThrow();
+    });
+  });
+
   describe('Facility settings', () => {
     it('Should validate valid settings', async () => {
       const validSettings = {
