@@ -1,6 +1,8 @@
 # Columba demo autodeploy site
 
-No code change: the site is this card's PR deploy, set up like card B14's Mercy Hospital site but with no reference data imported, and kept up for 7 days rather than indefinitely. The PR is never merged.
+The site is this card's PR deploy, set up like card B14's Mercy Hospital site but with no reference data imported, and kept up for 7 days rather than indefinitely. The PR is never merged.
+
+The branch carries card X20's pre-admission work, cherry-picked onto it on 1 December so the demo runs that feature. Active work on it stays on X20's own branch; see the note at the end of `.workhorse/plans/x20/qa/log.md` for how new commits are carried across. This card adds only this plan.
 
 ## The deploy
 
@@ -18,6 +20,7 @@ The deploy line in the PR body reads:
 - Checked against `parseDeployConfig` in `packages/scripts/src/ghaCdHelpers.mjs`: the line parses to `config: demo`, `facilities: 1`, `ttlhours: 168`, `fakedata: 0`, no snapshot seed.
 - Tick the box by editing the body text, changing `[ ]` to `[x]` and adding the options in the same save. Clicking the rendered checkbox saves at once and deploys with the default options, which provisions the standard reference data, two facility servers and a 4 hour TTL.
 - Changing the options on a running deploy redeploys onto the same database, and provisioning only adds. To start clean, untick, wait for the site to stop responding, then tick again.
+- Each push runs CD twice, once on `push` and once on `pull_request`, and only one of the two deploys. A failure in the other is not necessarily a failure to deploy: check which run carries the `Deploy workhorse-d21` job before reading anything into it.
 
 ## What gets copied from B14
 
@@ -32,7 +35,7 @@ Without locations or departments, encounters can't be started, since both are re
 
 ## Steps
 
-- [ ] Open the PR and set the deploy line above by editing the body text
-- [ ] Check the site once up: facility-1 only, no reference data, no programs
+- [x] Open the PR and set the deploy line above by editing the body text (#11879)
+- [x] Check the site once up: facility-1 only ("Test Facility 1"), no reference data, no programs. Deployed 1 December 03:30 UTC, from the run on `c6240e1770`
 - [ ] Copy the roles, clinicians, patients and Vitals program from B14's site
 - [ ] Check on facility-1 after a sync: a clinician can sign in and see the patients, and the Vitals form is there
