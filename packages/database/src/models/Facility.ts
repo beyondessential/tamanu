@@ -1,4 +1,4 @@
-import { DataTypes } from 'sequelize';
+import { DataTypes, type CreateOptions } from 'sequelize';
 import {
   getPreAdmissionLocationCode,
   getPreAdmissionLocationId,
@@ -60,9 +60,10 @@ export class Facility extends Model {
 
     // Every facility gets a hidden placeholder location to hold its pre-admissions. Incoming sync
     // writes with hooks off, so facility servers receive it by sync instead of creating their own.
-    // Raw and idempotent so a repeat or a race is a no-op; the CLS transaction applies.
+    // Raw and idempotent so a repeat or a race is a no-op. It runs in the create's own transaction,
+    // which findOrCreate and an explicitly passed transaction hold outside CLS.
     // spec: specs/encounters/pre-admission.md
-    this.addHook('afterCreate', async (facility: Facility) => {
+    this.addHook('afterCreate', async (facility: Facility, options: CreateOptions) => {
       await facility.sequelize!.query(
         `
           INSERT INTO locations (id, code, name, facility_id, location_group_id, max_occupancy, visibility_status)
@@ -77,6 +78,7 @@ export class Facility extends Model {
             facilityId: facility.id,
             visibilityStatus: VISIBILITY_STATUSES.SYSTEM,
           },
+          transaction: options.transaction,
         },
       );
     });
