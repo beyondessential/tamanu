@@ -98,6 +98,21 @@ describe('Location routes', () => {
       expect((await models.Location.findByPk(ordinary.id)).code).toBe(ordinary.code);
     });
 
+    it('still edits an existing ordinary location whose code starts with the placeholder prefix', async () => {
+      const ordinary = await models.Location.create(
+        fake(models.Location, {
+          facilityId,
+          locationGroupId: locationGroup.id,
+          code: `preadmission-clinic-${randomUUID()}`,
+        }),
+      );
+      const result = await app
+        .put(`/api/location/${ordinary.id}`)
+        .send({ code: ordinary.code, name: 'Renamed, same code' });
+      expect(result).toHaveSucceeded();
+      expect((await models.Location.findByPk(ordinary.id)).name).toBe('Renamed, same code');
+    });
+
     it('is forbidden, not refused, for a user without location permissions', async () => {
       const baseRoleApp = await ctx.baseApp.asRole('base');
       const result = await baseRoleApp

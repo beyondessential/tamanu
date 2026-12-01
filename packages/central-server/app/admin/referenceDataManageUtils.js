@@ -354,11 +354,14 @@ export const assertNotSystemStatus = data => {
   }
 };
 
-// A facility's pre-admission placeholder location is created with this code, which is unique
-export const assertNotReservedLocationCode = (referenceDataType, data) => {
+// A facility's pre-admission placeholder location is created with this code, which is unique. Only
+// refused when the code is being set or changed (`existing` is the stored record on update), so an
+// existing location that already has one can still be edited.
+export const assertNotReservedLocationCode = (referenceDataType, data, existing = {}) => {
   if (
     referenceDataType === OTHER_REFERENCE_TYPES.LOCATION &&
-    isPreAdmissionLocationCode(data.code)
+    isPreAdmissionLocationCode(data.code) &&
+    data.code !== existing.code
   ) {
     throw new InvalidOperationError('Cannot use a code reserved for system-managed locations');
   }

@@ -925,6 +925,24 @@ describe('Reference Data Manage', () => {
       expect(code).toBe(ordinary.code);
     });
 
+    it('still updates an existing ordinary location whose code starts with the placeholder prefix', async () => {
+      const code = `preadmission-clinic-${Date.now()}`;
+      const prefixed = await models.Location.create({
+        ...fake(models.Location),
+        facilityId: facility.id,
+        code,
+        visibilityStatus: VISIBILITY_STATUSES.CURRENT,
+      });
+      const response = await adminApp.put(`${BASE_URL}/${prefixed.id}`).send({
+        referenceDataType: LOCATION,
+        code,
+        name: 'Prefixed renamed',
+      });
+      expect(response).toHaveSucceeded();
+      await prefixed.reload();
+      expect(prefixed.name).toBe('Prefixed renamed');
+    });
+
     it('still updates an ordinary record', async () => {
       const response = await adminApp
         .put(`${BASE_URL}/${ordinary.id}`)

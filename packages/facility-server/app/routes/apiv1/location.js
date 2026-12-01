@@ -14,12 +14,14 @@ export const location = express.Router();
 
 const EDITABLE_FIELDS = ['code', 'locationGroupId', 'maxOccupancy', 'name', 'visibilityStatus'];
 
-// System locations, such as a facility's pre-admission placeholder, are managed from central
+// System locations, such as a facility's pre-admission placeholder, are managed from central.
+// A reserved code is refused only when it is being set or changed, so an existing ordinary
+// location that already has one can still be edited.
 const assertNotSystemLocation = (existingLocation, body) => {
   const id = existingLocation?.id ?? body.id;
   if (
     isPreAdmissionLocationId(id) ||
-    isPreAdmissionLocationCode(body.code) ||
+    (isPreAdmissionLocationCode(body.code) && body.code !== existingLocation?.code) ||
     existingLocation?.visibilityStatus === VISIBILITY_STATUSES.SYSTEM ||
     body.visibilityStatus === VISIBILITY_STATUSES.SYSTEM
   ) {
