@@ -13,7 +13,7 @@ runs:
       run: |
         set -euo pipefail
         version='${{ inputs.version }}'
-        curl -sLo oras.tar.gz \
+        curl -fsSL --retry 3 --retry-all-errors -o oras.tar.gz \
           "https://github.com/oras-project/oras/releases/download/v${version}/oras_${version}_linux_amd64.tar.gz"
         mkdir -p oras-install
         tar -xzf oras.tar.gz -C oras-install oras
