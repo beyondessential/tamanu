@@ -34,7 +34,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] The pre-admission form orders Patient type before Referral source (as the design), and other types keep Referral source first [forms/EncounterForm.test.jsx: puts Patient type before Referral source on a pre-admission; leaves Referral source before Patient type on other types]
 - [x] Post a pre-admission or an ordinary encounter with `__proto__`, `constructor`, `hasOwnProperty`, `global` or an unknown facility: refused as a client error saying a facility of this server is required, never a 500 [PreAdmission.test.js: is refused as a client error for the facility %s; refuses an ordinary encounter as a client error for the facility %s]
 - [x] Create a pre-admission at a facility whose placeholder has not synced down: a clear refusal, not a crash [PreAdmission.test.js: is refused when the facility has no placeholder location yet]
-- [ ] Create a pre-admission with invoicing on: an invoice opens as for any other type
+- [x] Create a pre-admission with invoicing on: an invoice opens as for any other type [PreAdmission.test.js: with invoicing on opens an invoice on creation]
 
 ## Recording against a pre-admission today
 
