@@ -8,8 +8,8 @@ import { TelemetryNavigationTracker } from './navigationTracker';
 import { TELEMETRY_TRACER_NAME } from './spanKeys';
 
 // spec: BTEL
-// The ingest route tolerates unauthenticated requests; once signed in the
-// client's bearer token rides along automatically.
+// Pre-login navigations go to this unauthenticated-tolerant facility-server
+// route; once signed in the client's bearer token rides along automatically.
 export const TELEMETRY_ENDPOINT = 'public/telemetry';
 
 // Fixed for now; making the send interval and sample rate configurable is a
@@ -31,14 +31,14 @@ const KEEPALIVE_MAX_SPANS = 100;
  *   requests are timed and through which batches are sent
  * @param {() => object} options.getContextAttributes returns { interface,
  *   deviceId, appVersion, sessionId?, userId? } — read fresh per span
- * @param {() => boolean} [options.isEnabled] whether telemetry is on, asked before
- *   each collection and send (defaults off, so a client that cannot say sends nothing)
+ * @param {() => boolean} [options.isEnabled] whether telemetry is on (defaults on,
+ *   so pre-login collection works before the facility setting is known)
  * @returns {{ startNavigation: Function, shutdown: Function }}
  */
 export function initBrowserTelemetry({
   api,
   getContextAttributes,
-  isEnabled = () => false,
+  isEnabled = () => true,
   quietWindowMs,
   maxDurationMs,
 }) {

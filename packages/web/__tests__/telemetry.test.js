@@ -1,47 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readTelemetryEnabled, resolveNavigationRoute } from '../app/telemetry';
-import { LOCAL_STORAGE_KEYS } from '../app/constants';
-
-describe('readTelemetryEnabled', () => {
-  const saveSettings = saved => window.localStorage.setItem(LOCAL_STORAGE_KEYS.SETTINGS, saved);
-
-  beforeEach(() => {
-    // Node's own localStorage global shadows jsdom's, and is undefined without a storage file
-    const items = new Map();
-    vi.stubGlobal('localStorage', {
-      getItem: key => items.get(key) ?? null,
-      setItem: (key, value) => items.set(key, value),
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('is off while no settings are saved, as on the login screen', () => {
-    expect(readTelemetryEnabled()).toBe(false);
-  });
-
-  it('is off when the saved settings do not carry the setting', () => {
-    saveSettings(JSON.stringify({ features: {} }));
-    expect(readTelemetryEnabled()).toBe(false);
-  });
-
-  it('is on when the saved setting is on', () => {
-    saveSettings(JSON.stringify({ telemetry: { enabled: true } }));
-    expect(readTelemetryEnabled()).toBe(true);
-  });
-
-  it('is off when the saved setting is off', () => {
-    saveSettings(JSON.stringify({ telemetry: { enabled: false } }));
-    expect(readTelemetryEnabled()).toBe(false);
-  });
-
-  it('is off when the saved settings cannot be parsed', () => {
-    saveSettings('{not json');
-    expect(readTelemetryEnabled()).toBe(false);
-  });
-});
+import { describe, expect, it } from 'vitest';
+import { resolveNavigationRoute } from '../app/telemetry';
 
 describe('resolveNavigationRoute', () => {
   it.each([

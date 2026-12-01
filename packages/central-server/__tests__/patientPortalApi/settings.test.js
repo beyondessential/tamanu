@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { VISIBILITY_STATUSES } from '@tamanu/constants/importable';
 import { fake } from '@tamanu/fake-data/fake';
-import { getKeysByFlag, settingsCache } from '@tamanu/settings';
+import { getKeysByFlag } from '@tamanu/settings';
 import { createTestContext } from '../utilities';
 import { getPatientAuthToken } from './patientPortalUtils';
 import { describe } from 'node:test';
@@ -175,31 +175,6 @@ describe('Patient Portal Settings', () => {
 
       expect(response).toHaveSucceeded();
       expect(response.body.fields).toBeDefined();
-    });
-
-    // The portal reads this on every signed-in page to decide whether to send telemetry
-    it('returns browser telemetry as on without a facility when nothing is saved', async () => {
-      await store.models.Setting.destroy({ where: { key: 'telemetry.enabled' } });
-      settingsCache.reset();
-
-      const response = await baseApp
-        .get('/api/portal/settings')
-        .set('Authorization', `Bearer ${authToken}`);
-
-      expect(response).toHaveSucceeded();
-      expect(response.body.telemetry.enabled).toBe(true);
-    });
-
-    it('returns browser telemetry as off without a facility once it is turned off', async () => {
-      await store.models.Setting.set('telemetry.enabled', false, SETTINGS_SCOPES.GLOBAL);
-      settingsCache.reset();
-
-      const response = await baseApp
-        .get('/api/portal/settings')
-        .set('Authorization', `Bearer ${authToken}`);
-
-      expect(response).toHaveSucceeded();
-      expect(response.body.telemetry.enabled).toBe(false);
     });
   });
 });

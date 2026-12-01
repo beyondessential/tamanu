@@ -102,7 +102,7 @@ export const PRE_IDEMPOTENCY_MUTATING_ROUTES = [
   {
     path: '/public/telemetry',
     reason:
-      'Unauthenticated ingest of browser performance telemetry; best-effort, and it runs before authentication, so there is no user or facility to scope a key to.',
+      'Unauthenticated pre-login ingest of browser performance telemetry; best-effort, and a key is scoped to a user and facility that do not exist yet.',
   },
 ];
 

@@ -30,7 +30,7 @@ publicRoutes.get('/ping', (_req, res) => {
 
 // spec: BTEL
 // Browser performance telemetry ingest for the admin panel (the web client that
-// talks to central's main API). Public, so a batch is accepted without a session;
+// talks to central's main API). Public so pre-login navigations are recorded;
 // central has no single facility, so rows are stored without one.
 publicRoutes.post(
   '/telemetry',
