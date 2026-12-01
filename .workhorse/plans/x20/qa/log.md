@@ -94,20 +94,29 @@ Still waiting, in order: file and fix the six security findings; diagnose why th
 
 | Id | Round | Severity | Kind | Finding | Status | Commit | Test |
 |---|---|---|---|---|---|---|---|
-| C2 | 1 | high | bug | Mobile's default encounter location can be the placeholder | fixed, re-check pending | 19e9667b2c | mobile `Encounter.defaultLocation.test.ts` (ran) |
-| S1 (C4) | 1 | medium | security | An admit racing a cancel both succeed | fixed, re-check pending | f15d33704d | `PreAdmission.test.js`: lets only one of an admit and a cancel made at once succeed |
-| S2 (C6) | 1 | medium | security | Triage and other creators can put an encounter in the placeholder | fixed, re-check pending | 5e0a5eb686, 29841e9b33 | `preAdmission.test.ts` model rule; `PreAdmission.test.js` POST /triage |
-| C1 | 1 | medium | bug | Encounter record printout shows a blank type for an admitted pre-admission | fixed, re-check pending | 6aad2412d2 | `EncounterRecordModalNotes.test.jsx` |
-| C3 | 1 | medium | bug | Check-in from a location booking cannot create a pre-admission | fixed, re-check pending | fe4d180baa | `EncounterForm.test.jsx` |
+| C2 | 1 | high | bug | Mobile's default encounter location can be the placeholder | fixed, re-checked | 19e9667b2c | mobile `Encounter.defaultLocation.test.ts` (ran) |
+| S1 (C4) | 1 | medium | security | An admit racing a cancel both succeed | fixed, re-checked | f15d33704d | `PreAdmission.test.js`: lets only one of an admit and a cancel made at once succeed |
+| S2 (C6) | 1 | medium | security | Triage and other creators can put an encounter in the placeholder | fixed, re-checked | 5e0a5eb686, 29841e9b33 | `preAdmission.test.ts` model rule; `PreAdmission.test.js` POST /triage |
+| C1 | 1 | medium | bug | Encounter record printout shows a blank type for an admitted pre-admission | fixed, re-checked | 6aad2412d2 | `EncounterRecordModalNotes.test.jsx` |
+| C3 | 1 | medium | bug | Check-in from a location booking cannot create a pre-admission | fixed, re-checked | fe4d180baa | `EncounterForm.test.jsx` |
 | S3, S4 | 1 | medium | security | System notes can be forged and the printout trusts them (predates the card) | follow-up, needs a card | | |
-| S5, S6, S9 | 1 | low | bug, coverage | Loose ends in the create and cancel guards | fixed, re-check pending | 04e4935989 | `PreAdmission.test.js` |
-| S7, S8 | 1 | low | security | Placeholder code not reserved; location guard before the permission check | fixed, re-check pending | 94380eb263 (cut off mid-batch, committed by Workhorse under a generic message; reviewed and its tests pass) | `LocationRoutes.test.js`, central `referenceDataManage.test.js`, `referenceDataImporter.test.js` |
+| S5, S6, S9 | 1 | low | bug, coverage | Loose ends in the create and cancel guards | fixed, re-checked | 04e4935989 | `PreAdmission.test.js` |
+| S7, S8 | 1 | low | security | Placeholder code not reserved; location guard before the permission check | fixed, re-checked | 94380eb263 (cut off mid-batch, committed by Workhorse under a generic message; reviewed and its tests pass) | `LocationRoutes.test.js`, central `referenceDataManage.test.js`, `referenceDataImporter.test.js` |
 | C7 | 1 | low | edge | Facilities made by upsert or bulkCreate get no placeholder | won't fix: generator and demo data only | | |
-| N1 | 1 | low | ui | Patient type and Referral source in the opposite order to the design | fixed, re-check pending | fe4d180baa | `EncounterForm.test.jsx` |
-| B1 | 1 | medium | bug | Encounter record shows "False" as the area for the placeholder location | fixed, re-check pending | 13726b9d07 | `EncounterRecordModalNotes.test.jsx` |
-| B3 | 1 | low | ui | Admit modal: Time of transfer and the location heading differ from the design | fixed, re-check pending | 9318aae19a | `MoveModal.preAdmission.test.jsx` |
+| N1 | 1 | low | ui | Patient type and Referral source in the opposite order to the design | fixed, re-checked | fe4d180baa | `EncounterForm.test.jsx` |
+| B1 | 1 | medium | bug | Encounter record shows "False" as the area for the placeholder location | fixed, re-checked | 13726b9d07 | `EncounterRecordModalNotes.test.jsx` |
+| B3 | 1 | low | ui | Admit modal: Time of transfer and the location heading differ from the design | fixed, re-checked | 9318aae19a | `MoveModal.preAdmission.test.jsx` |
 | B4 | 1 | medium | bug | A cancelled pre-admission still accepts notes, as any closed encounter does | needs decision (Edwin) | | |
 | F1 | 1 | low | coverage | The generic invoice test picked a pre-admission about one run in eight and failed | fixed | 4400711a1c | `PreAdmission.test.js`: with invoicing on opens an invoice on creation |
+| R1 | 1 | medium | bug | The race fix's `FOR UPDATE` lock made encounter edits wait behind child inserts | fixed, re-checked | 64c7ee2f81 | `PreAdmission.test.js`: does not wait for a transaction that only references the encounter row |
+| R2, R3, R4 | 1 | low | edge | A bad row could not be closed; reserved codes locked existing locations; mobile vaccine default | fixed, re-checked | ec64139453, 177a3b9496, c4c6fea28e | `preAdmission.test.ts`, `LocationRoutes.test.js`, central admin tests |
+| K2 | 1 | medium | edge | Parallel creates give several active encounters (predates the card) | follow-up, needs a card | | |
+| S5 | 1 | low | bug | Malformed facility id on an ordinary create gives a 500 (predates the card) | fix reverted at Edwin's request (9f1ef7c606); needs a card | | |
+| D2 | run 4, 1 | medium | bug | Procedure form defaults to the hidden placeholder location on a pre-admission | fixed, re-checked | 0c4eb0147a | `ProcedureModal.test.jsx` |
+| D9 | run 4, 1 | low | bug | History bar turned solid blue for other types with no patient status | fixed, re-checked | 6fa40cb9c7 | `PatientHistory.statusIndicator.test.jsx` |
+| D5, D6 | run 4, 1 | low | edge | No system note when the planned admission date changes; over-long reason fails late | fixed, re-checked | 2fe52b71cd, 7ac6071187, acdf941893 | `PreAdmission.test.js`, `CancelPreAdmissionModal.test.jsx` |
+| D1 | run 4, 1 | medium | bug | Fiji Medici report exports cancelled pre-admissions as visits | follow-up, needs a card | | |
+| F1 (final) | run 4, 2 | medium | bug | Web vaccine form defaults to the hidden placeholder location on a pre-admission | fixed | 107f4429e0 | `VaccineForm.locationDefaults.test.jsx` |
 
 ## Rounds
 
@@ -247,3 +256,62 @@ Observed, not chased: `Encounter.test.js` "should record referralSourceId when c
 - B3 to B6 were cut off with the agent, which could not be resumed; a fresh agent is finishing them (two stale tabs, the closed-encounter comparison, the never-walked cases, 1024 wide and keyboard only).
 
 In flight: fixer D (Sonnet: R1, R2, R3, R4; report `qa-r1-fixer-d.md`) and the browser agent for B3 to B6.
+
+## Scope decision, 1 December (Edwin)
+
+Edwin stopped the run to ask whether the changes were all the card's own. They were not entirely, and the boundary from here is: **fix only what pre-admission caused; a bug that predates the card, or a fix that changes shared code for every encounter type, is recorded as needing a card and left.** Briefs carry this boundary.
+
+- **Reverted (9f1ef7c606):** the facility check on every encounter create from 04e4935989. An ordinary create with a malformed facility id is a 500 again, as before the card; filed as needing a card. The check stays for a pre-admission create.
+- **Kept:** the row lock on `PUT /encounter/:id`, now `NO KEY UPDATE` (64c7ee2f81), because the admit-against-cancel race it closes is pre-admission's own.
+- **Decided:** a cancelled pre-admission accepts notes after it is closed, the same as other encounter types (B4 skipped). The spec's "Nothing further is recorded against it" reads more strictly than that; wording for when the spec is unlocked.
+- Asked to carry on, and to come to a close.
+
+Fixer D's four commits landed before a restart with no report written: R1 64c7ee2f81, R2 ec64139453, R3 177a3b9496, R4 c4c6fea28e. Verified afterwards by the orchestrator: `PreAdmission.test.js` 58 (54 after the revert removed four rows), `LocationRoutes.test.js` 12, `Encounter.test.js` 144, central `referenceDataManage.test.js` 96, `referenceDataImporter.test.js` 58, database `preAdmission.test.ts` 16, the mobile default-location test 2, lint clean.
+
+## Round 1 result (QA run 3)
+
+Could not be recorded with `report_round`: run 3 had ended on the card during the restarts. For the record: found critical 1, suggestion 9, nit 6. Fixed test-first and re-checked: C2, S1, S2, C1, C3, B1, B3, N1, S6, S9, S7, S8, R1, R2, R3, R4, F1. Skipped: C7 (generator and demo data only), B4 (Edwin's decision). Need a card (predate this one): S3 with S4 (system notes can be forged), K2 (parallel creates), S5 (malformed facility id on an ordinary create). All six charter flows passed in a real browser; every fix was seen in the browser at 4400711a1c or covered by a test seen to fail without it.
+
+## The pull request's own issues
+
+A pull request is open (#11880) and its first CI run failed in `@tamanu/central-server` shards 1 and 3: `CentralSyncManager.updateLookupTable`, `getOutgoingChanges` and `setupSnapshotForPull` tests each see one more sync record per facility than they expect, the placeholder location the `Facility` hook creates. This is the branch's own doing and is what the never-run full suites would have shown. A fixer (Sonnet) is updating those tests to leave the placeholder out of their counts, and naming the fallback colour the code-quality check flagged (`PATIENT_STATUS_COLORS[undefined]`, three comments; c8920c19f3).
+
+## Closing round (QA run 4, round 1): in flight
+
+Lean and by fresh eyes, scoped to the card's own behaviour:
+
+- Cold code review (Sonnet, given no earlier findings, only the known-and-left list): spec conformance bullet by bullet, the feature's own edge cases, untouched enumerations, the `system` status, the data layer, conventions. Report `qa-r2-cold-review.md`.
+- Browser (Sonnet) on lease ld95d03 at 9f1ef7c606: stale tabs, the closed-encounter comparison, the six never-walked cases, 1024 wide and keyboard only. Report `qa-r2-browser.md`, shots `shots/r2/`.
+
+### Rigs and disk
+
+- Closing round: free 26.5 GB; 1 lease (orchestrator); card use 5.8 GB of 10 (three builds; collect after this round); rig memory about 1 of 9 GB.
+
+## QA run 4: done
+
+**Round 1 (clean):** critical 0, suggestion 2, nit 2. Cold code review (`qa-r2-cold-review.md`): every spec bullet met in code; D2, D9, D5 and D6 fixed; D1 needs a card. Not filed: D3 (bed-fee nights before a backdated admission go to the placeholder: "known and left" in the plan, though it differs from triage, whose first location is a real ward), D4 (Time of transfer unbounded, as Admission date & time beside it is), D7 (cancel checks write on Encounter only: a plan decision), D8 (the same as C7). Browser (`qa-r2-browser.md`, shots `shots/r2/`, at 9f1ef7c606): two stale tabs end correctly both ways; a cancelled pre-admission is identical to a discharged clinic encounter for notes, vitals and forms; the six never-walked cases pass (link a booking, check-in disabled, absent from recently discharged, rows per page remembered, death closes it and it reads cancelled, the medication banner is pink); readable at 1024 wide; keyboard-only create works with a sound focus order. N1 (low, not filed): a stale tab's refusal shows in the shared "Please fix below errors" dialog.
+
+**Round 2 (clean, fresh eyes, Opus):** critical 0, suggestion 1, nit 0. `qa-r3-final.md`. All eleven fixes of the last batch hold, each compared with the base where rendering was at stake. F1 fixed (107f4429e0). Not filed: F2 (a death-closed pre-admission reads as cancelled: the plan accepts it), F3 (the model rule is not re-checked when a soft-deleted encounter is restored: no request path does that), F4 (an update can set a planned admission date on another encounter type: a crafted request only, and nothing shows it). The lock test's race timer went from 5 to 15 seconds (1e6cfce6e5).
+
+**Architecture (run once, Opus):** nothing worth changing before merge. Notes for later: "cancelled" is worked out inline in six places (an `isCancelledPreAdmission` helper would do); the placeholder is recognised by three signals (id prefix, code prefix, `system` status) that only the creation code keeps in step; `EncounterForm` duplicates two field blocks to swap their order; `getEncounterTypeColor` lives in `getPatientStatus.js`; three forms each special-case "do not default to the placeholder".
+
+**Test audit:** tests assert behaviour and pass under other timezones and a US locale. Fragile, left: the listing test asks for 100 rows at a facility where the file's earlier tests leave about 45 active pre-admissions, so it depends on the file's size.
+
+**The pull request's checks:** the first run's central sync failures are fixed (4b34d239d4); the code-quality comments are fixed (c8920c19f3); a facility shard then failed on the new planned-date note test, which expected a day-first date and met CI's US locale: fixed (acdf941893). One mobile failure was a timing flake in `callWithBackoff.spec.ts`, not this branch's.
+
+**Verified by hand:** the central migration's insert, run twice in a rolled-back transaction on a migrated central database with a bare facility, one already provisioned and one soft-deleted: one row added, then none, the existing one untouched, the row stamped for sync.
+
+**Still not verified, and why:**
+- Sync of a pre-admission between two facility servers and central (four test cases). The rig has both facilities; no round walked it. The placeholder location did sync down at seed, and the encounter sync path is unchanged.
+- A pre-admission for a patient in a sensitive network.
+- Mobile: history name and icon, and a real device sync. The mobile app does not run here; its model test for the default location ran.
+- FHIR for an admitted pre-admission and the PRENC display entry have no named test (active and cancelled do).
+- Cancelling with open tasks and medication administrations; an active pre-admission past its planned date staying active.
+- Feel and full accessibility lenses were not run; keyboard-only create and 1024 wide were.
+- The local machine's HTTP test client gives an occasional "socket hang up", which explains the single unexplained failures of `Encounter.test.js` seen earlier.
+
+**Refactor loop: not run.** The architecture pass found nothing that removes a risk, the pull request is open, and Edwin asked to come to a close. The notes above are its candidates if it is wanted.
+
+### Rigs and disk
+
+- At the end: free about 23 GB; 0 leases; two builds kept (4400711a, 9f1ef7c6), 2.6 GB; the test Postgres stopped; Node 26, the browser scripts, reports and screenshots stay in the card's work directory until the card lands.
