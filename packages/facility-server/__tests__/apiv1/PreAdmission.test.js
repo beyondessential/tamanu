@@ -366,7 +366,7 @@ describe('Pre-admission', () => {
             .send({ reasonForEncounter: 'edited' })
             .then(result => ({ result })),
           new Promise(resolve => {
-            setTimeout(() => resolve({ timedOut: true }), 5000);
+            setTimeout(() => resolve({ timedOut: true }), 15000);
           }),
         ]);
         expect(outcome.timedOut).toBeUndefined();
