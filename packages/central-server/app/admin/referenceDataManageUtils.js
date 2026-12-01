@@ -7,6 +7,7 @@ import {
   DRUG_UNIT_VALUES,
   MANAGEABLE_REFERENCE_DATA_TYPES,
   MEDICATION_DURATION_UNITS,
+  OTHER_REFERENCE_TYPES,
   REFERENCE_DATA_RELATION_TYPES,
   REFERENCE_TYPE_VALUES,
   REFERENCE_TYPES,
@@ -17,6 +18,7 @@ import {
   SUGGESTER_ENDPOINTS,
   TASK_FREQUENCY_UNIT,
   VISIBILITY_STATUSES,
+  isPreAdmissionLocationCode,
 } from '@tamanu/constants';
 import { DatabaseDuplicateError, InvalidOperationError } from '@tamanu/errors';
 import { getTemplateDoseLimitError, validateDrugLimits } from '@tamanu/shared/utils/medication';
@@ -349,6 +351,16 @@ export const assertValidEnumValues = (columns, data) => {
 export const assertNotSystemStatus = data => {
   if (data.visibilityStatus === VISIBILITY_STATUSES.SYSTEM) {
     throw new InvalidOperationError('Cannot set visibilityStatus to "system"');
+  }
+};
+
+// A facility's pre-admission placeholder location is created with this code, which is unique
+export const assertNotReservedLocationCode = (referenceDataType, data) => {
+  if (
+    referenceDataType === OTHER_REFERENCE_TYPES.LOCATION &&
+    isPreAdmissionLocationCode(data.code)
+  ) {
+    throw new InvalidOperationError('Cannot use a code reserved for system-managed locations');
   }
 };
 

@@ -15,3 +15,6 @@ export const getPreAdmissionLocationCode = (facilityId: string) =>
 
 export const isPreAdmissionLocationId = (locationId?: string | null) =>
   typeof locationId === 'string' && locationId.startsWith(PRE_ADMISSION_LOCATION_ID_PREFIX);
+
+export const isPreAdmissionLocationCode = (code?: string | null) =>
+  typeof code === 'string' && code.startsWith(PRE_ADMISSION_LOCATION_CODE_PREFIX);
