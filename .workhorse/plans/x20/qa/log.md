@@ -94,16 +94,20 @@ Still waiting, in order: file and fix the six security findings; diagnose why th
 
 | Id | Round | Severity | Kind | Finding | Status | Commit | Test |
 |---|---|---|---|---|---|---|---|
-| C2 | 1 | high | bug | Mobile's default encounter location can be the placeholder | fixing | | |
-| S1 (C4) | 1 | medium | security | An admit racing a cancel both succeed | fixing | | |
-| S2 (C6) | 1 | medium | security | Triage and other creators can put an encounter in the placeholder | fixing | | |
-| C1 | 1 | medium | bug | Encounter record printout shows a blank type for an admitted pre-admission | fixing | | |
-| C3 | 1 | medium | bug | Check-in from a location booking cannot create a pre-admission | fixing | | |
+| C2 | 1 | high | bug | Mobile's default encounter location can be the placeholder | fixed, re-check pending | 19e9667b2c | mobile `Encounter.defaultLocation.test.ts` (ran) |
+| S1 (C4) | 1 | medium | security | An admit racing a cancel both succeed | fixed, re-check pending | f15d33704d | `PreAdmission.test.js`: lets only one of an admit and a cancel made at once succeed |
+| S2 (C6) | 1 | medium | security | Triage and other creators can put an encounter in the placeholder | fixed, re-check pending | 5e0a5eb686, 29841e9b33 | `preAdmission.test.ts` model rule; `PreAdmission.test.js` POST /triage |
+| C1 | 1 | medium | bug | Encounter record printout shows a blank type for an admitted pre-admission | fixed, re-check pending | 6aad2412d2 | `EncounterRecordModalNotes.test.jsx` |
+| C3 | 1 | medium | bug | Check-in from a location booking cannot create a pre-admission | fixed, re-check pending | fe4d180baa | `EncounterForm.test.jsx` |
 | S3, S4 | 1 | medium | security | System notes can be forged and the printout trusts them (predates the card) | follow-up, needs a card | | |
-| S5, S6, S9 | 1 | low | bug, coverage | Loose ends in the create and cancel guards | fixing | | |
-| S7, S8 | 1 | low | security | Placeholder code not reserved; location guard before the permission check | fixing | | |
+| S5, S6, S9 | 1 | low | bug, coverage | Loose ends in the create and cancel guards | fixed, re-check pending | 04e4935989 | `PreAdmission.test.js` |
+| S7, S8 | 1 | low | security | Placeholder code not reserved; location guard before the permission check | fixed, re-check pending | 94380eb263 (cut off mid-batch, committed by Workhorse under a generic message; reviewed and its tests pass) | `LocationRoutes.test.js`, central `referenceDataManage.test.js`, `referenceDataImporter.test.js` |
 | C7 | 1 | low | edge | Facilities made by upsert or bulkCreate get no placeholder | won't fix: generator and demo data only | | |
-| N1 | 1 | low | ui | Patient type and Referral source in the opposite order to the design | fixing | | |
+| N1 | 1 | low | ui | Patient type and Referral source in the opposite order to the design | fixed, re-check pending | fe4d180baa | `EncounterForm.test.jsx` |
+| B1 | 1 | medium | bug | Encounter record shows "False" as the area for the placeholder location | fixed, re-check pending | 13726b9d07 | `EncounterRecordModalNotes.test.jsx` |
+| B3 | 1 | low | ui | Admit modal: Time of transfer and the location heading differ from the design | fixed, re-check pending | 9318aae19a | `MoveModal.preAdmission.test.jsx` |
+| B4 | 1 | medium | bug | A cancelled pre-admission still accepts notes, as any closed encounter does | needs decision (Edwin) | | |
+| F1 | 1 | low | coverage | The generic invoice test picked a pre-admission about one run in eight and failed | fixed | 4400711a1c | `PreAdmission.test.js`: with invoicing on opens an invoice on creation |
 
 ## Rounds
 
@@ -205,3 +209,17 @@ Fixes landed so far: C1 6aad2412d2, C3 and N1 fe4d180baa, C2 19e9667b2c (mobile 
 ### Rigs and disk
 
 - After the walk: free 24.8 GB (builds are refused below 20); 0 leases; card use 3.1 GB of 10; rig memory 0. Disk is the constraint on this machine: about three more builds fit.
+
+## Round 1: fixes in, checkpoint, re-check under way
+
+After another client restart, fixer A's last batch (S7, S8) was found committed by Workhorse as 94380eb263 with a generic message; the diff was read and is complete. Fixer A also found that the new model rule made `Encounter.test.js` fail at random, because the demo-data and populateDb random pickers could pick the placeholder location: fixed in 29841e9b33. A flake this branch had introduced (the generic invoice test picking a pre-admission) is fixed in 4400711a1c, which also covers a pre-admission's invoice directly.
+
+**Checkpoint at 4400711a1c:** lint 0 errors (the same 3 warnings). Facility `PreAdmission.test.js` 57, `LocationRoutes.test.js` 11, `Encounter.test.js` 144 (7 todo), `Triage.test.js` 30, `Patient.test.js` 20 (20 todo). Central `referenceDataManage.test.js` 95, `referenceDataImporter.test.js` 56, `referenceDataExporter.test.js` 33, FHIR `Encounter.test.js` 20. Database `preAdmission.test.ts` 14. Web, the ten files the branch touches, 55. Mobile `Encounter.defaultLocation.test.ts` 2. `fake-data` 3. One unexplained single failure of `Encounter.test.js` was seen by the flake fixer on its first run and not again in twelve more; not captured. The full suites are still not run.
+
+Pushed. In flight: the server re-check (Opus, `qa-r1-recheck-server.md`, scratch checkout `r1-recheck`) and the browser re-check on lease lf78e24 at 4400711a1c (Sonnet, brief `briefs/r1-browser-recheck.md`, report `qa-r1-browser-recheck.md`, shots `shots/r1b/`), which also breaks the flows (double submit, stale tabs, reload, keyboard, narrow) and walks the cases never yet walked.
+
+Test cases: 42 more ticked from the browser walk, each naming its screenshots. 24 remain unticked.
+
+### Rigs and disk
+
+- Round 1 re-check: free 27.2 GB; 1 lease (orchestrator); card use 4.5 GB of 10; rig memory about 1.2 of 9 GB. Two builds kept (3338aeb9, 4400711a).
