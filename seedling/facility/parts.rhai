@@ -12,7 +12,8 @@ let configure = |c| {
         .env("DISK_PATH", "/")
         .env("LOG_CONSOLE_LEVEL", "http")
         .env("MIGRATE_ON_STARTUP", "false")
-        .env("SYNC_API_URL", "http://localmount:3004");
+        .env("SYNC_API_HOST", "http://localmount")
+        .env("SYNC_API_PORT", "3004");
     if canonical_url.is_set() {
         c.env("CANONICAL_HOST_NAME", canonical_url.value());
     }
