@@ -90,16 +90,16 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Cancel without write access to encounters: forbidden [PreAdmission.test.js: is forbidden without write access to encounters]
 - [x] After cancelling, a new encounter can be created for the patient (verifies spec: PREADM) [PreAdmission.test.js: lets a new encounter be created afterwards]
 - [x] A cancelled pre-admission offers only the encounter record, no actions [views/patients/EncounterActions.preAdmission.test.jsx: offers only Encounter record once cancelled]
-- [ ] Open a cancelled pre-admission: everything recorded against it is still viewable and nothing new can be recorded
+- [x] Open a cancelled pre-admission: everything recorded against it is still viewable, and it accepts notes and vitals as any closed encounter does (decided 1 December: the same as other encounter types) [browser, QA closing round at 9f1ef7c606: shots/r2/62-*, n4-*; identical to a discharged clinic encounter]
 - [x] Admit and cancel posted at once: exactly one succeeds, the other gets a client error, and the encounter is never an ended admission; the loser of two cancels at once also gets a client error [PreAdmission.test.js: lets only one of an admit and a cancel made at once succeed; writes one discharge and one note when cancelled twice at once]
 - [x] Edit an ordinary encounter while another transaction holds a key-share lock on its row (as inserting a child row does): the edit is not blocked [PreAdmission.test.js: does not wait for a transaction that only references the encounter row]
 - [x] Cancel an encounter that is gone by the time it is locked: not found, not a 500 [PreAdmission.test.js: is not found when the encounter is gone by the time it is locked]
 - [ ] Cancel a pre-admission with open tasks and medication administrations: tasks end and administration records are cleaned up as on discharge
-- [ ] A cancelled pre-admission does not appear in recently discharged patients
+- [x] A cancelled pre-admission does not appear in recently discharged patients [browser, QA closing round at 9f1ef7c606: shots/r2/n5b-recently-discharged]
 
 ## Location bookings
 
-- [ ] Open the location booking drawer for a patient with an active pre-admission and use Link encounter: the pre-admission is listed with their other encounters, and linking it saves (verifies spec: PREADM)
+- [x] Open the location booking drawer for a patient with an active pre-admission and use Link encounter: the pre-admission is listed with their other encounters, and linking it saves (verifies spec: PREADM) [browser, QA closing round at 9f1ef7c606: shots/r2/n5a-*]
 
 ## Pre-admission listing
 
@@ -113,7 +113,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Search, open a patient, return to the listing: the search fields are kept (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/74, 75]
 - [x] Click a row: the patient's summary page opens [browser, QA round 1 at 3338aeb920: shots/r1/74]
 - [x] Recently viewed patients with an active pre-admission show above the search [browser, QA round 1 at 3338aeb920: shots/r1/70]
-- [ ] Change the page size, leave and return: the choice is remembered
+- [x] Change the page size, leave and return: the choice is remembered [browser, QA closing round at 9f1ef7c606: shots/r2/n5b-*]
 - [x] The Pre-admissions item appears in the admin panel's facility sidebar layout settings under Patients [browser, QA round 1 at 3338aeb920: shots/r1/81]
 - [x] A patient with an active pre-admission is not a current patient in bed management [PreAdmission.test.js: is left out of the current patients of bed management]
 
@@ -137,7 +137,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Pink shows in the encounter view header and top bar dot [browser, QA round 1 at 3338aeb920: shots/r1/10]
 - [x] Pink shows in the sidebar [browser, QA round 1 at 3338aeb920: shots/r1/70]
 - [x] Pink shows in recently viewed patients [browser, QA round 1 at 3338aeb920: shots/r1/70]
-- [ ] The medication pane colours a pre-admission patient pink, and a patient with an existing type keeps their colour
+- [x] The medication pane colours a pre-admission patient pink, and a patient with an existing type keeps their colour [browser, QA closing round at 9f1ef7c606: shots/r2/n5c-medication-tab (the pre-admission half; existing types by `utils/getEncounterTypeColor.test.js`)]
 
 ## Placeholder location
 
@@ -166,8 +166,8 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] With the feature off and a pre-admission active, cancel it: succeeds (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/92]
 - [x] With the feature off and a pre-admission active, the Pre-admissions sidebar item is absent but the patient summary still shows the encounter [browser, QA round 1 at 3338aeb920: shots/r1/86, 88]
 - [x] Switch the feature on: the option, listing and sidebar item appear, and each facility has its placeholder (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/93, 94; the placeholder read back over the facility API]
-- [ ] A patient dies while a pre-admission is active: the pre-admission closes and reads as cancelled
-- [ ] Appointment check-in is disabled while a pre-admission is active
+- [x] A patient dies while a pre-admission is active: the pre-admission closes and reads as cancelled [browser, QA closing round at 9f1ef7c606: shots/r2/n5d-*]
+- [x] Appointment check-in is disabled while a pre-admission is active [browser, QA closing round at 9f1ef7c606: shots/r2/n5a-checkin-hover (check-in from a location booking; disabled with "Patient already admitted")]
 - [ ] An active pre-admission whose planned date has passed stays active (not auto-discharged)
 
 ## Sync and other facilities
@@ -191,6 +191,6 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 
 ## Central migration
 
-- [ ] Run the central migration against a database with existing facilities: each gets a placeholder location
-- [ ] Run it a second time: no duplicates, no error
-- [ ] Run it where a facility already has the placeholder: the row is left as it is
+- [x] Run the central migration against a database with existing facilities: each gets a placeholder location [manual run, 1 December: the migration's insert executed twice in a rolled-back transaction on a migrated central test database holding a bare facility, one already provisioned and one soft-deleted]
+- [x] Run it a second time: no duplicates, no error [manual run, 1 December: the migration's insert executed twice in a rolled-back transaction on a migrated central test database holding a bare facility, one already provisioned and one soft-deleted]
+- [x] Run it where a facility already has the placeholder: the row is left as it is [manual run, 1 December: the migration's insert executed twice in a rolled-back transaction on a migrated central test database holding a bare facility, one already provisioned and one soft-deleted]
