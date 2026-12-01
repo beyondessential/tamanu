@@ -78,7 +78,7 @@ const preAdmission = {
   diets: [{ id: 'diet-1' }],
 };
 
-const renderModal = () =>
+const renderModal = ({ encounter = preAdmission } = {}) =>
   render(
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <QueryClientProvider client={new QueryClient()}>
@@ -90,7 +90,7 @@ const renderModal = () =>
                   <MoveModal
                     open
                     onClose={() => {}}
-                    encounter={preAdmission}
+                    encounter={encounter}
                     newEncounterType="admission"
                   />
                 </TranslationProvider>
@@ -177,4 +177,34 @@ describe('MoveModal submission from a pre-admission', () => {
       expect(body).not.toHaveProperty('locationGroupId');
     },
   );
+});
+
+describe('MoveModal layout for admitting a pre-admission', () => {
+  beforeEach(() => {
+    settings['features.patientPlannedMove'] = false;
+  });
+
+  it('puts Time of transfer above Patient care and words the location section for confirming', () => {
+    renderModal();
+
+    const timeOfTransfer = screen.getByText('Time of transfer');
+    const patientCare = screen.getByText('Patient care');
+    expect(
+      timeOfTransfer.compareDocumentPosition(patientCare) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    expect(screen.getByText('Location')).toBeTruthy();
+    expect(screen.getByText('Confirm or select the patient location below.')).toBeTruthy();
+    expect(screen.queryByText('Move location')).toBeNull();
+    expect(screen.queryByText('Select new patient location.')).toBeNull();
+  });
+
+  it('keeps the move wording and adds no Time of transfer for another type being admitted', () => {
+    renderModal({ encounter: { ...preAdmission, encounterType: 'triage' } });
+
+    expect(screen.getByText('Move location')).toBeTruthy();
+    expect(screen.getByText('Select new patient location.')).toBeTruthy();
+    expect(screen.queryByText('Confirm or select the patient location below.')).toBeNull();
+    expect(screen.queryByText('Time of transfer')).toBeNull();
+  });
 });

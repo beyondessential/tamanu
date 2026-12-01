@@ -109,10 +109,17 @@ const MoveLocationField = ({ name, isRequired = false }) => {
 const BasicMoveFields = ({ isRequired }) => (
   <>
     <SectionDescription>
-      <TranslatedText
-        stringId="patient.encounter.movePatient.location.description"
-        fallback="Select new patient location."
-      />
+      {isRequired ? (
+        <TranslatedText
+          stringId="patient.encounter.movePatient.location.confirmDescription"
+          fallback="Confirm or select the patient location below."
+        />
+      ) : (
+        <TranslatedText
+          stringId="patient.encounter.movePatient.location.description"
+          fallback="Select new patient location."
+        />
+      )}
     </SectionDescription>
     <StyledFormGrid columns={2} data-testid="formgrid-wyqp">
       <MoveLocationField name="locationId" isRequired={isRequired} />
@@ -479,6 +486,23 @@ export const MoveModal = React.memo(({ open, onClose, encounter, newEncounterTyp
                   encounterType={encounter.encounterType}
                   newEncounterType={newEncounterType}
                 />
+                {isPreAdmission && (
+                  <StyledFormGrid columns={2} data-testid="formgrid-time-of-transfer">
+                    <Field
+                      name="submittedTime"
+                      component={DateTimeField}
+                      label={
+                        <TranslatedText
+                          stringId="encounter.modal.movePatient.timeOfTransfer.label"
+                          fallback="Time of transfer"
+                        />
+                      }
+                      required
+                      saveDateAsString
+                      data-testid="field-time-of-transfer"
+                    />
+                  </StyledFormGrid>
+                )}
                 <StyledFormSeparatorLine />
               </>
             )}
@@ -495,21 +519,6 @@ export const MoveModal = React.memo(({ open, onClose, encounter, newEncounterTyp
               />
             </SectionDescription>
             <StyledFormGrid columns={2} data-testid="formgrid-wyqp">
-              {isPreAdmission && (
-                <Field
-                  name="submittedTime"
-                  component={DateTimeField}
-                  label={
-                    <TranslatedText
-                      stringId="encounter.modal.movePatient.timeOfTransfer.label"
-                      fallback="Time of transfer"
-                    />
-                  }
-                  required
-                  saveDateAsString
-                  data-testid="field-time-of-transfer"
-                />
-              )}
               <Field
                 name="examinerId"
                 component={DynamicSelectField}
@@ -539,12 +548,23 @@ export const MoveModal = React.memo(({ open, onClose, encounter, newEncounterTyp
             </StyledFormGrid>
             <StyledFormSeparatorLine />
             <SectionHeading>
-              <TranslatedText
-                stringId="patient.encounter.modal.movePatient.section.basic.heading"
-                fallback="Move location"
-              />
+              {isPreAdmission ? (
+                <TranslatedText
+                  stringId="patient.encounter.modal.movePatient.section.confirmLocation.heading"
+                  fallback="Location"
+                />
+              ) : (
+                <TranslatedText
+                  stringId="patient.encounter.modal.movePatient.section.basic.heading"
+                  fallback="Move location"
+                />
+              )}
             </SectionHeading>
-            {enablePatientMoveActions ? <PlannedMoveFields /> : <BasicMoveFields isRequired={isPreAdmission} />}
+            {enablePatientMoveActions ? (
+              <PlannedMoveFields />
+            ) : (
+              <BasicMoveFields isRequired={isPreAdmission} />
+            )}
             {isAdmittingToHospital && <HospitalAdmissionFields />}
             <ModalFormActionRow
               onConfirm={submitForm}
