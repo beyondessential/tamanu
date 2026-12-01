@@ -408,7 +408,7 @@ describe('CentralSyncManager.setupSnapshotForPull', () => {
 
         const centralSyncManager = await initializeCentralSyncManager({
           sync: {
-            lookupTable: { enabled: lookupTableEnabled },
+            lookupTable: { enabled: lookupTableEnabled, avoidRepull: true },
             maxRecordsPerSnapshotChunk: DEFAULT_MAX_RECORDS_PER_SNAPSHOT_CHUNKS,
           },
         });
@@ -1313,6 +1313,7 @@ describe('CentralSyncManager.setupSnapshotForPull', () => {
         sync: {
           lookupTable: {
             enabled: true,
+            avoidRepull: true,
           },
           maxRecordsPerSnapshotChunk: DEFAULT_MAX_RECORDS_PER_SNAPSHOT_CHUNKS,
         },
