@@ -109,3 +109,45 @@ Done since the last note:
 Rig diagnosis, corrected: the lease never reached `serve`. It sits in `seed`, at `provision`, after "Importing data definitions from workbook". The import is not hung: Postgres shows one `INSERT` after another, each waiting on `WalSync`, so every row pays a slow disk sync. It was still importing after ten minutes when the restart arrived, and the lease was released. The template is seeded once per commit, so each new commit pays this again. Next: let one seed run to the end alone and time it, or speed it up for the rig only (for example `synchronous_commit = off` on the rig's template database, set in `seed` before `provision`).
 
 Still waiting, in order: get a lease up at the current head; walk the six jobs in a browser; the refactor loop (no round begun).
+
+## Moved to a second machine (macOS), QA loop run 3
+
+The card is now checked out on a different device: an 18 GB Mac, not the 16 GB Linux guest the notes above were written on. Paths, Postgres and the rig cache above do not apply here. What does:
+
+- **Node:** the Mac has Node 24 and 25 only, and the rig recipe refuses anything but the `.nvmrc` major (26). Node 26.14.0 is unpacked in the card's work directory (`node-dl/node-v26.14.0-darwin-arm64/bin`, checksum verified against nodejs.org); put it first on `PATH` for every `workhorse-local rig lease`, `npm ci` and test run.
+- **npm 11.21** skips install scripts by default (`bcrypt` is the only one named; it ships prebuilds, so nothing is lost).
+- **Browser:** system Chrome through `playwright-core` (`CHANNEL=chrome`), installed in the work directory under `browser/`. Smoke test passed.
+- **Rig:** first build at 3338aeb920 on this machine. The `synchronous_commit = off` change to `seed` is in that commit.
+- **Load rule here:** one rig lease held by the orchestrator, at most one browser agent and one test-running agent at a time, read-only review agents beside them.
+- QA loop run 3 was started with `start_loop` (Standard, cap 8). No rejections on the card.
+
+### Rigs and disk
+
+- Round 1 start: free 32.6 GB; 1 lease (orchestrator); card use 1.3 GB of 10 GB; rig memory 1.0 of 9 GB.
+
+## Wound up for a client restart (run 3, round 1 not finished)
+
+Nothing is running: no agents, no lease, the throwaway test Postgres is stopped. **Round 1 has not been triaged or reported**, and no finding of it is filed yet.
+
+How to bring things back up on this machine (work directory `W` is what `workhorse-local rig workdir` prints):
+
+- Node 26 first on PATH: `export PATH=$W/node-dl/node-v26.14.0-darwin-arm64/bin:$PATH`. The worktree's dependencies are installed.
+- Test Postgres: `/opt/homebrew/opt/postgresql@17/bin/pg_ctl -D $W/pg -l $W/pg.log start` (port 55432, user and password `tamanu`; databases `tamanu-facility-test`, `-facility-test-b`, `-central-test`, `-database-test`). A server test file: `DATABASE_URL="postgresql://tamanu:tamanu@127.0.0.1:55432/tamanu-facility-test" npm run --workspace @tamanu/facility-server test -- <path>`. Stop it with `pg_ctl -D $W/pg stop` when done.
+- Rig: the build at 3338aeb920 is `ready`, so `workhorse-local rig lease --holder qa-loop/orchestrator --ttl 4h` only starts servers (about three minutes). Accounts: `admin@tamanu.io` / `admin`.
+- Browser: `$W/browser` has `playwright-core`; launch with `channel: 'chrome'`.
+
+Baseline on this machine: lint 0 errors (the same 3 warnings); `PreAdmission.test.js` 49 of 49; the ten web test files the branch touches 46 of 46. The full suites are still not run.
+
+**The app has now been seen running.** The rig came up at 3338aeb920, both facilities have their placeholder location, and the location suggester does not offer it.
+
+Round 1 lenses:
+
+- **Browser walk (Sonnet): cut off partway, no report written.** Forty screenshots in `$W/shots/r1/`, scripts in `$W/browser/`, brief in `$W/briefs/r1-browser.md`. Jobs 1 and 2 were walked (create, summary, encounter view, note, vitals, form, prescription, MAR, overflow menu); jobs 3 to 6 (admit, cancel and edit, listing, setting on and off) were not. The orchestrator looked at the job 1 shots and the encounter view: they match the Figma files, with one nit seen (Referral source and Patient type are in the opposite order to the design on the create form). Shots 11 to 26 have not been looked at. Relaunch from job 3; job 2's shots still need a look.
+- **Correctness review (Sonnet): done,** `$W/qa-r1-correctness.md`, all traced: C1 medium (encounter record printout shows a blank type for an admitted pre-admission; the plan's case-insensitive match was never built), C2 medium (mobile's default encounter location is an unfiltered `findOne` and can be the placeholder; confirmed by reading `packages/mobile/App/models/Encounter.ts`), C3 medium (check-in from a location booking passes `locationId`, so creating a pre-admission there is refused), and five lows (C4 admit against cancel race, C5 referral Admit offers Pre-admission, C6 triage route unguarded, C7 facilities made by upsert or bulkCreate get no placeholder, C8 pharmacy default prescription type).
+- **Security re-check (Opus): done,** `$W/qa-r1-security-recheck.md` (S1 to S9), run in the scratch checkout `sec-recheck` with probe tests kept there. Every fix's test fails without its fix. Fixes 3, 4 and 5 hold. Not closed: S1 medium (an admit sent with a cancel leaves a cancelled pre-admission retyped and moved, 15 of 15; same as C4, so it is reproduced and is a medium), S2 medium (`POST /triage` can put an encounter in the placeholder; same as C6), S3 medium (editing Reason for encounter still forges a type-change line in the printout), S4 medium (anyone who can write notes can post a system-type note; predates this card), and lows S5 to S9.
+
+Next, in order: read the security re-check report in full; triage C and S together (C4 with S1, C6 with S2; a model-level rule that only a pre-admission sits in a placeholder location would close S2, C6 and part of C2 in one place); file the confirmed findings and call `set_triage`; relaunch the browser walk from job 3; fixers with tests first; re-check; `report_round`. Then the remaining lenses (edge cases, API adversary, feel, accessibility, architecture, test audit, neighbours), and the refactor loop after the QA loop.
+
+### Rigs and disk
+
+- At wind-up: free about 31 GB; 0 leases; card use 1.3 GB build plus a 1.3 GB scratch checkout (`sec-recheck`, still needed for its probe tests); rig memory 0.
