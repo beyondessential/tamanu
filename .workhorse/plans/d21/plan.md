@@ -21,6 +21,7 @@ The deploy line in the PR body reads:
 - Tick the box by editing the body text, changing `[ ]` to `[x]` and adding the options in the same save. Clicking the rendered checkbox saves at once and deploys with the default options, which provisions the standard reference data, two facility servers and a 4 hour TTL.
 - Changing the options on a running deploy redeploys onto the same database, and provisioning only adds. To start clean, untick, wait for the site to stop responding, then tick again.
 - Each push runs CD twice, once on `push` and once on `pull_request`, and only one of the two deploys. A failure in the other is not necessarily a failure to deploy: check which run carries the `Deploy workhorse-d21` job before reading anything into it.
+- CI fails here now and then on `BedFee.test.js`, from a clock race on main rather than anything on this branch, and the same commit passes on a re-run. CD is a separate workflow, so it does not hold up the deploy. Filed as an issue wanting a card.
 
 ## Seeded on the site
 
