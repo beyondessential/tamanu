@@ -315,3 +315,11 @@ Lean and by fresh eyes, scoped to the card's own behaviour:
 ### Rigs and disk
 
 - At the end: free about 23 GB; 0 leases; two builds kept (4400711a, 9f1ef7c6), 2.6 GB; the test Postgres stopped; Node 26, the browser scripts, reports and screenshots stay in the card's work directory until the card lands.
+
+## Rebased onto main, and mirrored to workhorse/d21 (1 December)
+
+At Edwin's request the branch was rebased onto `origin/main` (five commits in: the Workhorse framework files removed, a program registry fix, redux replaced by an auth context in the web app, the Medici report's history ordering, and a labs print refactor that also fixed the rig recipe's key file and signing secrets). Three of this branch's rig commits (a48ae0f5f4, 2a37d9d3c9, 3338aeb920) duplicated that rig fix and were dropped; `.workhorse/rig/lib.sh` is now main's, and the branch still adds only the pre-admission setting in the rig's provisioning and the faster seed. No other conflict. Soft-conflict check: none of the files this branch touches use redux; the tree differs from the pre-rebase head only where main changed. After the rebase: the whole web suite 1086 of 1086, `PreAdmission.test.js` 56, `Encounter.test.js` 144, `LocationRoutes.test.js` 12, central sync, Manage and FHIR files green, lint 0 errors. Force-pushed with lease; head be957f432a, 100 commits on main.
+
+All 100 commits were then cherry-picked, subjects unchanged and with no conflict, onto `workhorse/d21` (the Columba demo auto-deploy, pull request #11879), which sits on an older main (f6f1dad4ec); pushed as c6240e1770. Its tree matches this branch apart from main's three newer commits and D21's own plan file.
+
+**Keeping d21 in step:** active work stays on this branch. After pushing a fix here, cherry-pick the new commits (everything after be957f432a, or after the last one carried) onto `origin/workhorse/d21` in a temporary detached worktree and push with `git push origin HEAD:workhorse/d21`. If this branch is rebased again, its shas change: match commits to d21's by subject, not by sha.
