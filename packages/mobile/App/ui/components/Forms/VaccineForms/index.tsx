@@ -8,6 +8,7 @@ import * as Yup from 'yup';
 import { Database } from '~/infra/db';
 import type { ScheduledVaccine } from '~/models/ScheduledVaccine';
 import type { InjectionSiteType } from '~/types';
+import { EncounterType } from '~/types/IEncounter';
 import { useSettings } from '~/ui/contexts/SettingsContext';
 import { useTranslation } from '~/ui/contexts/TranslationContext';
 import { VaccineStatus } from '~/ui/helpers/patient';
@@ -105,8 +106,12 @@ export const VaccineForm = ({
         return { locationId: initialValues.locationId, departmentId: initialValues.departmentId };
       }
       const { models } = Database;
+      const currentEncounter = await models.Encounter.getCurrentEncounterForPatient(patientId);
+      // A pre-admission's location is a hidden placeholder, so it is never a default
       const { locationId, departmentId } =
-        (await models.Encounter.getCurrentEncounterForPatient(patientId)) ??
+        (currentEncounter?.encounterType === EncounterType.PreAdmission
+          ? null
+          : currentEncounter) ??
         (await models.Setting.getByKey<VaccinationDefaults>(SETTING_KEYS.VACCINATION_DEFAULTS)) ??
         {};
       return { locationId, departmentId };
