@@ -4,6 +4,7 @@ import {
   encounterTypeNoteMatcher,
   expandCombinedNotes,
   extractEncounterTypeHistory,
+  extractLocationHistory,
   locationNoteMatcher,
 } from '../../app/components/PatientPrinting/modals/EncounterRecordModal';
 
@@ -55,5 +56,22 @@ describe('Encounter record type history', () => {
       'surveyResponse',
       'clinic',
     ]);
+  });
+});
+
+describe('Encounter record location history', () => {
+  // The pre-admission placeholder location has no area, so its name has no "Area, " part
+  it('gives a location with no area a blank area, never false', () => {
+    const notes = expandCombinedNotes(
+      [note('• Changed location from ‘Pre-admission’ to ‘Emergency Department, Bed 1’')],
+      locationNoteMatcher,
+    );
+    const history = extractLocationHistory(notes, { startDate: '2026-01-01 09:00:00' });
+
+    expect(history).toHaveLength(2);
+    expect(history[0].newLocationGroup).toBeNull();
+    expect(history[0].newLocation).toBe('pre-admission');
+    expect(history[1].newLocationGroup).toBe('emergency department');
+    expect(history[1].newLocation).toBe('bed 1');
   });
 });
