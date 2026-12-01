@@ -18,7 +18,7 @@ import { useApi } from '../api';
 import { TranslatedText } from './Translation/TranslatedText';
 import { trimToDate } from '@tamanu/utils/dateTime';
 import { foreignKey, optionalForeignKey } from '../utils/validation';
-import { FORM_TYPES } from '@tamanu/constants';
+import { FORM_TYPES, isPreAdmissionLocationId } from '@tamanu/constants';
 import { useAuth } from '../contexts/Auth';
 import { ProcedureAdditionalData } from '../forms/ProcedureForm/ProcedureAdditionalData';
 import { DataFetchingProgramsTable } from '../components/ProgramResponsesTable';
@@ -69,6 +69,16 @@ const useProcedureProgramResponsesQuery = (patientId, procedureId, refreshCount)
     { enabled: Boolean(procedureId) },
   );
 };
+
+// A pre-admission's location is a hidden placeholder the location field cannot show, so a new
+// procedure on one starts with no location and the user chooses.
+export const getNewProcedureLocationDefaults = encounter =>
+  isPreAdmissionLocationId(encounter.locationId)
+    ? {}
+    : {
+        locationId: encounter.locationId,
+        locationGroup: encounter.location?.locationGroup?.id,
+      };
 
 export const ProcedureModal = ({
   onClose,
@@ -310,8 +320,7 @@ export const ProcedureModal = ({
               physicianId: currentUser.id,
               assistantClinicianIds: [],
               departmentId: encounter.departmentId,
-              locationId: encounter.locationId,
-              locationGroup: encounter.location?.locationGroup?.id,
+              ...getNewProcedureLocationDefaults(encounter),
             }
       }
       formType={procedureId ? FORM_TYPES.EDIT_FORM : FORM_TYPES.CREATE_FORM}

@@ -43,6 +43,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Submit a form response against a pre-admission planned for next month: saved and shown on the encounter (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/19]
 - [x] Record vitals, as if reported from home, against a pre-admission planned for next month: saved and shown on the Vitals tab (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/14]
 - [x] Open the medication administration view on a pre-admission planned for next month: the dates shown include today [browser, QA round 1 at 3338aeb920: shots/r1/25]
+- [x] A new procedure on a pre-admission has no default location or area, so the user must choose; any other encounter keeps its location and area as the default [components/ProcedureModal.test.jsx: leaves the location unset for an encounter at the pre-admission placeholder; defaults to the encounter's location and area for an ordinary encounter]
 
 ## Viewing and editing
 
