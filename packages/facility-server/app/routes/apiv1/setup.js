@@ -10,10 +10,9 @@ import {
   FACT_SYNC_EMAIL,
   FACT_SYNC_PASSWORD,
   FACT_FACILITY_IDS,
-  FACT_SETTINGS_PSK,
 } from '@tamanu/constants';
 import { log } from '@tamanu/shared/services/logging';
-import { clearSettingsPskCache } from '@tamanu/shared/utils/crypto';
+import { storeSettingsPsk } from '@tamanu/shared/utils/crypto';
 
 import {
   getDeclaredFacilityIds,
@@ -211,10 +210,7 @@ export const setupSyncHandler = asyncHandler(async (req, res) => {
     // with the sync credentials. An older central doesn't send it, and pullSettingsPsk picks it
     // up on a later sync.
     if (syncCredentials.settingsPsk) {
-      await LocalSystemSecret.setIfAbsent(FACT_SETTINGS_PSK, syncCredentials.settingsPsk);
-      // The server keeps running after setup: drop any key buffer cached from the
-      // legacy config fallback so reads pick up the pulled PSK without a restart.
-      clearSettingsPskCache();
+      await storeSettingsPsk(LocalSystemSecret, syncCredentials.settingsPsk);
     }
   });
 

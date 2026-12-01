@@ -169,14 +169,6 @@ export function setSettingsPskSource(source) {
   settingsPskKeyBufferPromise = null;
 }
 
-/**
- * Forget the cached key so the next read looks the PSK up again. Used when the PSK is stored on a
- * server that is already running, which may have cached the key from config.
- */
-export function clearSettingsPskCache() {
-  settingsPskKeyBufferPromise = null;
-}
-
 // Local secrets store is the source of truth. The legacy crypto.settingsPsk config
 // value covers deployments that haven't converged yet, and goes away once the store
 // is guaranteed populated.
@@ -242,8 +234,16 @@ async function resolveOrGeneratePsk() {
  */
 export async function ensureSettingsPsk(localSystemSecret) {
   if (await localSystemSecret.get(FACT_SETTINGS_PSK)) return;
-  const psk = await resolveOrGeneratePsk();
+  await storeSettingsPsk(localSystemSecret, await resolveOrGeneratePsk());
+}
+
+/**
+ * Stores the settings PSK unless one is already stored, and forgets the cached key so the next
+ * read looks it up again. The server may be running and have cached a key from the config fallback.
+ */
+export async function storeSettingsPsk(localSystemSecret, psk) {
   await localSystemSecret.setIfAbsent(FACT_SETTINGS_PSK, psk);
+  settingsPskKeyBufferPromise = null;
 }
 
 /** Reads and decrypts a secret stored in the settings table. */
@@ -382,7 +382,7 @@ export async function readConfigKeyFile() {
       [
         `The key file at ${keyFilePath} (config crypto.keyFile) is the development key published in the Tamanu repository, which only development environments use (NODE_ENV is ${process.env.NODE_ENV ?? 'unset'}).`,
         PROVIDE_KEY_ADVICE,
-        "Once the server has a key of its own, the next upgrade re-encrypts its stored secrets from the development key under that key.",
+        'Once the server has a key of its own, the next upgrade re-encrypts its stored secrets from the development key under that key.',
       ].join('\n'),
     );
   }
