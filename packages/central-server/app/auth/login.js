@@ -70,7 +70,7 @@ const recordStorageEncryption = async (device, reported) => {
       storageEncryption: JSON.stringify(reported).slice(0, 64),
     });
   }
-  if (device && storageEncryption) {
+  if (device && storageEncryption && storageEncryption !== device.storageEncryption) {
     await device.update({ storageEncryption });
   }
 };
