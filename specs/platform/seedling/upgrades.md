@@ -4,13 +4,13 @@ id: SDUPG
 
 # Upgrading under a Seedling definition
 
-Applies to the version parameter of Tamanu's [Seedling definitions](overview.md), which versions it accepts, and the upgrade that changing it performs.
+Applies to the version parameter of Tamanu's [Seedling definitions](overview.md), which versions it accepts, the upgrade that changing it performs, and how the database moves to a newer PostgreSQL version.
 
 ## Version parameter
 
 - A definition's version parameter names the Tamanu build its server runs, by the tag of that build's images.
 - A [published definition](publishing.md#published-version) defaults its version to the build it was published with. A definition run from the repository has no default, and its version must be set.
-- A published definition accepts any release in the same minor version as the build it was published with, older or newer, and that build itself. A build that is not a release is in the minor of the Tamanu version it carries.
+- A published definition accepts any release in the same minor version as the release it was published with, older or newer.
 - A published definition refuses a version in any other minor, with a reason saying that the definition for that minor is needed.
 - A definition run from the repository accepts any image tag as its version, such as the build of a branch.
 
@@ -34,7 +34,7 @@ Applies to the version parameter of Tamanu's [Seedling definitions](overview.md)
 ## Crossing a minor version
 
 - An upgrade across minor versions updates the definition and the version together, in one change.
-- The upgrade then runs under the new definition, which knows what the new release needs.
+- The upgrade then runs under the new definition, which knows what the new release needs, after [upgrading PostgreSQL](#postgresql) when the new definition names a newer major.
 - Updating the definition to another minor's while the version is set to a release of the current minor is refused, with the same reason, unless the version changes with it.
 
 ## The upgrade
@@ -69,3 +69,26 @@ Applies to the version parameter of Tamanu's [Seedling definitions](overview.md)
 
 > [!NOTE]
 > A previous release runs against a partly migrated database when the migrations that ran are backward compatible with it. Whether they are depends on the migrations, which the definition cannot tell, so the choice is the operator's.
+
+## PostgreSQL
+
+- The database runs the PostgreSQL version its definition names, so it moves to another only with a definition update.
+- A definition update naming a newer PostgreSQL version in the same major restarts the database on it, and the parts reconnect once it is back.
+
+### Crossing a PostgreSQL major
+
+- A definition update naming a newer PostgreSQL major upgrades the database's data to that major in place, before the Tamanu upgrade runs.
+- The new major's images are pulled before anything is stopped, as for [the upgrade](#the-upgrade).
+- Every part of the server is stopped while the data is upgraded, the database included, and the web app and patient portal go on serving the current release.
+- The database's volume is snapshotted once the database has stopped and before its data is upgraded, and the snapshot is named for the major it holds.
+- A definition upgrades data from any earlier PostgreSQL major that a Tamanu definition has run.
+- A failed PostgreSQL upgrade leaves the server's parts stopped, with a fault that carries the upgrade's error.
+- One that failed before changing the data is retried as [an upgrade is](#retrying-an-upgrade). One that failed after is not retried, and its fault names the snapshot to restore the database from.
+
+> [!NOTE]
+> Upgrading in place takes no time or space in proportion to the database's size, which matters for a large facility database. The data it leaves can't be run by the previous major, so going back is a restore of the snapshot taken before it.
+
+### Moving to an older PostgreSQL major
+
+- A definition naming an older PostgreSQL major than the database's data leaves the database stopped, with a fault naming both majors.
+- Moving back across a major is a restore of the database's volume from the snapshot taken before the upgrade, with the older definition.
