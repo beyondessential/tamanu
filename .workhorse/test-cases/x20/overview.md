@@ -130,6 +130,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Pink shows in the Create encounter modal for the Pre-admission option [browser, QA round 1 at 3338aeb920: shots/r1/02]
 - [x] Pink shows on the patient summary card [browser, QA round 1 at 3338aeb920: shots/r1/06]
 - [x] Pink shows in the encounter history table status indicator [browser, QA round 1 at 3338aeb920: shots/r1/06]
+- [x] The encounter history bar is a white outlined bar for a type with no patient status, solid pink for a pre-admission, and the status colour for an admission [components/PatientHistory.statusIndicator.test.jsx: draws an outlined white bar for a type with no patient status; draws a solid pink bar for a pre-admission; draws a solid bar in the status colour for an admission]
 - [x] Pink shows in the encounter view header and top bar dot [browser, QA round 1 at 3338aeb920: shots/r1/10]
 - [x] Pink shows in the sidebar [browser, QA round 1 at 3338aeb920: shots/r1/70]
 - [x] Pink shows in recently viewed patients [browser, QA round 1 at 3338aeb920: shots/r1/70]
