@@ -382,7 +382,7 @@ export class CentralServerConnection {
 
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
-      const { statusText: storageEncryption } = await getStorageEncryptionStatus();
+      const storageEncryption = (await getStorageEncryptionStatus())?.statusText;
       const data = await this.post<LoginResponse>(
         'login',
         {},

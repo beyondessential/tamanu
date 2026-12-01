@@ -1,15 +1,11 @@
 import { NativeModules } from 'react-native';
-import {
-  type SecurityInfoModule,
-  type StorageEncryptionStatus,
-  ENCRYPTION_STATUS,
-} from '~/types/SecurityInfo';
+import { type SecurityInfoModule, type StorageEncryptionStatus } from '~/types/SecurityInfo';
 
 const SecurityInfoNativeModule: SecurityInfoModule = NativeModules.SecurityInfo;
 
 const NATIVE_CALL_TIMEOUT_MS = 2000;
 
-// Sync start and the app's startup security check both await these, so a native call that
+// Sign-in and the app's startup security check both await these, so a native call that
 // never settles must not hold either up.
 async function callNative<T>(call: () => Promise<T>, fallback: T, description: string): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -28,10 +24,11 @@ async function callNative<T>(call: () => Promise<T>, fallback: T, description: s
   }
 }
 
-export function getStorageEncryptionStatus(): Promise<StorageEncryptionStatus> {
-  return callNative(
+// Null when the device could not be asked, which is not the device reporting UNKNOWN.
+export function getStorageEncryptionStatus(): Promise<StorageEncryptionStatus | null> {
+  return callNative<StorageEncryptionStatus | null>(
     () => SecurityInfoNativeModule.getStorageEncryptionStatus(),
-    { status: ENCRYPTION_STATUS.UNKNOWN, statusText: 'UNKNOWN' },
+    null,
     'get storage encryption status',
   );
 }

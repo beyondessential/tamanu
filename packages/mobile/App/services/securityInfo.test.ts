@@ -29,19 +29,16 @@ describe('getStorageEncryptionStatus', () => {
     });
   });
 
-  it('reports UNKNOWN when the native call fails', async () => {
+  it('reports nothing when the native call fails', async () => {
     nativeGetStatus.mockRejectedValue(new Error('no module'));
-    await expect(getStorageEncryptionStatus()).resolves.toEqual({
-      status: 6,
-      statusText: 'UNKNOWN',
-    });
+    await expect(getStorageEncryptionStatus()).resolves.toBeNull();
   });
 
-  it('reports UNKNOWN when the native call never answers', async () => {
+  it('reports nothing when the native call never answers', async () => {
     nativeGetStatus.mockReturnValue(new Promise(() => {}));
     const result = getStorageEncryptionStatus();
     jest.advanceTimersByTime(2000);
-    await expect(result).resolves.toEqual({ status: 6, statusText: 'UNKNOWN' });
+    await expect(result).resolves.toBeNull();
   });
 });
 

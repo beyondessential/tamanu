@@ -103,7 +103,11 @@ export const login = asyncHandler(async (req, res) => {
     { log, settings, tokenDuration, tokenIssuer: canonicalHostName, tokenSecret: secret },
   );
 
-  await recordStorageEncryption(device, body.storageEncryption);
+  try {
+    await recordStorageEncryption(device, body.storageEncryption);
+  } catch (error) {
+    log.warn('Login: failed to record storage encryption', { deviceId: device?.id, error });
+  }
 
   const [refreshToken, allowedFacilities, localisation, permissions, role] = await Promise.all([
     internalClient

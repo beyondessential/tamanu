@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import bcrypt from 'bcrypt';
 import config from 'config';
 import * as jose from 'jose';
@@ -296,6 +296,24 @@ describe('Auth - Login', () => {
       ['no status', undefined],
     ])('signs in and keeps the last status for %s', async (_, storageEncryption) => {
       expect(await loginReporting(storageEncryption)).toHaveSucceeded();
+      expect(await recordedStatus()).toBe('ACTIVE');
+    });
+
+    it('signs in when the status cannot be recorded', async () => {
+      const { Device } = store.models;
+      const update = Device.prototype.update;
+      const spy = vi.spyOn(Device.prototype, 'update').mockImplementation(function (
+        values,
+        ...rest
+      ) {
+        if (values.storageEncryption) throw new Error('write failed');
+        return update.call(this, values, ...rest);
+      });
+      try {
+        expect(await loginReporting('INACTIVE')).toHaveSucceeded();
+      } finally {
+        spy.mockRestore();
+      }
       expect(await recordedStatus()).toBe('ACTIVE');
     });
   });

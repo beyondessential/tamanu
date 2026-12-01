@@ -14,10 +14,10 @@ interface SecurityComplianceProperties {
 
 // Statuses 0, 1, 2 are not encrypted, 4 is encrypted but less secure
 // so we're only going to trust status 3 and 5.
-function checkIsStorageEncrypted(status: StorageEncryptionStatus): boolean {
+function checkIsStorageEncrypted(status: StorageEncryptionStatus | null): boolean {
   return (
-    status.status === ENCRYPTION_STATUS.ACTIVE ||
-    status.status === ENCRYPTION_STATUS.ACTIVE_PER_USER
+    status?.status === ENCRYPTION_STATUS.ACTIVE ||
+    status?.status === ENCRYPTION_STATUS.ACTIVE_PER_USER
   );
 }
 
