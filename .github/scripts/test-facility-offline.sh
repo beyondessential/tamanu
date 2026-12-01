@@ -86,6 +86,8 @@ test_facility_offline_facility_start() {
 	{
 	    "port": "4000",
 	    "serverFacilityIds": ["facility-test"],
+	    // test.json5's sync credentials would otherwise be copied into facts on upgrade
+	    "sync": { "host": "", "email": "", "password": "" },
 	    "db": {
 	        "host": "localhost",
 	        "name": "facility",
@@ -129,6 +131,8 @@ test_facility_offline_first_boot() {
 	{
 	    "port": "4000",
 	    "serverFacilityIds": ["facility-test"],
+	    // test.json5's sync credentials would otherwise be copied into facts on upgrade
+	    "sync": { "host": "", "email": "", "password": "" },
 	    "db": {
 	        "host": "localhost",
 	        "name": "facility_first_boot",
