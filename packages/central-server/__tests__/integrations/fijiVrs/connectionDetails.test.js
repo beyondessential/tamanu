@@ -47,6 +47,12 @@ describe('VRS integration - connection details', () => {
     });
   });
 
+  it('drops trailing slashes from the host', async () => {
+    await Setting.set('integrations.fijiVrs.host', 'http://vrs.test:1234//', CENTRAL);
+
+    expect((await buildRemote()).host).toBe('http://vrs.test:1234');
+  });
+
   it('falls back to config for whatever has no setting recorded', async () => {
     config.integrations.fijiVrs = {
       ...originalConfig,

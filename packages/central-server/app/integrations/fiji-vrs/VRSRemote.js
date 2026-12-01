@@ -24,7 +24,7 @@ export class VRSRemote {
     this.patientAdapter = new VRSPatientAdapter(store);
     this.store = store;
 
-    this.host = host;
+    this.host = host?.replace(/\/+$/, '');
     this.username = username;
     this.password = password;
     this.tokenExpiryMarginMs = tokenExpiryMarginMs;
