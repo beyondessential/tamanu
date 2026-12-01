@@ -469,9 +469,10 @@ export const centralSettings = {
             host: {
               name: 'Host',
               description: 'Base URL of the VRS API',
-              type: yup
-                .string()
-                .matches(/^(?!.*\/$).*$/, 'Host URL must not end with a forward slash'),
+              type: urlSchema.matches(
+                /^(?!.*\/$).*$/,
+                'Host URL must not end with a forward slash',
+              ),
               defaultValue: 'http://uat-vra.digitalfiji.gov.fj:8786',
               highRisk: true,
               requiresRestart: true,
