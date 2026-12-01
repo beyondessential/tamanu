@@ -358,6 +358,43 @@ describe('Pre-admission', () => {
   describe('PUT /encounter/:id', () => {
     beforeEach(() => setPreAdmissionEnabled(true));
 
+    it('does not wait for a transaction that only references the encounter row', async () => {
+      const patient = await createPatient();
+      const created = await app.post('/api/encounter').send({
+        facilityId,
+        encounterType: ENCOUNTER_TYPES.CLINIC,
+        patientId: patient.id,
+        examinerId: app.user.id,
+        departmentId: department.id,
+        locationId: ward.id,
+        startDate: getCurrentDateTimeString(),
+      });
+      expect(created).toHaveSucceeded();
+      const encounterId = created.body.id;
+
+      // Inserting a child row takes this lock on the encounter for its foreign key check
+      const holder = await ctx.sequelize.transaction();
+      try {
+        await ctx.sequelize.query('SELECT id FROM encounters WHERE id = :id FOR KEY SHARE', {
+          replacements: { id: encounterId },
+          transaction: holder,
+        });
+        const outcome = await Promise.race([
+          app
+            .put(`/api/encounter/${encounterId}`)
+            .send({ reasonForEncounter: 'edited' })
+            .then(result => ({ result })),
+          new Promise(resolve => {
+            setTimeout(() => resolve({ timedOut: true }), 5000);
+          }),
+        ]);
+        expect(outcome.timedOut).toBeUndefined();
+        expect(outcome.result).toHaveSucceeded();
+      } finally {
+        await holder.commit();
+      }
+    });
+
     it('edits the planned admission date', async () => {
       const { encounterId } = await createPreAdmission();
       const newDate = toDateString(addMonths(new Date(), 2));
