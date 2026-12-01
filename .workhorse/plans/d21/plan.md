@@ -25,7 +25,7 @@ The deploy line in the PR body reads:
 
 ## Seeded on the site
 
-Added through the API on 2 December 2026, with no facility rename, areas, locations, departments or villages.
+Added through the API on 2 December 2026, before the site had areas, locations or departments, and with no villages.
 
 By then B14's site no longer held what its own plan records: its people had been replaced with five other roles, eight users (two of them real Mercy Hospital staff) and 23 patients whose suburbs are village reference data. So the roles, clinicians and patients B14's plan describes were recreated here rather than copied. Only the Vitals program came from B14's site.
 
@@ -34,8 +34,6 @@ By then B14's site no longer held what its own plan records: its people had been
 - **Patients**: 100 new test patients registered at facility-1 by Hannah Mitchell, not B14's own. Names are NZ European, Māori, Pacific and Asian; 11 are children, 54 adults under 65 and 35 over 65. Addresses are a street and suburb in Dunedin, or a street in another Otago town, held as free text so no village data is needed. No phone numbers.
 - **Vitals**: the Vitals program and its one survey (28 questions), exported from B14's site. It refers to no reference data.
 - The seeding scripts live outside the repository, in `/tmp/d21/`. The patient script is seeded, so a re-run finds the same 100 patients and skips them.
-
-Without locations or departments, encounters can't be started, since both are required, so vitals can't be recorded against a patient until some are added.
 
 ## Copied from the presentation site
 
@@ -64,6 +62,34 @@ Left out:
 
 Patient Forms asks for ethnicity and country of birth, which come from reference data not copied, so those two questions have no options yet.
 
+## Areas, survey defaults and the theatre roster
+
+Columba at Ascot's areas, locations and departments were imported by hand on 2 December 2026, renaming `facility-1` to Columba at Ascot. Checked on central and facility-1:
+
+| Area | Locations |
+|---|---|
+| Operating Theatres | Theatre 1, Theatre 2 |
+| Recovery (PACU) | Recovery Area 1, Recovery Area 2 |
+| Second Stage Recovery | Recliner Lounge |
+| Admission and Pre-op | Pre-op Bay 1 to 4 |
+| Reception | Reception and Waiting |
+
+Departments: Gynaecology, Ophthalmology, Orthopaedics, Urogynaecology, Urology, General Surgery and Anaesthesia.
+
+- **Survey defaults**: facility-1's `survey.defaultCodes` set to location `COL-RECEP` (Reception and Waiting) and department `COL-GENSURG` (General Surgery), replacing the demo template's `WaitingArea` and `Emergency`, which don't exist here. Read back on central; the facility API has no endpoint that returns them, so they couldn't be read back on facility-1.
+- **Bookable theatres**: Operating Theatres is bookable by the day, so Theatre 1 and 2 show on the location bookings calendar and can take location assignments. Every other area stays unbookable.
+- **Theatre roster**: the five doctors are assigned to the theatres as weekly-repeating location assignments from 2 December 2026 to 2 June 2027, 393 in all. A theatre holds one clinician at a time, so nurses aren't rostered. Each doctor has four half-day sessions a week, and none is in both theatres at once.
+
+| | Theatre 1 | Theatre 2 |
+|---|---|---|
+| Mon | Hannah Mitchell, 09:00–17:00 | Rangi Parata 09:00–13:00, Priya Raman 13:00–17:00 |
+| Tue | James Sutherland 09:00–13:00, Mele Taufa 13:00–17:00 | Rangi Parata, 09:00–17:00 |
+| Wed | Priya Raman, 09:00–17:00 | Mele Taufa 09:00–13:00, James Sutherland 13:00–17:00 |
+| Thu | Hannah Mitchell 09:00–13:00, Rangi Parata 13:00–17:00 | James Sutherland, 09:00–17:00 |
+| Fri | Mele Taufa, 09:00–17:00 | Priya Raman 09:00–13:00, Hannah Mitchell 13:00–17:00 |
+
+The roster script is `/tmp/d21/theatre-roster.mjs`, outside the repository. A re-run skips sessions already in place, since the server refuses an overlapping assignment.
+
 ## Steps
 
 - [x] Open the PR and set the deploy line above by editing the body text (#11879)
@@ -72,4 +98,6 @@ Patient Forms asks for ethnicity and country of birth, which come from reference
 - [x] Check on facility-1 after a sync: Tom Henderson signs in and sees all 100 patients, and the Vitals form is there
 - [x] Copy the reference data, programs and templates from the presentation site, and check counts on facility-1
 - [x] Decide what to do with the seven mixed lab test panels (left out)
+- [x] Check the hand-imported areas, locations and departments; set survey defaults; make Operating Theatres bookable by the day
+- [x] Roster the five doctors to Theatre 1 and 2 for six months
 - [ ] Push to the branch within each 7 days, for as long as the demo is needed
