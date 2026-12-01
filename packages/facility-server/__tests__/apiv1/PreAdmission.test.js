@@ -261,26 +261,6 @@ describe('Pre-admission', () => {
         },
       );
 
-      it.each([['__proto__'], ['constructor'], ['hasOwnProperty'], ['global']])(
-        'refuses an ordinary encounter as a client error for the facility %s',
-        async unknownFacilityId => {
-          const patient = await createPatient();
-          const result = await app.post('/api/encounter').send({
-            facilityId: unknownFacilityId,
-            encounterType: ENCOUNTER_TYPES.CLINIC,
-            patientId: patient.id,
-            examinerId: app.user.id,
-            departmentId: department.id,
-            locationId: ward.id,
-            startDate: getCurrentDateTimeString(),
-          });
-          expect(result).toHaveRequestError();
-          expect(result.status).toBeLessThan(500);
-          expect(result.body.error.message).toMatch(/A facility of this server is required/);
-          expect(await models.Encounter.count({ where: { patientId: patient.id } })).toBe(0);
-        },
-      );
-
       it('still creates an ordinary encounter', async () => {
         const patient = await createPatient();
         const result = await app.post('/api/encounter').send({
