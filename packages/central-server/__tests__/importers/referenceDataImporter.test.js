@@ -22,6 +22,7 @@ import {
   REFERENCE_TYPES,
   REFERENCE_DATA_TRANSLATION_PREFIX,
   VISIBILITY_STATUSES,
+  getPreAdmissionLocationCode,
 } from '@tamanu/constants';
 
 import { importerTransaction } from '../../app/admin/importer/importerEndpoint';
@@ -383,6 +384,22 @@ describe('Data definition import', () => {
       expect(errors).toContainAnError('location', 2, 'Cannot modify system-managed records');
       await placeholder.reload();
       expect(placeholder.visibilityStatus).toEqual(VISIBILITY_STATUSES.SYSTEM);
+    });
+
+    it('refuses a row that takes a placeholder code', async () => {
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({
+          id: 'x20-import-reserved-code',
+          code: getPreAdmissionLocationCode('x20-unprovisioned-facility-c'),
+        }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainAnError(
+        'location',
+        2,
+        'Cannot use a code reserved for system-managed locations',
+      );
+      expect(await models.Location.findByPk('x20-import-reserved-code')).toBeNull();
     });
 
     it('leaves a placeholder untouched by an ordinary locations import', async () => {

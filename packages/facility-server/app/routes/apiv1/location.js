@@ -3,6 +3,7 @@ import asyncHandler from 'express-async-handler';
 import {
   VISIBILITY_STATUSES,
   LOCATION_BOOKABLE_VIEW,
+  isPreAdmissionLocationCode,
   isPreAdmissionLocationId,
 } from '@tamanu/constants';
 import { InvalidOperationError } from '@tamanu/errors';
@@ -18,6 +19,7 @@ const assertNotSystemLocation = (existingLocation, body) => {
   const id = existingLocation?.id ?? body.id;
   if (
     isPreAdmissionLocationId(id) ||
+    isPreAdmissionLocationCode(body.code) ||
     existingLocation?.visibilityStatus === VISIBILITY_STATUSES.SYSTEM ||
     body.visibilityStatus === VISIBILITY_STATUSES.SYSTEM
   ) {
@@ -25,13 +27,18 @@ const assertNotSystemLocation = (existingLocation, body) => {
   }
 };
 
+// Permission is checked first, so a user without it is told so rather than what kind of location
+// they asked about
 const refuseSystemLocationUpdate = asyncHandler(async (req, res, next) => {
+  req.checkPermission('read', 'Location');
   const existingLocation = await req.models.Location.findByPk(req.params.id);
+  if (existingLocation) req.checkPermission('write', existingLocation);
   assertNotSystemLocation(existingLocation ?? { id: req.params.id }, req.body);
   next();
 });
 
 const refuseSystemLocationCreate = (req, res, next) => {
+  req.checkPermission('create', 'Location');
   assertNotSystemLocation(null, req.body);
   next();
 };

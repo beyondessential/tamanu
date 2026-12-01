@@ -87,6 +87,25 @@ describe('Location routes', () => {
       );
     });
 
+    it('refuses giving an ordinary location a placeholder code', async () => {
+      const ordinary = await models.Location.create(
+        fake(models.Location, { facilityId, locationGroupId: locationGroup.id }),
+      );
+      const result = await app
+        .put(`/api/location/${ordinary.id}`)
+        .send({ code: getPreAdmissionLocationCode('some-other-facility') });
+      expect(result).toHaveRequestError();
+      expect((await models.Location.findByPk(ordinary.id)).code).toBe(ordinary.code);
+    });
+
+    it('is forbidden, not refused, for a user without location permissions', async () => {
+      const baseRoleApp = await ctx.baseApp.asRole('base');
+      const result = await baseRoleApp
+        .put(`/api/location/${placeholderLocationId}`)
+        .send({ name: 'Bed 9' });
+      expect(result).toBeForbidden();
+    });
+
     it('still edits an ordinary location', async () => {
       const ordinary = await models.Location.create(
         fake(models.Location, { facilityId, locationGroupId: locationGroup.id }),
@@ -118,6 +137,21 @@ describe('Location routes', () => {
         .post('/api/location')
         .send(locationBody({ visibilityStatus: VISIBILITY_STATUSES.SYSTEM }));
       expect(result).toHaveRequestError();
+    });
+
+    it('refuses creating a location with a placeholder code', async () => {
+      const code = getPreAdmissionLocationCode('some-other-facility');
+      const result = await app.post('/api/location').send(locationBody({ code }));
+      expect(result).toHaveRequestError();
+      expect(await models.Location.findOne({ where: { code } })).toBeNull();
+    });
+
+    it('is forbidden, not refused, for a user without location permissions', async () => {
+      const baseRoleApp = await ctx.baseApp.asRole('base');
+      const result = await baseRoleApp
+        .post('/api/location')
+        .send(locationBody({ visibilityStatus: VISIBILITY_STATUSES.SYSTEM }));
+      expect(result).toBeForbidden();
     });
 
     it('still creates an ordinary location', async () => {
