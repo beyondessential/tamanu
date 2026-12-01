@@ -526,9 +526,40 @@ describe('Pre-admission', () => {
         app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({}),
       ]);
       expect([first, second].filter(result => result.status < 400)).toHaveLength(1);
+      const loser = [first, second].find(result => result.status >= 400);
+      expect(loser).toHaveRequestError();
+      expect(loser.status).toBeLessThan(500);
       expect(await models.Discharge.count({ where: { encounterId } })).toBe(1);
       const notes = await fetchNotes(encounterId);
       expect(notes.filter(note => note.startsWith('Cancelled pre-admission'))).toHaveLength(1);
+    });
+
+    it('lets only one of an admit and a cancel made at once succeed', async () => {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const { encounterId } = await createPreAdmission();
+        const [admit, cancel] = await Promise.all([
+          app.put(`/api/encounter/${encounterId}`).send({
+            encounterType: ENCOUNTER_TYPES.ADMISSION,
+            locationId: ward.id,
+            submittedTime: getCurrentDateTimeString(),
+          }),
+          app.post(`/api/encounter/${encounterId}/cancelPreAdmission`).send({}),
+        ]);
+        expect([admit, cancel].filter(result => result.status < 400)).toHaveLength(1);
+        const loser = [admit, cancel].find(result => result.status >= 400);
+        expect(loser).toHaveRequestError();
+        expect(loser.status).toBeLessThan(500);
+
+        const encounter = await models.Encounter.findByPk(encounterId);
+        if (admit.status < 400) {
+          expect(encounter.encounterType).toBe(ENCOUNTER_TYPES.ADMISSION);
+          expect(encounter.endDate).toBeFalsy();
+        } else {
+          expect(encounter.encounterType).toBe(ENCOUNTER_TYPES.PRE_ADMISSION);
+          expect(encounter.locationId).toBe(placeholderLocationId);
+          expect(encounter.endDate).toBeTruthy();
+        }
+      }
     });
 
     it('refuses cancelling a clinic encounter', async () => {
