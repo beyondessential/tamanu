@@ -7,6 +7,8 @@ import {
   JWT_TOKEN_TYPES,
   REPORT_DB_CONNECTION_VALUES,
   SERVER_TYPES,
+  SYSTEM_USER_UUID,
+  isPreAdmissionLocationId,
 } from '@tamanu/constants';
 import { seedSettings } from '@tamanu/database/demoData';
 import { ReadSettings } from '@tamanu/settings';
@@ -145,6 +147,11 @@ export async function withDateUnsafelyFaked(fakeDate, fn) {
   }
 }
 /* eslint-enable no-constructor-return,require-atomic-updates */
+
+// Records every sync includes regardless of what a test sets up: the system user, and the hidden
+// pre-admission placeholder location each facility gets on creation.
+export const isIncidentalSyncRecordId = recordId =>
+  recordId === SYSTEM_USER_UUID || isPreAdmissionLocationId(recordId);
 
 export const waitForSession = async (centralSyncManager, sessionId) => {
   let ready = false;

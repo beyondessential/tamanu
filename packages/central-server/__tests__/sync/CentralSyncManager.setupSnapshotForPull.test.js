@@ -25,6 +25,7 @@ import {
   waitForSession,
   waitForPushCompleted,
   initializeCentralSyncManagerWithContext,
+  isIncidentalSyncRecordId,
 } from '../utilities';
 import { importerTransaction } from '../../app/admin/importer/importerEndpoint';
 import { referenceDataImporter } from '../../app/admin/referenceDataImporter';
@@ -431,7 +432,7 @@ describe('CentralSyncManager.setupSnapshotForPull', () => {
       // Check if only 3 pre inserted records were snapshotted
       // and not the ones that were inserted in the middle of the snapshot process
       const outgoingChanges = (await centralSyncManager.getOutgoingChanges(sessionId, {})).filter(
-        ({ recordId }) => recordId !== SYSTEM_USER_UUID,
+        ({ recordId }) => !isIncidentalSyncRecordId(recordId),
       );
 
       expect(outgoingChanges.length).toBe(3);
@@ -487,7 +488,7 @@ describe('CentralSyncManager.setupSnapshotForPull', () => {
       // Check if only 3 pre inserted records were snapshotted
       // and not the ones that were inserted in the middle of the snapshot process
       const outgoingChanges = (await centralSyncManager.getOutgoingChanges(sessionId, {})).filter(
-        ({ recordId }) => recordId !== SYSTEM_USER_UUID,
+        ({ recordId }) => !isIncidentalSyncRecordId(recordId),
       );
       expect(outgoingChanges.length).toBe(3);
       expect(outgoingChanges.map(r => r.recordId).sort()).toEqual(
@@ -580,7 +581,7 @@ describe('CentralSyncManager.setupSnapshotForPull', () => {
       // and not the ones that were inserted in the middle of the snapshot process
       const outgoingChanges = (
         await centralSyncManager.getOutgoingChanges(sessionIdOne, {})
-      ).filter(({ recordId }) => recordId !== SYSTEM_USER_UUID);
+      ).filter(({ recordId }) => !isIncidentalSyncRecordId(recordId));
 
       expect(outgoingChanges.length).toBe(3);
       expect(outgoingChanges.map(r => r.recordId).sort()).toEqual(
