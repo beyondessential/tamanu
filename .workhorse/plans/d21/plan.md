@@ -1,6 +1,6 @@
 # Columba demo autodeploy site
 
-The site is this card's PR deploy, set up like card B14's Mercy Hospital site but kept up for 7 days rather than indefinitely, with clinical reference data and forms from the presentation site and no facility structure (areas, locations or departments). The PR is never merged.
+The site is this card's PR deploy, set up like card B14's Mercy Hospital site but kept up for 7 days rather than indefinitely, with Columba at Ascot's own areas, locations and departments, and clinical reference data and forms from the presentation site. The PR is never merged.
 
 The branch carries card X20's pre-admission work, cherry-picked onto it on 1 December so the demo runs that feature. Active work on it stays on X20's own branch; see the note at the end of `.workhorse/plans/x20/qa/log.md` for how new commits are carried across. This card adds only this plan.
 
