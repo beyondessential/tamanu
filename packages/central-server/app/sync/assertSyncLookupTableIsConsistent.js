@@ -1,3 +1,5 @@
+import { ReadSettings } from '@tamanu/settings';
+
 import { CentralSyncManager } from './CentralSyncManager';
 
 // Rebuilds sync_lookup (both passes) and throws if any row is still flagged needs_rebuild
@@ -8,6 +10,7 @@ import { CentralSyncManager } from './CentralSyncManager';
 export async function assertSyncLookupTableIsConsistent({ sequelize, models }) {
   const centralSyncManager = new CentralSyncManager({
     store: { sequelize, models },
+    settings: new ReadSettings(models),
     onClose: () => {},
   });
   await centralSyncManager.updateLookupTable();
