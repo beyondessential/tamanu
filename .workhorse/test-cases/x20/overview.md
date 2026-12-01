@@ -79,6 +79,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 
 - [x] Choose Cancel pre-admission: the confirmation warns it cannot be undone, takes an optional reason, and offers Go back and Cancel pre-admission (verifies spec: PREADM) [browser, QA round 1 at 3338aeb920: shots/r1/54b]
 - [x] Confirm with a reason: the reason is posted to the cancel route, then the user returns to the patient [views/patients/CancelPreAdmissionModal.test.jsx: posts the reason to the cancel route, then returns to the patient]
+- [x] The cancellation reason field stops at the 255 characters the server accepts [views/patients/CancelPreAdmissionModal.test.jsx: limits the reason to the 255 characters the server accepts]
 - [x] Confirm with the reason blank: no reason is sent [views/patients/CancelPreAdmissionModal.test.jsx: omits the reason when it is blank]
 - [x] Cancel with a reason: the encounter ends, is discharged by the current user, and a note records the cancellation and the reason (verifies spec: PREADM) [PreAdmission.test.js: ends the encounter, discharging it with a note carrying the reason]
 - [x] Cancel without a reason (omitted, empty, or null): the note is written without a reason [PreAdmission.test.js: writes the note without a reason; accepts an empty reason; treats a null reason as no reason]
