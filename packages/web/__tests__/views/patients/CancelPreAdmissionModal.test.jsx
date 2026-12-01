@@ -80,4 +80,9 @@ describe('CancelPreAdmissionModal', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post).toHaveBeenCalledWith(CANCEL_ROUTE, {});
   });
+
+  it('limits the reason to the 255 characters the server accepts', () => {
+    renderModal();
+    expect(screen.getByLabelText(/Reason for cancellation/).getAttribute('maxlength')).toBe('255');
+  });
 });
