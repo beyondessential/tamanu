@@ -87,6 +87,7 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] After cancelling, a new encounter can be created for the patient (verifies spec: PREADM) [PreAdmission.test.js: lets a new encounter be created afterwards]
 - [x] A cancelled pre-admission offers only the encounter record, no actions [views/patients/EncounterActions.preAdmission.test.jsx: offers only Encounter record once cancelled]
 - [ ] Open a cancelled pre-admission: everything recorded against it is still viewable and nothing new can be recorded
+- [x] Admit and cancel posted at once: exactly one succeeds, the other gets a client error, and the encounter is never an ended admission; the loser of two cancels at once also gets a client error [PreAdmission.test.js: lets only one of an admit and a cancel made at once succeed; writes one discharge and one note when cancelled twice at once]
 - [ ] Cancel a pre-admission with open tasks and medication administrations: tasks end and administration records are cleaned up as on discharge
 - [ ] A cancelled pre-admission does not appear in recently discharged patients
 

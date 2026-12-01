@@ -289,12 +289,15 @@ encounter.put(
     const { db, models, user, params } = req;
     const { id } = params;
     req.checkPermission('read', 'Encounter');
-    const encounterObject = await models.Encounter.findByPk(id);
-    if (!encounterObject) throw new NotFoundError();
-    req.checkPermission('write', encounterObject);
-    assertEncounterUpdateAllowed(encounterObject, req.body);
+    const existingEncounter = await models.Encounter.findByPk(id);
+    if (!existingEncounter) throw new NotFoundError();
+    req.checkPermission('write', existingEncounter);
 
-    await db.transaction(async () => {
+    const encounterObject = await db.transaction(async () => {
+      // Re-read under a row lock, so the guard sees what a concurrent cancel has committed
+      const lockedEncounter = await models.Encounter.findByPk(id, { lock: true });
+      if (!lockedEncounter) throw new NotFoundError();
+      assertEncounterUpdateAllowed(lockedEncounter, req.body);
       let systemNote;
 
       if (req.body.discharge) {
@@ -357,13 +360,13 @@ encounter.put(
           if (prescription.isOngoing && isEncounterPrescription) {
             const existingPatientOngoingPrescription =
               await models.PatientOngoingPrescription.findPatientOngoingPrescriptionWithSameDetails(
-                encounterObject.patientId,
+                lockedEncounter.patientId,
                 prescription,
               );
 
             if (existingPatientOngoingPrescription) continue;
             await models.PatientOngoingPrescription.create({
-              patientId: encounterObject.patientId,
+              patientId: lockedEncounter.patientId,
               prescriptionId: prescription.id,
             });
           }
@@ -404,10 +407,10 @@ encounter.put(
         }
       }
 
-      await encounterObject.update({ ...req.body, systemNote }, user);
+      await lockedEncounter.update({ ...req.body, systemNote }, user);
       if (req.body.dietIds) {
         const dietIds = JSON.parse(req.body.dietIds);
-        await encounterObject.setDiets(dietIds);
+        await lockedEncounter.setDiets(dietIds);
       }
 
       // An admission (encounterType change), discharge (endDate) or ward move (locationId) changes
@@ -420,18 +423,19 @@ encounter.put(
         req.body.locationId != null ||
         req.body.encounterType != null
       ) {
-        const location = await models.Location.findByPk(encounterObject.locationId, {
+        const location = await models.Location.findByPk(lockedEncounter.locationId, {
           attributes: ['facilityId'],
         });
         const facilitySettings = location && req.settings[location.facilityId];
         if (facilitySettings) {
           await models.Invoice.recalculateBedFee(
-            encounterObject,
+            lockedEncounter,
             facilitySettings,
             getPrimaryTimeZone(),
           );
         }
       }
+      return lockedEncounter;
     });
     res.send(encounterObject);
   }),
