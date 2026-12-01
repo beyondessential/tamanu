@@ -15,7 +15,8 @@ vi.mock('@tamanu/ui-components', async importOriginal => {
   return {
     ...actual,
     useDateTime: () => ({ getCurrentDateTime: () => '2026-07-12 00:00:00' }),
-    Form: ({ validationSchema, initialValues, render }) => {
+    Form: ({ validationSchema, initialValues, render, onSubmit }) => {
+      captured.onSubmit = onSubmit;
       captured.validationSchema = validationSchema;
       captured.initialValues = initialValues;
       return (
@@ -87,6 +88,81 @@ describe('EncounterForm', () => {
       await expect(
         captured.validationSchema.validate({ ...valid, plannedAdmissionDate: '2026-08-01' }),
       ).resolves.toBeTruthy();
+    });
+  });
+
+  describe('pre-admission with a location in the initial values', () => {
+    const locationInitialValues = {
+      examinerId: 'clinician-1',
+      locationId: 'location-1',
+      locationGroup: 'group-1',
+      locationGroupId: 'group-1',
+      plannedLocationId: 'location-2',
+    };
+
+    it('never carries a location into the form values or the submitted body', () => {
+      const onSubmit = vi.fn();
+      renderElementWithTranslatedText(
+        <EncounterForm
+          encounterType="preAdmission"
+          onSubmit={onSubmit}
+          initialValues={locationInitialValues}
+        />,
+      );
+
+      expect(captured.initialValues.examinerId).toBe('clinician-1');
+      for (const key of ['locationId', 'locationGroup', 'locationGroupId', 'plannedLocationId']) {
+        expect(captured.initialValues).not.toHaveProperty(key);
+      }
+
+      captured.onSubmit({ ...locationInitialValues, departmentId: 'd' });
+      const [submitted] = onSubmit.mock.calls[0];
+      expect(submitted).toEqual({ examinerId: 'clinician-1', departmentId: 'd' });
+    });
+
+    it('still prefills the location for an ordinary type', () => {
+      renderElementWithTranslatedText(
+        <EncounterForm
+          encounterType="clinic"
+          onSubmit={() => {}}
+          initialValues={locationInitialValues}
+        />,
+      );
+
+      expect(captured.initialValues.locationId).toBe('location-1');
+      expect(captured.initialValues.locationGroup).toBe('group-1');
+      expect(captured.initialValues.examinerId).toBe('clinician-1');
+    });
+  });
+
+  describe('field order', () => {
+    const isBefore = (first, second) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('puts Patient type before Referral source on a pre-admission', () => {
+      renderElementWithTranslatedText(
+        <EncounterForm encounterType="preAdmission" onSubmit={() => {}} />,
+      );
+
+      expect(
+        isBefore(
+          screen.getByTestId('field-patientBillingTypeId'),
+          screen.getByTestId('field-referralSourceId'),
+        ),
+      ).toBe(true);
+    });
+
+    it('leaves Referral source before Patient type on other types', () => {
+      renderElementWithTranslatedText(
+        <EncounterForm encounterType="clinic" onSubmit={() => {}} />,
+      );
+
+      expect(
+        isBefore(
+          screen.getByTestId('field-referralSourceId'),
+          screen.getByTestId('field-patientBillingTypeId'),
+        ),
+      ).toBe(true);
     });
   });
 

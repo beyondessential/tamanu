@@ -29,6 +29,12 @@ import { isInpatient } from '../utils/isInpatient';
 import { useTranslation } from '../contexts/Translation';
 import { ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPES, FORM_TYPES } from '@tamanu/constants';
 
+// A pre-admission has no location of its own, so none may come in through initialValues
+// (e.g. from checking in a location booking) or be sent with the form.
+const LOCATION_FIELDS = ['locationId', 'locationGroup', 'locationGroupId', 'plannedLocationId'];
+const withoutLocation = values =>
+  Object.fromEntries(Object.entries(values).filter(([key]) => !LOCATION_FIELDS.includes(key)));
+
 export const EncounterForm = React.memo(
   ({ editedObject, onSubmit, onCancel, patientBillingTypeId, encounterType, initialValues }) => {
     const isPreAdmission = encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
@@ -176,32 +182,65 @@ export const EncounterForm = React.memo(
               />
             </>
           )}
-          <LocalisedField
-            name="referralSourceId"
-            label={
-              <TranslatedText
-                stringId="general.localisedField.referralSourceId.label"
-                fallback="Referral source"
-                data-testid="translatedtext-l1tw"
+          {isPreAdmission ? (
+            <>
+              <LocalisedField
+                name="patientBillingTypeId"
+                label={
+                  <TranslatedText
+                    stringId="general.localisedField.patientBillingTypeId.label"
+                    fallback="Patient type"
+                    data-testid="translatedtext-67v8"
+                  />
+                }
+                endpoint="patientBillingType"
+                component={SuggesterSelectField}
+                data-testid="localisedfield-amji"
               />
-            }
-            suggester={referralSourceSuggester}
-            component={AutocompleteField}
-            data-testid="localisedfield-3vac"
-          />
-          <LocalisedField
-            name="patientBillingTypeId"
-            label={
-              <TranslatedText
-                stringId="general.localisedField.patientBillingTypeId.label"
-                fallback="Patient type"
-                data-testid="translatedtext-67v8"
+              <LocalisedField
+                name="referralSourceId"
+                label={
+                  <TranslatedText
+                    stringId="general.localisedField.referralSourceId.label"
+                    fallback="Referral source"
+                    data-testid="translatedtext-l1tw"
+                  />
+                }
+                suggester={referralSourceSuggester}
+                component={AutocompleteField}
+                data-testid="localisedfield-3vac"
               />
-            }
-            endpoint="patientBillingType"
-            component={SuggesterSelectField}
-            data-testid="localisedfield-amji"
-          />
+            </>
+          ) : (
+            <>
+              <LocalisedField
+                name="referralSourceId"
+                label={
+                  <TranslatedText
+                    stringId="general.localisedField.referralSourceId.label"
+                    fallback="Referral source"
+                    data-testid="translatedtext-l1tw"
+                  />
+                }
+                suggester={referralSourceSuggester}
+                component={AutocompleteField}
+                data-testid="localisedfield-3vac"
+              />
+              <LocalisedField
+                name="patientBillingTypeId"
+                label={
+                  <TranslatedText
+                    stringId="general.localisedField.patientBillingTypeId.label"
+                    fallback="Patient type"
+                    data-testid="translatedtext-67v8"
+                  />
+                }
+                endpoint="patientBillingType"
+                component={SuggesterSelectField}
+                data-testid="localisedfield-amji"
+              />
+            </>
+          )}
           {(isInpatient(encounterType) || isPreAdmission) && (
             <LocalisedField
               name="dietIds"
@@ -259,15 +298,19 @@ export const EncounterForm = React.memo(
 
     return (
       <Form
-        onSubmit={onSubmit}
+        onSubmit={
+          isPreAdmission
+            ? (values, ...rest) => onSubmit(withoutLocation(values), ...rest)
+            : onSubmit
+        }
         render={renderForm}
-        initialValues={{
+        initialValues={(isPreAdmission ? withoutLocation : values => values)({
           ...(isPreAdmission ? {} : { startDate: getCurrentDateTime() }),
           encounterType,
           patientBillingTypeId,
           ...editedObject,
           ...initialValues,
-        }}
+        })}
         formType={editedObject ? FORM_TYPES.EDIT_FORM : FORM_TYPES.CREATE_FORM}
         validationSchema={yup.object().shape({
           examinerId: foreignKey().translatedLabel(

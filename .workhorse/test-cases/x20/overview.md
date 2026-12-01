@@ -30,6 +30,8 @@ Test files are abbreviated: `PreAdmission.test.js` is `packages/facility-server/
 - [x] Post with a location: refused, since none can be chosen [PreAdmission.test.js: is refused with a location]
 - [x] Leave Patient type, Referral source, Diet and Reason for encounter blank (empty strings): accepted as not given [PreAdmission.test.js: treats empty optional fields as not given]
 - [x] The other encounter types keep their required location and have no planned admission date [forms/EncounterForm.test.jsx: keeps the required location and has no planned admission date]
+- [x] Checking in from a location booking with a pre-admission type: the form values and submitted body carry no location field, the clinician is kept, and an ordinary type still prefills the location [forms/EncounterForm.test.jsx: never carries a location into the form values or the submitted body; still prefills the location for an ordinary type]
+- [x] The pre-admission form orders Patient type before Referral source (as the design), and other types keep Referral source first [forms/EncounterForm.test.jsx: puts Patient type before Referral source on a pre-admission; leaves Referral source before Patient type on other types]
 - [x] Create a pre-admission at a facility whose placeholder has not synced down: a clear refusal, not a crash [PreAdmission.test.js: is refused when the facility has no placeholder location yet]
 - [ ] Create a pre-admission with invoicing on: an invoice opens as for any other type
 
