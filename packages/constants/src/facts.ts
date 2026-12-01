@@ -48,6 +48,10 @@ export const FACT_FACILITY_CONFIG_MIGRATED = 'facilityConfigMigratedToSettings';
 // FACT_CENTRAL_CONFIG_MIGRATED had already run, so those keys are lifted once too.
 export const FACT_CENTRAL_LATE_CONFIG_MIGRATED = 'centralLateConfigMigratedToSettings';
 
+// Set once the central server has copied the Fiji VRS connection details from config,
+// which became settings after both central migrations above had shipped.
+export const FACT_FIJI_VRS_CONFIG_MIGRATED = 'fijiVrsConfigMigratedToSettings';
+
 // The facility counterpart: set once the late facility-scoped keys are in the carrier.
 export const FACT_FACILITY_LATE_CONFIG_MIGRATED = 'facilityLateConfigMigratedToSettings';
 

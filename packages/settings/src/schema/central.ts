@@ -461,13 +461,34 @@ export const centralSettings = {
     integrations: {
       description: 'Integrations with external services',
       properties: {
-        // Fiji VRS connection details (host, username, password) stay in config: they are
-        // deployment wiring, not operator-tunable behaviour.
         fijiVrs: {
           name: 'Fiji VRS',
           description: 'Fiji Vital Registration System integration',
           properties: {
             enabled: integrationEnabled(),
+            host: {
+              name: 'Host',
+              description: 'Base URL of the VRS API',
+              type: yup
+                .string()
+                .matches(/^(?!.*\/$).*$/, 'Host URL must not end with a forward slash'),
+              defaultValue: 'http://uat-vra.digitalfiji.gov.fj:8786',
+              requiresRestart: true,
+            },
+            username: {
+              name: 'Username',
+              description: 'Username for VRS API authentication',
+              type: yup.string(),
+              defaultValue: '',
+              requiresRestart: true,
+            },
+            password: {
+              name: 'Password',
+              description: 'Password for VRS API authentication',
+              type: yup.string(),
+              secret: true,
+              requiresRestart: true,
+            },
             requireClientHeaders: requireClientHeaders(),
             retrySchedule: {
               name: 'Retry schedule',
