@@ -9,6 +9,19 @@ import { END } from '../step.js';
 // migration, which is fact-gated and won't pick them up.
 export const LATE_CENTRAL_KEYS = ['sync.numberConcurrentPullSnapshots'];
 
+export const copyCentralConfigKeys = async (
+  Setting: StepArgs['models']['Setting'],
+  keys: string[],
+) => {
+  const overrides = configOverridesForScope(SETTINGS_SCOPES.CENTRAL);
+  for (const key of keys) {
+    const value = getAtPath(overrides, key);
+    if (value === undefined) continue;
+    if ((await Setting.get(key, null, SETTINGS_SCOPES.CENTRAL)) !== undefined) continue;
+    await Setting.set(key, value, SETTINGS_SCOPES.CENTRAL);
+  }
+};
+
 export const STEPS: Steps = [
   {
     at: END,
@@ -18,13 +31,7 @@ export const STEPS: Steps = [
       );
     },
     async run({ toVersion, models: { Setting, LocalSystemFact } }: StepArgs) {
-      const overrides = configOverridesForScope(SETTINGS_SCOPES.CENTRAL);
-      for (const key of LATE_CENTRAL_KEYS) {
-        const value = getAtPath(overrides, key);
-        if (value === undefined) continue;
-        if ((await Setting.get(key, null, SETTINGS_SCOPES.CENTRAL)) !== undefined) continue;
-        await Setting.set(key, value, SETTINGS_SCOPES.CENTRAL);
-      }
+      await copyCentralConfigKeys(Setting, LATE_CENTRAL_KEYS);
       await LocalSystemFact.set(FACT_CENTRAL_LATE_CONFIG_MIGRATED, toVersion);
     },
   },
