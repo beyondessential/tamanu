@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { NOTE_TYPES } from '@tamanu/constants/notes';
+import { ENCOUNTER_TYPES } from '@tamanu/constants/encounters';
 import { LAB_REQUEST_STATUSES } from '@tamanu/constants/labs';
 import { IMAGING_REQUEST_STATUS_TYPES } from '@tamanu/constants/statuses';
 import { DIAGNOSIS_CERTAINTIES_TO_HIDE } from '@tamanu/constants/diagnoses';
@@ -91,7 +92,13 @@ const extractUpdateHistoryFromNoteData = (notes, encounterData, matcher) => {
 
 // These two functions both take the generated object based on the matcher from the above function and alters the data names to be relevant to the table.
 // It will either loop through the generic history and rename the keys to relevant ones or it will just grab the current encounter details if there is no note history
-const extractEncounterTypeHistory = (notes, encounterData) => {
+// The system note carries the type capitalised by the server, which flattens camelCase keys
+// (e.g. 'Preadmission'), so match case-insensitively back to the real key the printout looks up.
+const toEncounterTypeKey = parsedType =>
+  Object.values(ENCOUNTER_TYPES).find(type => type.toLowerCase() === parsedType?.toLowerCase()) ??
+  parsedType;
+
+export const extractEncounterTypeHistory = (notes, encounterData) => {
   const history = extractUpdateHistoryFromNoteData(notes, encounterData, encounterTypeNoteMatcher);
   if (!history) {
     return [
@@ -103,7 +110,7 @@ const extractEncounterTypeHistory = (notes, encounterData) => {
   }
 
   return history.map(({ to: newEncounterType, ...rest }) => ({
-    newEncounterType,
+    newEncounterType: toEncounterTypeKey(newEncounterType),
     ...rest,
   }));
 };
