@@ -473,6 +473,7 @@ export const centralSettings = {
                 .string()
                 .matches(/^(?!.*\/$).*$/, 'Host URL must not end with a forward slash'),
               defaultValue: 'http://uat-vra.digitalfiji.gov.fj:8786',
+              highRisk: true,
               requiresRestart: true,
             },
             username: {
