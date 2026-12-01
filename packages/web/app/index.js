@@ -39,7 +39,7 @@ function initPersistor(api, store) {
 async function start() {
   registerYup();
 
-  // spec: BTEL — start browser performance telemetry (collects from before sign-in).
+  // spec: BTEL — start browser performance telemetry (collects once the setting is known).
   initWebTelemetry(API);
 
   // TODO: Switch to use api when we get rid of API singleton

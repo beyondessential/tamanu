@@ -16,7 +16,7 @@ Applies to the web clients measuring how the application performs from the user'
 - Measurement is done in the browser with OpenTelemetry.
 - Telemetry is collected on all three web interfaces: the clinical web app, the admin panel, and the patient portal.
 - The receiving server is the one the client already talks to: the facility server for the clinical client, and central for the admin panel and the patient portal.
-- When telemetry is enabled, collection begins from the initial application load, before the user has signed in, so the login screen and the navigations leading up to sign-in are measured like any other page.
+- Measurement starts once a client has [read the enablement setting](#settings), so the login screen and any page that loads before the setting has been read are not measured.
 - Collecting and reporting telemetry never blocks the application or surfaces an error to the user; it is best-effort, and any failure in the telemetry path is swallowed.
 
 > [!NOTE]
@@ -44,7 +44,7 @@ Applies to the web clients measuring how the application performs from the user'
 - Each event records the interface it came from (clinical web, admin, or patient portal), the application version, the device, and the time it occurred. The interface is determined by the receiving server's ingest endpoint — each is reached by exactly one interface — rather than reported by the client.
 - Each event records the facility of the server that received it and when that server received it. A server hosting several facilities attributes every event to its primary facility, and events received by central carry no facility.
 - The device is identified by the client's stable per-workstation identifier, which persists across logins and sessions on that browser, so a consistently slow machine or location can be isolated independently of which user was signed in.
-- An event records the user and session once a user has signed in; an event produced before sign-in, or after signing out, is attributed to the device alone.
+- An event records the user and session once a user has signed in; an event produced while the client does not know who is signed in is attributed to the device alone.
 - A session lasts for one sign-in: each sign-in starts a new session, even for the same user on the same page load.
 - Parameter values, including query parameters, are recorded as-is; no patient-identifying information is stripped in the browser.
 
@@ -55,7 +55,7 @@ Applies to the web clients measuring how the application performs from the user'
 
 - Events are batched in the browser and sent to the server on a regular interval.
 - The browser sends telemetry only to the server it is already talking to, never directly to any third-party service.
-- The server accepts telemetry from clients that have not yet authenticated, so pre-login activity is recorded; an authenticated batch additionally carries the user.
+- The server accepts a batch whether or not the client sending it has authenticated; an authenticated batch additionally carries the user.
 - A failed or rejected send discards that batch without retrying indefinitely and without disrupting the application.
 
 ## Raw store
@@ -68,10 +68,12 @@ Applies to the web clients measuring how the application performs from the user'
 
 ## Settings
 
-- A setting turns browser telemetry on or off, defaulting to on; when off, the clients collect and send nothing. Until a client has read the setting it collects, matching the default.
+- A setting turns browser telemetry on or off, defaulting to on; when off, the clients collect and send nothing.
+- A client that has not read the setting collects and sends nothing, whatever the default; once it has read the setting it follows it.
+- A client reads the setting once a user is signed in and forgets it when their session ends, so a browser with no user signed in collects and sends nothing.
 - The enablement setting is exposed to every web client, including the patient portal.
 - A single server-wide setting defines the retention period, defaulting to one month; the scheduled prune on each server holding raw telemetry (facility and central) applies it.
 - The retention setting is read only by the servers.
 
 > [!NOTE]
-> Telemetry is governed by settings so operators can control it without a redeploy. The settings are server-wide rather than per facility because every web client collects telemetry and they do not all talk to a facility server.
+> Telemetry is governed by settings so operators can control it without a redeploy. The settings are server-wide rather than per facility because every web client collects telemetry and they do not all talk to a facility server. A client that has not read the setting stays silent rather than assume the default, because the site it talks to may have turned telemetry off; the cost is that nothing is measured until the setting has been read.
