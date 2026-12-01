@@ -43,7 +43,7 @@ const getPassword = async settings => {
     return await getOptionalSettingSecret(settings, 'integrations.fijiVrs.password');
   } catch (error) {
     // An unreadable password fails VRS token requests; it must not stop the server booting.
-    log.warn('fijiVrs: failed to read password', { error: error.message });
+    log.error('fijiVrs: failed to read password', { error: error.message });
     return undefined;
   }
 };
