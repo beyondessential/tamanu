@@ -21,7 +21,7 @@ import { useRefreshCount } from '../hooks/useRefreshCount';
 import { useAuth } from '../contexts/Auth';
 import { TranslatedEnum, TranslatedReferenceData } from './Translation/index.js';
 import { Heading4 } from './Typography.js';
-import { getEncounterTypeColor } from '../utils/getPatientStatus.js';
+import { getEncounterTypeColor, getPatientStatus } from '../utils/getPatientStatus.js';
 import { ThemedTooltip } from './Tooltip.jsx';
 import { NoteModalActionBlocker } from './NoteModalActionBlocker.jsx';
 import { PatientHistorySearch } from './PatientHistorySearch.jsx';
@@ -137,6 +137,7 @@ const StatusIndicator = styled.div`
   height: 44px;
   border-radius: 10px;
   background-color: ${p => p.$color ?? Colors.white};
+  ${p => (p.$color ? '' : `border: 1px solid ${Colors.primary};`)}
 `;
 
 const StyledIconButton = styled(IconButton)`
@@ -170,7 +171,9 @@ const EncounterHistoryHeading = styled(Heading4)`
 `;
 
 const getDate = ({ startDate, endDate, encounterType, plannedAdmissionDate }) => {
-  const color = getEncounterTypeColor(encounterType);
+  const hasBarColor =
+    encounterType === ENCOUNTER_TYPES.PRE_ADMISSION || Boolean(getPatientStatus(encounterType));
+  const color = hasBarColor ? getEncounterTypeColor(encounterType) : undefined;
   const isActivePreAdmission = encounterType === ENCOUNTER_TYPES.PRE_ADMISSION && !endDate;
   if (isActivePreAdmission) {
     return (
