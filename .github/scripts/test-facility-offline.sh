@@ -144,7 +144,7 @@ test_facility_offline_first_boot() {
 	EOF
 	npm run --workspace @tamanu/facility-server start upgrade
 	npm run --workspace @tamanu/facility-server start setupSync
-	nohup npm run --workspace @tamanu/facility-server start > facility-first-boot.out 2>&1 &
+	nohup env -u SYNC_URL npm run --workspace @tamanu/facility-server start > facility-first-boot.out 2>&1 &
 	local pid=$!
 	if ! curl --retry 8 --retry-all-errors localhost:4000; then
 		echo "=== facility-server failed its first boot offline, dumping logs ==="
