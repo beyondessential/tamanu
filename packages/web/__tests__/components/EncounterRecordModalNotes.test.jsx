@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   encounterTypeNoteMatcher,
   expandCombinedNotes,
+  extractEncounterTypeHistory,
   locationNoteMatcher,
 } from '../../app/components/PatientPrinting/modals/EncounterRecordModal';
 
@@ -30,5 +31,29 @@ describe('Encounter record system note matchers', () => {
     ];
     expect(expandCombinedNotes(notes, encounterTypeNoteMatcher)).toEqual([]);
     expect(expandCombinedNotes(notes, locationNoteMatcher)).toEqual([]);
+  });
+});
+
+describe('Encounter record type history', () => {
+  const buildHistory = content => {
+    const notes = expandCombinedNotes([note(content)], encounterTypeNoteMatcher);
+    return extractEncounterTypeHistory(notes, { startDate: '2026-01-01 09:00:00' }).map(
+      ({ newEncounterType }) => newEncounterType,
+    );
+  };
+
+  // The server writes the type with lodash capitalize, so camelCase keys lose their casing
+  it('maps an admitted pre-admission back to the encounter type keys', () => {
+    expect(buildHistory('Changed encounter type from ‘Preadmission’ to ‘Admission’')).toEqual([
+      'preAdmission',
+      'admission',
+    ]);
+  });
+
+  it('maps a form response back to the encounter type key', () => {
+    expect(buildHistory('Changed encounter type from ‘Surveyresponse’ to ‘Clinic’')).toEqual([
+      'surveyResponse',
+      'clinic',
+    ]);
   });
 });
