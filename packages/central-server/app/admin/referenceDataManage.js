@@ -19,6 +19,7 @@ import {
   assertValidEnumValues,
   assertNotSystemStatus,
   assertNotSystemRecord,
+  assertNotReservedLocationCode,
   assertValidIdAndCode,
   assertValidDetail,
   splitWritableData,
@@ -53,6 +54,7 @@ referenceDataManageRouter.post(
     const { base, detail } = splitWritableData(columns, rawData, false);
     assertValidEnumValues(columns, { ...base, ...detail });
     assertNotSystemStatus({ ...base, ...detail });
+    assertNotReservedLocationCode(referenceDataType, { ...base, ...detail });
     assertValidIdAndCode({ ...base, ...detail });
     await assertValidDetail(req.store.models, referenceDataType, detail);
 
@@ -106,6 +108,7 @@ referenceDataManageRouter.put(
     const { base, detail } = splitWritableData(columns, rawData, true);
     assertValidEnumValues(columns, { ...base, ...detail });
     assertNotSystemStatus({ ...base, ...detail });
+    assertNotReservedLocationCode(referenceDataType, { ...base, ...detail });
     assertValidIdAndCode({ ...base, ...detail }, record);
     await assertValidDetail(req.store.models, referenceDataType, detail, record.id);
 

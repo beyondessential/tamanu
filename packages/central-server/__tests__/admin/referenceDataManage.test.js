@@ -13,6 +13,7 @@ import {
   MANAGEABLE_REFERENCE_DATA_TYPES,
   PSEUDO_REFERENCE_TYPES,
   TASK_FREQUENCY_UNIT,
+  getPreAdmissionLocationCode,
 } from '@tamanu/constants';
 import { HIDDEN_COLUMNS } from '../../app/admin/referenceDataManageUtils';
 import { createTestContext } from '../utilities';
@@ -900,6 +901,28 @@ describe('Reference Data Manage', () => {
         .put(`${BASE_URL}/${record.id}`)
         .send({ referenceDataType: TEST_TYPE, visibilityStatus: VISIBILITY_STATUSES.SYSTEM });
       expect(response).toHaveRequestError();
+    });
+
+    it('refuses to create a location with a placeholder code', async () => {
+      const response = await adminApp.post(BASE_URL).send({
+        referenceDataType: LOCATION,
+        id: 'x20-reserved-code-create',
+        code: getPreAdmissionLocationCode('x20-unprovisioned-facility-a'),
+        name: 'Reserved code create',
+        facilityId: facility.id,
+      });
+      expect(response).toHaveRequestError();
+      expect(await models.Location.findByPk('x20-reserved-code-create')).toBeNull();
+    });
+
+    it('refuses to give an ordinary location a placeholder code', async () => {
+      const response = await adminApp.put(`${BASE_URL}/${ordinary.id}`).send({
+        referenceDataType: LOCATION,
+        code: getPreAdmissionLocationCode('x20-unprovisioned-facility-b'),
+      });
+      expect(response).toHaveRequestError();
+      const { code } = await models.Location.findByPk(ordinary.id);
+      expect(code).toBe(ordinary.code);
     });
 
     it('still updates an ordinary record', async () => {

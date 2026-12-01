@@ -94,6 +94,16 @@ Still waiting, in order: file and fix the six security findings; diagnose why th
 
 | Id | Round | Severity | Kind | Finding | Status | Commit | Test |
 |---|---|---|---|---|---|---|---|
+| C2 | 1 | high | bug | Mobile's default encounter location can be the placeholder | fixing | | |
+| S1 (C4) | 1 | medium | security | An admit racing a cancel both succeed | fixing | | |
+| S2 (C6) | 1 | medium | security | Triage and other creators can put an encounter in the placeholder | fixing | | |
+| C1 | 1 | medium | bug | Encounter record printout shows a blank type for an admitted pre-admission | fixing | | |
+| C3 | 1 | medium | bug | Check-in from a location booking cannot create a pre-admission | fixing | | |
+| S3, S4 | 1 | medium | security | System notes can be forged and the printout trusts them (predates the card) | follow-up, needs a card | | |
+| S5, S6, S9 | 1 | low | bug, coverage | Loose ends in the create and cancel guards | fixing | | |
+| S7, S8 | 1 | low | security | Placeholder code not reserved; location guard before the permission check | fixing | | |
+| C7 | 1 | low | edge | Facilities made by upsert or bulkCreate get no placeholder | won't fix: generator and demo data only | | |
+| N1 | 1 | low | ui | Patient type and Referral source in the opposite order to the design | fixing | | |
 
 ## Rounds
 
@@ -151,3 +161,47 @@ Next, in order: read the security re-check report in full; triage C and S togeth
 ### Rigs and disk
 
 - At wind-up: free about 31 GB; 0 leases; card use 1.3 GB build plus a 1.3 GB scratch checkout (`sec-recheck`, still needed for its probe tests); rig memory 0.
+
+## Round 1 triage (run 3)
+
+Both reports were read in full. S1 and S2 were run by the re-checker; C1, C2 and C3 were confirmed by reading the code paths. Filed as issues and triaged with `set_triage`; the ledger above has the rows.
+
+Decided, not filed (taste and product calls, for the report):
+
+- **C5:** the referral Admit action offers Pre-admission and completes the referral. Left as is: a referral that leads to a pre-admission has led to an encounter, and a surgical referral ending in a pre-admission is the workflow this card serves. Edwin may want it otherwise.
+- **C8:** with the pharmacy default prescription type set by encounter type, a pre-admission defaults to an inpatient order, as triage does. Left as is; a product call.
+- **S9, second half:** sync bypasses every route guard and model validation, so a modified mobile client could push an encounter into the placeholder. Inherent to sync, not this card's.
+- **Patient type shows blank** on the encounter view where empty, while Diet and Referral source show a dash: the same for every encounter type, not this card's.
+
+Browser, jobs 1 and 2: every screenshot looked at by the orchestrator. Create modal, form, validation, summary card, history row, encounter view, note, vitals, form, prescription, MAR (today in range) and the overflow menu (exactly Edit encounter details and Cancel pre-admission) all pass against the spec and the Figma files, bar N1.
+
+In flight: fixer A (Opus, server: S2, S1, the two nit batches), fixer B (Sonnet, web and mobile: C1, C3, N1, C2), and the browser walk of jobs 3 to 6 on lease le3b18f at 3338aeb920. Reports: `qa-r1-fixer-a.md`, `qa-r1-fixer-b.md`, `qa-r1-browser.md` in the work directory.
+
+## Round 1: browser walk finished, more triage
+
+All six charter flows have now passed in a real browser at 3338aeb920 (system Chrome through playwright-core, 1440 wide, no throttling). Report `qa-r1-browser.md`, 98 screenshots in `shots/r1/`, scripts `browser/j1a.mjs` to `j6g.mjs`. The orchestrator looked at the create, encounter view, record-today, admit, encounter record, cancel, summary and listing shots.
+
+- Job 1 book: pass. Job 2 prepare: pass (note, vitals, form, prescription saved today; MAR shows today).
+- Job 3 admit: works; records carried over; bed shown occupied; pickers never offer the placeholder. Findings B1, B2, B3.
+- Job 4 cancel and edit: works; modal matches the design; history reads "Pre-admission (cancelled)". Findings B4, B5.
+- Job 5 listing: pass; search kept after Back; admitted and cancelled patients absent; not listed under Inpatients or Outpatients.
+- Job 6 setting: pass; with it off the option and sidebar item go, and an existing pre-admission can still be viewed, admitted and cancelled. The sidebar layout item is in the admin panel.
+
+Exact system notes. On admit: "• Changed location from ‘Pre-admission’ to ‘Emergency Department, Bed 1’ / • Changed encounter type from ‘Preadmission’ to ‘Admission’ / • Changed admission date & time from ‘...’ to ‘...’". On cancel: "Cancelled pre-admission. Reason: <reason>".
+
+| Id | Severity | Finding | Decision |
+|---|---|---|---|
+| B1 | high as reported | Encounter record of an admitted pre-admission: blank type, Area "False", Location "Pre Admission" | Blank type is C1 (fixed 6aad2412d2). "False" filed and fixed (13726b9d07): it was `hasLocationGroup && locationArr[0]` printed through `startCase`. "Pre Admission" wording left: the shared printout start-cases every location name |
+| B2 | medium as reported | Admit note names the placeholder location and reads "Preadmission" | Not filed. The location line is accepted in the plan; "Preadmission" is the existing capitalise-the-key note format every type gets. A taste call for the report |
+| B3 | low | Admit modal layout against the design | Filed and fixed (9318aae19a): Time of transfer on its own row, "Location" heading and description. The shared Encounter details section left as shipped |
+| B4 | medium | A cancelled pre-admission still accepts notes | Filed, needs Edwin: every closed encounter behaves this way today (`EncounterView` passes `disabled`, `NotesPane` reads `readonly`; the note route does not check the end date) |
+| B5 | low | Editing the planned admission date leaves no system note | Not filed: new behaviour, not a defect. Backlog candidate for the report |
+| B6 | low | First click on a column sorts descending | Not filed: the shared table, every listing |
+| B7 | low | A changed setting showed on the facility only after a fresh login | Not filed: how settings reach the web app, not this card |
+| B8 | low | A pre-admission can be admitted into an occupied bed | Not filed: the shared location picker marks it Occupied and allows it for any admit; not verified against a plain admission |
+
+Fixes landed so far: C1 6aad2412d2, C3 and N1 fe4d180baa, C2 19e9667b2c (mobile test ran against the in-memory database), S2 5e0a5eb686, B1 13726b9d07, B3 9318aae19a. Fixer A stalled on a background test run after S2 and was resumed for S1 and the two nit batches.
+
+### Rigs and disk
+
+- After the walk: free 24.8 GB (builds are refused below 20); 0 leases; card use 3.1 GB of 10; rig memory 0. Disk is the constraint on this machine: about three more builds fit.
