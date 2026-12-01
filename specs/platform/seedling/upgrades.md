@@ -48,7 +48,7 @@ Applies to the version parameter of Tamanu's [Seedling definitions](overview.md)
 ### Moving to an older release
 
 - Moving to an older release in the same minor runs the same way as an upgrade.
-- Migrations the older release does not know are left in place.
+- The older release then [starts against the database](../releases.md#starting-against-a-database) with the migrations it does not know still in place, as a server [moved to an older release](../releases.md#moving-to-an-older-release) does.
 
 ### Retrying an upgrade
 
@@ -65,10 +65,7 @@ Applies to the version parameter of Tamanu's [Seedling definitions](overview.md)
 
 - When the new release's migrations fail, the server's parts stay stopped and the upgrade fails, with a fault that carries the migration's error.
 - The parts stay stopped through retries and restarts of the host, until an upgrade succeeds.
-- The previous release is not started again automatically. An operator restores the database, fixes forward by setting a release whose migrations succeed, or moves back to the previous release, which runs as [moving to an older release](#moving-to-an-older-release) does.
-
-> [!NOTE]
-> A previous release runs against a partly migrated database when the migrations that ran are backward compatible with it. Whether they are depends on the migrations, which the definition cannot tell, so the choice is the operator's.
+- The previous release is not started again automatically. An operator restores the database, fixes forward by setting a release whose migrations succeed, or moves back to the previous release, which runs as [moving to an older release](#moving-to-an-older-release) does, against the partly migrated database.
 
 ## PostgreSQL
 
