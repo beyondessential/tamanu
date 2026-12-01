@@ -480,7 +480,7 @@ export const centralSettings = {
             username: {
               name: 'Username',
               description: 'Username for VRS API authentication',
-              type: yup.string(),
+              type: yup.string().nullable(),
               defaultValue: '',
               requiresRestart: true,
             },
