@@ -80,4 +80,5 @@ The branch carries card X20's pre-admission work, cherry-picked on 2 December fr
 
 - Active work stays on X20's branch. To carry new commits across, cherry-pick everything after "note the rebase onto main and the cherry-pick to the Columba deploy branch", matching commits by subject rather than sha.
 - `features.preAdmission` was turned on in central's global settings on 2 December, once the redeploy carrying these commits was up, and facility-1 picked it up.
+- One fix is this branch's own: the `Facility` afterCreate hook inserts the placeholder location in the create's own transaction, not only the CLS one. This branch's older base still has `facilityBootstrap.test.js`, which creates facilities through `findOrCreate` and an explicit transaction and failed the location's foreign key without it. X20's code has the same gap.
 - The redeploy's migrations add a hidden pre-admission placeholder location to Mercy Hospital. It is a system location and does not show in the location lists.
