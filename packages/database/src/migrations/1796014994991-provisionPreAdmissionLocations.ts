@@ -8,6 +8,8 @@ import {
 
 // Central only: locations are PULL_FROM_CENTRAL, so a facility server receives these rows by sync
 // and must not author its own. Facilities created later get theirs from the Facility afterCreate hook.
+// The sync tick trigger is off during migrations, so these rows are left unstamped; the upgrade step
+// requeuePreAdmissionLocations marks them for sync afterwards.
 export async function up(query: QueryInterface): Promise<void> {
   const isFacilityServer = Boolean(selectFacilityIds(config));
   if (isFacilityServer) {
