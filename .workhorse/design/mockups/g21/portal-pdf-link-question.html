@@ -1,0 +1,171 @@
+<!-- spec: none yet (card G21, PDF link question type) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient portal form with a PDF link question</title>
+<style>
+  html, body { margin: 0; }
+
+  /* PortalRoot: the shared patient form palette at phone size */
+  .portal-root {
+    --pf-page: #f3f5f7;          /* background */
+    --pf-surface: #ffffff;
+    --pf-surface-alt: #f9fafb;   /* background2 */
+    --pf-option: #f3f5f7;
+    --pf-text: #444444;          /* darkest text */
+    --pf-text-secondary: #666666;/* dark text */
+    --pf-text-tertiary: #707070;
+    --pf-heading: #2f4358;       /* primary dark */
+    --pf-primary: #326699;       /* primary */
+    --pf-on-primary: #ffffff;
+    --pf-primary-tint: #ebf0f5;  /* primary 10 */
+    --pf-outline: #dedede;       /* outline */
+    --pf-line: #e7eaee;
+    --pf-alert: #f76853;         /* alert */
+    --pf-info: #1172d1;          /* blue */
+    --pf-info-tint: #e8f1fb;
+    --pf-border: 1px;
+    --pf-scale: 0.8;
+    --pf-radius: 12px;
+
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--pf-page);
+    color: var(--pf-text);
+    font-family: Roboto, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  .portal-root *, .portal-root *::before, .portal-root *::after { box-sizing: border-box; }
+  .portal-root button { font-family: inherit; }
+
+  /* PageHeader */
+  .header-bar { position: sticky; top: 0; z-index: 10; background: var(--pf-surface); border-bottom: var(--pf-border) solid var(--pf-outline); }
+  .header-content { max-width: 640px; height: 56px; margin: 0 auto; padding: 0 8px 0 16px; display: flex; align-items: center; justify-content: space-between; }
+  .header-content img { display: block; height: 32px; }
+  .menu-button { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 12px; background: none; color: var(--pf-primary); cursor: pointer; }
+  .menu-button svg { width: 24px; height: 24px; }
+
+  /* FormFrame */
+  .form-frame { width: 100%; height: calc(100dvh - 57px); max-width: 640px; margin: 0 auto; padding: 8px 12px 12px; display: flex; flex-direction: column; }
+  .form-frame > main { flex: 1; }
+
+  /* PatientSurveyForm */
+  .form-panel { min-height: 0; display: flex; flex-direction: column; background: var(--pf-surface); border: var(--pf-border) solid var(--pf-outline); border-radius: calc(var(--pf-radius) + 2px); overflow: hidden; }
+  .form-head { flex: none; padding: calc(32px * var(--pf-scale)) calc(36px * var(--pf-scale)) 0; }
+  .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: calc(16px * var(--pf-scale)); margin-bottom: calc(12px * var(--pf-scale)); }
+  .form-title { margin: 0; font-size: calc(30px * var(--pf-scale)); font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; color: var(--pf-heading); }
+  .page-count { flex: none; font-size: calc(16px * var(--pf-scale)); font-weight: 500; color: var(--pf-text-secondary); }
+  .page-bar { height: calc(8px * var(--pf-scale)); margin-bottom: calc(20px * var(--pf-scale)); border-radius: 4px; background: var(--pf-line); overflow: hidden; }
+  .page-bar span { display: block; height: 100%; border-radius: 4px; background: var(--pf-primary); }
+  .questions { flex: 1; min-height: 0; overflow-y: auto; padding: calc(4px * var(--pf-scale)) calc(36px * var(--pf-scale)) calc(16px * var(--pf-scale)); }
+  .question-card { padding: calc(20px * var(--pf-scale)) calc(24px * var(--pf-scale)); border-radius: calc(var(--pf-radius) + 2px); border: var(--pf-border) solid var(--pf-outline); background: var(--pf-surface); }
+  .question-card + .question-card { margin-top: calc(12px * var(--pf-scale)); }
+  .question-card[data-plain='true'] { padding: 0; border: none; }
+  .form-actions { flex: none; display: flex; justify-content: space-between; gap: calc(14px * var(--pf-scale)); padding: calc(20px * var(--pf-scale)) calc(36px * var(--pf-scale)) calc(24px * var(--pf-scale)); border-top: var(--pf-border) solid var(--pf-line); }
+
+  /* Question layout */
+  .question-text { display: block; margin-bottom: calc(16px * var(--pf-scale)); font-size: calc(20px * var(--pf-scale)); font-weight: 500; line-height: 1.35; color: var(--pf-text); }
+  .hint { margin: calc(-8px * var(--pf-scale)) 0 calc(14px * var(--pf-scale)); font-size: calc(15px * var(--pf-scale)); color: var(--pf-text-tertiary); }
+  .required { color: var(--pf-alert); font-weight: 500; }
+
+  /* InstructionQuestion */
+  .instruction-box { display: flex; gap: calc(14px * var(--pf-scale)); padding: calc(18px * var(--pf-scale)) calc(20px * var(--pf-scale)); border-radius: var(--pf-radius); background: var(--pf-info-tint); border: var(--pf-border) solid var(--pf-info-tint); font-size: calc(18px * var(--pf-scale)); line-height: 1.45; }
+  .instruction-box svg { width: calc(24px * var(--pf-scale)); height: calc(24px * var(--pf-scale)); margin-top: 1px; flex: none; color: var(--pf-info); }
+
+  /* G21: PDF link question, authored for this mockup */
+  .pdf-link { display: inline-flex; align-items: center; gap: calc(10px * var(--pf-scale)); min-height: 44px; font-size: calc(20px * var(--pf-scale)); font-weight: 500; line-height: 1.35; color: var(--pf-primary); text-decoration: underline; text-underline-offset: 3px; }
+  .pdf-link svg { width: calc(24px * var(--pf-scale)); height: calc(24px * var(--pf-scale)); flex: none; }
+  .pdf-question .hint { margin: calc(2px * var(--pf-scale)) 0 0; }
+
+  /* YesNoQuestion */
+  .pill-row { display: flex; flex-wrap: wrap; gap: calc(10px * var(--pf-scale)); }
+  .pill { min-width: calc(120px * var(--pf-scale)); min-height: calc(56px * var(--pf-scale)); padding: 0 calc(24px * var(--pf-scale)); border: none; border-radius: var(--pf-radius); background: var(--pf-option); box-shadow: inset 0 0 0 var(--pf-border) var(--pf-outline); color: var(--pf-text); font-size: calc(18px * var(--pf-scale)); font-weight: 500; cursor: pointer; }
+
+  /* MultilineQuestion */
+  .textarea { display: block; width: 100%; min-height: calc(128px * var(--pf-scale)); padding: calc(16px * var(--pf-scale)) calc(20px * var(--pf-scale)); border: none; border-radius: var(--pf-radius); background: var(--pf-surface); box-shadow: inset 0 0 0 var(--pf-border) var(--pf-outline); color: var(--pf-text); font-family: inherit; font-size: calc(20px * var(--pf-scale)); line-height: 1.4; resize: none; outline: none; }
+
+  /* Form buttons */
+  .form-button { min-height: calc(64px * var(--pf-scale)); padding: calc(8px * var(--pf-scale)) calc(36px * var(--pf-scale)); border-radius: var(--pf-radius); font-size: calc(20px * var(--pf-scale)); font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: calc(10px * var(--pf-scale)); cursor: pointer; }
+  .form-button svg { width: calc(22px * var(--pf-scale)); height: calc(22px * var(--pf-scale)); flex: none; }
+  .form-button.secondary { background: var(--pf-surface); color: var(--pf-primary); border: var(--pf-border) solid var(--pf-primary); }
+  .form-button.primary { min-width: min(calc(220px * var(--pf-scale)), 50%); background: var(--pf-primary); color: var(--pf-on-primary); border: var(--pf-border) solid var(--pf-primary); }
+
+  /* On a phone the form is the page, rather than a box within it */
+  @media (max-width: 600px) {
+    .form-frame { padding: 0; }
+    .form-frame > main { border: none; border-radius: 0; }
+  }
+  @media (max-width: 672px) {
+    .form-head { padding: calc(20px * var(--pf-scale)) calc(20px * var(--pf-scale)) 0; }
+    .questions { padding: calc(4px * var(--pf-scale)) calc(20px * var(--pf-scale)) calc(16px * var(--pf-scale)); }
+    .question-card { padding: calc(18px * var(--pf-scale)); }
+    .question-card[data-plain='true'] { padding: 0; }
+    .form-actions { padding: calc(16px * var(--pf-scale)) calc(20px * var(--pf-scale)) calc(20px * var(--pf-scale)); }
+  }
+</style>
+</head>
+<body>
+<div class="portal-root">
+  <header class="header-bar">
+    <div class="header-content">
+      <a href="#"><img src="assets/tamanu-logo-blue.svg" alt="Home"></a>
+      <button class="menu-button" type="button" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="form-frame">
+    <main class="form-panel" aria-labelledby="form-title">
+      <div class="form-head">
+        <div class="title-row">
+          <h1 class="form-title" id="form-title">Pre-surgery questionnaire</h1>
+          <div class="page-count">Page 1 of 2</div>
+        </div>
+        <div class="page-bar" role="progressbar" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><span style="width: 50%"></span></div>
+      </div>
+      <div class="questions">
+        <div class="question-card" data-plain="true">
+          <div class="instruction-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.7" r="1.2" fill="currentColor"/></svg>
+            <div>Please read the information sheet before answering the questions below.</div>
+          </div>
+        </div>
+        <div class="question-card pdf-question">
+          <a class="pdf-link" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Preparing for your surgery
+          </a>
+          <div class="hint">Fasting, medicines and what to bring</div>
+        </div>
+        <div class="question-card">
+          <div class="question-text">Have you read the information sheet?<span class="required" aria-hidden="true"> *</span></div>
+          <div class="pill-row" role="radiogroup">
+            <button class="pill" type="button" role="radio" aria-checked="false">Yes</button>
+            <button class="pill" type="button" role="radio" aria-checked="false">No</button>
+          </div>
+        </div>
+        <div class="question-card">
+          <label class="question-text" for="questions-for-team">Do you have any questions for your surgical team?</label>
+          <textarea class="textarea" id="questions-for-team"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="form-button secondary" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Back
+        </button>
+        <button class="form-button primary" type="button">
+          Next
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
