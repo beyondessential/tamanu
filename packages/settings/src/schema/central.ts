@@ -266,13 +266,6 @@ export const centralSettings = {
           unit: 'ms',
           defaultValue: null,
         },
-        awaitPreparation: {
-          name: 'Await session preparation',
-          description:
-            'Make starting a sync session wait until the session is prepared, instead of letting the device poll for it.',
-          type: yup.boolean(),
-          defaultValue: false,
-        },
         lookupTable: {
           description:
             'The sync lookup table, which pull snapshots read from instead of every synced table',
