@@ -106,6 +106,10 @@ Rebuild order, as followed on 2 December: check facility-1 has `location-preadmi
 
 The fresh site came up at 02:14 UTC on 2 December with the placeholder on facility-1 and no reference data. Everything was rebuilt in that order with no import errors, and the settings match the snapshot in every scope. William Clark has new record ids, as his patient record was created again. A test pre-admission for Sarah Bennett was created in the placeholder location and then cancelled with the reason "Set-up check", so it shows in her history as a cancelled pre-admission.
 
+## DB reports
+
+The site has no standard DB reports, by decision on 3 December. The presentation site's 41 reports read the datasets tamanu-source-dbt builds in the reporting schema (`ds__patients`, `ds__admissions` and the rest). CD deployments don't run dbt and no deploy option turns it on, so D21's reporting schema is empty and every import fails query validation. Generic Survey Export, the only one that doesn't need them, is already on the site, identical to the presentation site's. Nothing was imported.
+
 ## Steps
 
 - [x] Open the PR and set the deploy line above by editing the body text (#11879)
