@@ -252,20 +252,24 @@ const Container = styled.div`
   background: ${Colors.white};
   border-right: 1px solid ${Colors.outline};
   z-index: 10;
-  overflow: auto;
+  overflow: hidden;
 `;
 
 const ListsSection = styled.div`
   display: flex;
   flex-direction: column;
-  flex: 1 0 auto;
+  flex: 1;
   gap: 16px;
+  min-height: 0;
   padding: 16px;
+  overflow: auto;
+
+  > * {
+    flex-shrink: 0;
+  }
 `;
 
 const Footer = styled.div`
-  position: sticky;
-  bottom: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;

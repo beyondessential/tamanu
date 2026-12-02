@@ -24,6 +24,7 @@ const Box = styled.div`
 `;
 
 const SummaryBox = styled(Box)`
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -37,22 +38,18 @@ const SummaryText = styled(BodyText)`
   white-space: pre-wrap;
 `;
 
-const Footer = styled.div`
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-
-  .MuiIconButton-root {
-    padding: 0;
-  }
-`;
-
 const Disclaimer = styled.div`
   color: ${Colors.darkestText};
   font-size: 11px;
   font-weight: 500;
   line-height: 15px;
+`;
+
+const EditButton = styled(IconButton)`
+  position: absolute;
+  right: 11px;
+  bottom: 13px;
+  padding: 0;
 `;
 
 const StyledEditIcon = styled(EditIcon)`
@@ -240,23 +237,21 @@ export const AiPatientSummaryContent = ({
     {!isLoading && summary && !isEditing && !isDiscarded && (
       <SummaryBox>
         <SummaryText>{summary}</SummaryText>
-        <Footer>
-          <Disclaimer>
-            <TranslatedText
-              stringId="ai.patientSummary.disclaimer"
-              fallback="This is AI generated and may contain inaccuracies."
-            />
-            {isHumanEdited && (
-              <>
-                {' '}
-                <TranslatedText stringId="ai.patientSummary.edited" fallback="(edited)" />
-              </>
-            )}
-          </Disclaimer>
-          <IconButton size="small" onClick={onEdit} data-testid="ai-summary-edit">
-            <StyledEditIcon />
-          </IconButton>
-        </Footer>
+        <Disclaimer>
+          <TranslatedText
+            stringId="ai.patientSummary.disclaimer"
+            fallback="This is AI generated and may contain inaccuracies."
+          />
+          {isHumanEdited && (
+            <>
+              {' '}
+              <TranslatedText stringId="ai.patientSummary.edited" fallback="(edited)" />
+            </>
+          )}
+        </Disclaimer>
+        <EditButton size="small" onClick={onEdit} data-testid="ai-summary-edit">
+          <StyledEditIcon />
+        </EditButton>
       </SummaryBox>
     )}
     {isEditing && (
