@@ -469,10 +469,7 @@ export const centralSettings = {
             host: {
               name: 'Host',
               description: 'Base URL of the VRS API',
-              type: urlSchema.matches(/^https?:\/\//i, {
-                message: 'Host must be an http or https URL',
-                excludeEmptyString: true,
-              }),
+              type: urlSchema.matches(/^https?:\/\//i, 'Host must be an http or https URL'),
               defaultValue: 'http://uat-vra.digitalfiji.gov.fj:8786',
               highRisk: true,
               requiresRestart: true,

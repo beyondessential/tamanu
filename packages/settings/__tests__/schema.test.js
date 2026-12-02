@@ -316,12 +316,11 @@ describe('Schemas', () => {
       'http://vrs.example:8786/',
       'https://vrs.example/api',
       'http://localhost:8080',
-      '',
     ])('accepts %j', async host => {
       await expect(validateHost(host)).resolves.not.toThrow();
     });
 
-    it.each(['ftp://vrs.example', 'file:///etc/hosts', 'vrs.example:8786', 'not a url'])(
+    it.each(['', 'ftp://vrs.example', 'file:///etc/hosts', 'vrs.example:8786', 'not a url'])(
       'rejects %j',
       async host => {
         await expect(validateHost(host)).rejects.toThrow();
