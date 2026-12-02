@@ -20,6 +20,8 @@ The deploy line in the PR body reads:
 - Checked against `parseDeployConfig` in `packages/scripts/src/ghaCdHelpers.mjs`: the line parses to `config: demo`, `facilities: 1`, `ttlhours: 168`, `fakedata: 0`, no snapshot seed.
 - Tick the box by editing the body text, changing `[ ]` to `[x]` and adding the options in the same save. Clicking the rendered checkbox saves at once and deploys with the default options, which provisions the standard reference data, two facility servers and a 4 hour TTL.
 - Changing the options on a running deploy redeploys onto the same database, and provisioning only adds. To start clean, untick, wait for the site to stop responding, then tick again.
+- Untick by writing `[ ]` with a space. `[]` doesn't match the deploy line at all, so CD neither keeps nor tears down the site and nothing happens.
+- CD runs one job at a time per PR, so a hung run holds every later one, the teardown included. On 1 December a build hung on the patient-portal image for over five hours and the teardown waited behind it until the hung run was cancelled.
 - Each push runs CD twice, once on `push` and once on `pull_request`, and only one of the two deploys. A failure in the other is not necessarily a failure to deploy: check which run carries the `Deploy workhorse-d21` job before reading anything into it.
 - CI fails here now and then on `BedFee.test.js`, from a clock race on main rather than anything on this branch, and the same commit passes on a re-run. CD is a separate workflow, so it does not hold up the deploy. Filed as an issue wanting a card.
 
@@ -100,7 +102,9 @@ Before the teardown on 2 December 2026, a snapshot was saved outside the reposit
 - every settings scope, to compare against the fresh site and restore anything set by hand
 - what else was on the site: all of it came from the seeding scripts except one admission for William Clark (Pre-op Bay 1, Orthopaedics, 2 December 07:34) and one Theatre 1 booking for him (2 December 09:00–11:00, Grace Chen, Surgical, Confirmed), both entered in the app and to be recreated
 
-Rebuild order once the fresh site is up and clean: check facility-1 has `location-preadmission-facility-1`; import the facility, areas, locations and departments; roles and users; the Vitals and presentation programs; the reference data; templates; settings; patients; survey defaults; the theatre roster; William Clark's admission and booking.
+Rebuild order, as followed on 2 December: check facility-1 has `location-preadmission-facility-1`; import the facility, areas, locations and departments; roles and users; the Vitals and presentation programs; the reference data; templates; settings; patients; survey defaults; the theatre roster; William Clark's admission and booking.
+
+The fresh site came up at 02:14 UTC on 2 December with the placeholder on facility-1 and no reference data. Everything was rebuilt in that order with no import errors, and the settings match the snapshot in every scope. William Clark has new record ids, as his patient record was created again. A test pre-admission for Sarah Bennett was created in the placeholder location and then cancelled with the reason "Set-up check", so it shows in her history as a cancelled pre-admission.
 
 ## Steps
 
@@ -113,7 +117,7 @@ Rebuild order once the fresh site is up and clean: check facility-1 has `locatio
 - [x] Check the hand-imported areas, locations and departments; set survey defaults; make Operating Theatres bookable by the day
 - [x] Roster the five doctors to Theatre 1 and 2 for six months
 - [x] Snapshot the site's hand-made set-up before the redeploy
-- [ ] Untick Deploy, wait for the site to stop responding, then re-tick it by editing the body text
-- [ ] Check the fresh site: facility-1 has its pre-admission placeholder, and no reference data
-- [ ] Rebuild the site in the order above, then create a pre-admission to confirm it works
+- [x] Untick Deploy, wait for the site to stop responding, then re-tick it by editing the body text
+- [x] Check the fresh site: facility-1 has its pre-admission placeholder, and no reference data
+- [x] Rebuild the site in the order above, then create a pre-admission to confirm it works
 - [ ] Push to the branch within each 7 days, for as long as the demo is needed
