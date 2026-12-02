@@ -62,8 +62,10 @@ A guide covers a single user action, such as recording a set of vitals. Where a 
 small and tightly related, group them into one guide rather than fragmenting into near-empty files.
 
 Each guide opens with a **lead paragraph and no H1** (the title displays separately), saying what the
-action achieves and where in the product the reader starts. Then, only if there is something to say, a
-`# Before you start` section for what the reader needs first. Then `# Steps`:
+action achieves and where in the product the reader starts. **A guide has no H1 anywhere**: H1 is
+reserved for the guide’s own title, which the published page supplies, so its sections start at `##`.
+Then, only if there is something to say, a `## Before you start` section for what the reader needs
+first. Then `## Steps`:
 
 - A numbered list, one number per action the reader takes
 - Where an action needs several fields filled, they sit under its step rather than becoming steps
