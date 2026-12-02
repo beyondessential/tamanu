@@ -47,14 +47,14 @@ jobs:
         run: |
           set -euxo pipefail
           for definition in central facility; do
-            seedling-ctl definitions pack "seedling/$definition" "seedling-$definition-$version.tar.gz"
+            seedling-ctl definitions pack "seedling/$definition" "seedling-$definition-$version.seed.tgz"
           done
 
       - name: Upload to artifact
         uses: actions/upload-artifact@v4
         with:
           name: seedling-definitions
-          path: seedling-*.tar.gz
+          path: seedling-*.seed.tgz
           retention-days: 15
           if-no-files-found: error
 
@@ -70,14 +70,14 @@ jobs:
           version: ${{ steps.version.outputs.version }}
         run: |
           set -x
-          for file in seedling-*.tar.gz; do
+          for file in seedling-*.seed.tgz; do
             aws s3 cp "$file" "s3://bes-tamanu-release-servers/$version/$file" --no-progress
           done
 
       - name: Upload to release
         uses: softprops/action-gh-release@v3
         with:
-          files: seedling-*.tar.gz
+          files: seedling-*.seed.tgz
 
       - name: Post central to Canopy
         uses: ./.github/actions/meta-api
@@ -86,7 +86,7 @@ jobs:
           crt: ${{ secrets.META_CERT }}
           key: ${{ secrets.META_KEY }}
           api: /artifacts/${{ steps.version.outputs.version }}/seedling-central/linux-any
-          arg: --data-binary 'https://servers.ops.tamanu.io/${{ steps.version.outputs.version }}/seedling-central-${{ steps.version.outputs.version }}.tar.gz'
+          arg: --data-binary 'https://servers.ops.tamanu.io/${{ steps.version.outputs.version }}/seedling-central-${{ steps.version.outputs.version }}.seed.tgz'
 
       - name: Post facility to Canopy
         uses: ./.github/actions/meta-api
@@ -95,4 +95,4 @@ jobs:
           crt: ${{ secrets.META_CERT }}
           key: ${{ secrets.META_KEY }}
           api: /artifacts/${{ steps.version.outputs.version }}/seedling-facility/linux-any
-          arg: --data-binary 'https://servers.ops.tamanu.io/${{ steps.version.outputs.version }}/seedling-facility-${{ steps.version.outputs.version }}.tar.gz'
+          arg: --data-binary 'https://servers.ops.tamanu.io/${{ steps.version.outputs.version }}/seedling-facility-${{ steps.version.outputs.version }}.seed.tgz'
