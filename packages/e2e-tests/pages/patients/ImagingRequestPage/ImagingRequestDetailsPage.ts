@@ -8,12 +8,16 @@ export class ImagingRequestDetailsPage {
   readonly statusSelect: Locator;
   readonly completedByField: Locator;
   readonly completedByInput: Locator;
+  readonly resultDescriptionInput: Locator;
+  readonly saveButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.statusSelect = page.getByTestId('field-mfc2-select');
     this.completedByField = page.getByTestId('field-ta7y-input');
     this.completedByInput = this.completedByField.locator('input');
+    this.resultDescriptionInput = page.locator('textarea[name="newResult.description"]');
+    this.saveButton = page.getByTestId('formsubmitbutton-nisz');
   }
 
   async goto(patientId: string, encounterId: string, imagingRequestId: string) {
@@ -28,6 +32,11 @@ export class ImagingRequestDetailsPage {
 
   async selectStatus(status: string) {
     await selectFieldOption(this.page, this.statusSelect, { optionToSelect: status });
+  }
+
+  async saveResult(description: string) {
+    await this.resultDescriptionInput.fill(description);
+    await this.saveButton.click();
   }
 
   // Replaces Completed by with any other clinician, returning the one chosen.
