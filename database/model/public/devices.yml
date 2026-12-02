@@ -59,3 +59,6 @@ sources:
             description: "{{ doc('devices__scopes') }}"
             data_tests:
               - not_null
+          - name: storage_encryption
+            data_type: text
+            description: "{{ doc('devices__storage_encryption') }}"
