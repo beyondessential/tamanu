@@ -276,7 +276,7 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
   const isCancelled = imagingRequest.status === IMAGING_REQUEST_STATUS_TYPES.CANCELLED;
   const getCanAddResult = values => values.status === IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
 
-  // enableReinitialize resets the form whenever these change, and completedAt differs on every call
+  // Stable between renders: enableReinitialize resets the form whenever these change
   const initialValues = useMemo(
     () => ({
       ...imagingRequest,
