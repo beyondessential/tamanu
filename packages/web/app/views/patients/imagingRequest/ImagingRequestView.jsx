@@ -278,7 +278,7 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
   const hasEnteredResult = newResult =>
     Boolean(newResult?.completedById || newResult?.description);
 
-  // enableReinitialize resets the form whenever these change, and completedAt differs on every call
+  // Stable between renders: enableReinitialize resets the form whenever these change
   const initialValues = useMemo(
     () => ({
       ...imagingRequest,
