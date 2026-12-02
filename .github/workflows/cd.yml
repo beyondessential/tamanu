@@ -318,7 +318,7 @@ jobs:
     secrets:
       PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
       TAILSCALE_OAUTH: ${{ secrets.TAILSCALE_DBPROXY_ACCESS_OAUTH }}
-      TAMANU_OPS_SSH: ${{ secrets.TAMANU_OPS_SSH }}
+      TAMANU_OPS_SSH: ${{ secrets.INFRA_SSH }}
 
   deploy-down:
     needs: config
@@ -336,7 +336,7 @@ jobs:
     secrets:
       PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
       TAILSCALE_OAUTH: ${{ secrets.TAILSCALE_DBPROXY_ACCESS_OAUTH }}
-      TAMANU_OPS_SSH: ${{ secrets.TAMANU_OPS_SSH }}
+      TAMANU_OPS_SSH: ${{ secrets.INFRA_SSH }}
 
   fake-data:
     needs:

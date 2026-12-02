@@ -22,6 +22,7 @@ runs:
         repository: beyondessential/infra
         path: ops
         ref: ${{ inputs.ops-ref }}
+        ssh-key: ${{ inputs.ops-ssh-key }}
     - name: Remove ops/.git so pulumi doesn't get confused
       if: inputs.ops-ssh-key
       shell: bash
