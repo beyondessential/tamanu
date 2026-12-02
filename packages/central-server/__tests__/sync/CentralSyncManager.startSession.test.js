@@ -58,6 +58,22 @@ describe('CentralSyncManager.startSession', () => {
 
   afterAll(() => ctx.close());
 
+  it('reads the concurrent session limit from the central settings', async () => {
+    const centralSyncManager = await initializeCentralSyncManager();
+    centralSyncManager.constructor.restoreConfig();
+    await models.SyncSession.truncate({ force: true });
+    const { sessionId } = await centralSyncManager.startSession();
+    await waitForSession(centralSyncManager, sessionId);
+
+    await models.Setting.set('sync.maxConcurrentSessions', 1, 'central');
+    expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(true);
+
+    await models.Setting.set('sync.maxConcurrentSessions', 2, 'central');
+    expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(false);
+
+    await models.Setting.destroy({ where: { key: 'sync.maxConcurrentSessions' }, force: true });
+  });
+
   it('creates a new session', async () => {
     const centralSyncManager = await initializeCentralSyncManager();
     const { sessionId } = await centralSyncManager.startSession();
