@@ -17,8 +17,9 @@ vi.mock('@tamanu/ui-components', async importOriginal => ({
   ...(await importOriginal()),
   useApi: () => ({}),
   useDateTime: () => ({ getCurrentDateTime }),
-  Form: ({ initialValues }) => {
+  Form: ({ initialValues, render }) => {
     captured.initialValues = initialValues;
+    captured.render = render;
     return null;
   },
 }));
@@ -61,5 +62,19 @@ describe('ImagingRequestView', () => {
     rerender(<ImagingRequestView />);
 
     expect(captured.initialValues).toEqual(initialValuesAtMount);
+  });
+
+  it('sets the completed time when the status changes to completed', () => {
+    renderElementWithTranslatedText(<ImagingRequestView />);
+    const setFieldValue = vi.fn();
+    const form = captured.render({ values: captured.initialValues, setFieldValue });
+    const [requestSection] = React.Children.toArray(form.props.children);
+
+    clock.now = '2026-07-12 15:00:00';
+    requestSection.props.onStatusChange({ target: { value: 'in_progress' } });
+    expect(setFieldValue).not.toHaveBeenCalled();
+
+    requestSection.props.onStatusChange({ target: { value: 'completed' } });
+    expect(setFieldValue).toHaveBeenCalledWith('newResult.completedAt', '2026-07-12 15:00:00');
   });
 });
