@@ -9,7 +9,6 @@ export const CENTRAL_SYNC_KEYS = [
   'sync.maxRecordsPerSnapshotChunk',
   'sync.syncSessionTimeoutMs',
   'sync.snapshotTransactionTimeoutMs',
-  'sync.awaitPreparation',
   'sync.lookupTable.enabled',
   'sync.lookupTable.avoidRepull',
   'sync.lookupTable.perModelUpdateTimeoutMs',

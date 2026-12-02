@@ -89,6 +89,5 @@ describe('central sync defaults', () => {
     for (const key of keys) {
       expect(centralDefaults.sync[key]).toEqual(configSync[key]);
     }
-    expect(centralDefaults.sync.awaitPreparation).toBe(false);
   });
 });

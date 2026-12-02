@@ -118,7 +118,6 @@ export const CONFIG_TO_SETTINGS: ConfigToSetting[] = [
   { config: 'sync.maxRecordsPerSnapshotChunk', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'sync.syncSessionTimeoutMs', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'sync.snapshotTransactionTimeoutMs', scope: SETTINGS_SCOPES.CENTRAL },
-  { config: 'sync.awaitPreparation', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'sync.lookupTable.enabled', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'sync.lookupTable.avoidRepull', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'sync.lookupTable.perModelUpdateTimeoutMs', scope: SETTINGS_SCOPES.CENTRAL },
