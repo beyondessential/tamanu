@@ -133,7 +133,22 @@ Eight surgical inpatients, each admitted on the day of their operation and booke
 
 Theatre 1 and 2 are booked solid from 09:00 to 17:00 on every weekday from 26 November to 10 December, 181 bookings around the ten already there. Each session goes to the surgeon on the theatre roster, extended back over the week before it started, with procedures of their specialty (Hannah Mitchell orthopaedics, Rangi Parata general surgery, Priya Raman gynaecology, James Sutherland urology, Mele Taufa ophthalmology). Patients are adults, matched by sex and age to the procedure; 91 are booked, most more than once. Past cases are Seen apart from one No-show and one Cancelled (Theatre 1, 30 November, 09:00), today's morning cases are Arrived, and the rest Confirmed.
 
-The scripts are `seed-inpatients.mjs` and `seed-theatres.mjs` in `/tmp/d21/`, copied to `~/.cache/workhorse-d21/`. Run with `--real` to write. Re-running the inpatient script resumes the admissions it made and charts the scheduled doses that have since come due; the theatre script skips any slot already taken.
+Ten active pre-admissions, for patients on the next week's theatre lists whose first case there warrants a stay. Each is planned for the day of the operation, with the operating surgeon as supervising clinician, their department, the procedure as reason for encounter, and the theatre booking linked to it. Patient types and diets vary, and five carry a note from the surgeon or Sophie McKenzie (pre-anaesthetic call, consent call, pre-op bloods, a reported cough). Namesakes of patients already in hospital are left out.
+
+| Planned | Patient | Case | Surgeon |
+|---|---|---|---|
+| 4 Dec | Fiona McKenzie | Ovarian cystectomy, Theatre 2 09:00 | Priya Raman |
+| 4 Dec | Hine Walker | Ovarian cystectomy, Theatre 2 11:30 | Priya Raman |
+| 4 Dec | Michael Fraser | Total knee replacement, Theatre 2 14:00 | Hannah Mitchell |
+| 7 Dec | Marama Te Maiharoa | Total thyroidectomy, Theatre 2 09:00 | Rangi Parata |
+| 7 Dec | Lachlan Murray | Arthroscopic debridement of shoulder, Theatre 1 13:00 | Hannah Mitchell |
+| 7 Dec | Losaline Faleolo | Ovarian cystectomy, Theatre 2 13:00 | Priya Raman |
+| 8 Dec | Min-jun Singh | Laparoscopic cholecystectomy, Theatre 2 09:00 | Rangi Parata |
+| 8 Dec | Rebecca Gray | Laparoscopic cholecystectomy, Theatre 2 10:30 | Rangi Parata |
+| 8 Dec | Min-jun Santos | Laparoscopic cholecystectomy, Theatre 2 12:00 | Rangi Parata |
+| 9 Dec | Huia Parata | Ovarian cystectomy, Theatre 1 13:00 | Priya Raman |
+
+The scripts are `seed-inpatients.mjs`, `seed-theatres.mjs` and `seed-preadmissions.mjs` in `/tmp/d21/`, copied to `~/.cache/workhorse-d21/`. Run with `--real` to write. Re-running the inpatient script resumes the admissions it made and charts the scheduled doses that have since come due; the theatre script skips any slot already taken; the pre-admission script keeps the pre-admissions it made and adds only what is missing.
 
 ## Steps
 
