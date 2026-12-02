@@ -4,7 +4,7 @@ import { CONFIG_TO_SETTINGS, settingPathOf } from '@tamanu/settings';
 
 import { LATE_CENTRAL_KEYS } from '../../src/steps/1792360406000-migrateLateCentralConfigToSettings.js';
 import { LATE_FACILITY_KEYS } from '../../src/steps/1792370000000-migrateLateFacilityConfigToSettings.js';
-import { CENTRAL_SYNC_KEYS } from '../../src/steps/1796094551077-migrateCentralSyncConfigToSettings.js';
+import { CENTRAL_SYNC_KEYS } from '../../src/steps/1796251148476-migrateRemainingCentralConfigToSettings.js';
 
 const mappedPaths = (scope: string) =>
   CONFIG_TO_SETTINGS.filter(entry => entry.scope === scope).map(settingPathOf);

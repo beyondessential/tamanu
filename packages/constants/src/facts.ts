@@ -51,14 +51,9 @@ export const FACT_CENTRAL_LATE_CONFIG_MIGRATED = 'centralLateConfigMigratedToSet
 // The facility counterpart: set once the late facility-scoped keys are in the carrier.
 export const FACT_FACILITY_LATE_CONFIG_MIGRATED = 'facilityLateConfigMigratedToSettings';
 
-// Set once the central server has copied the Fiji VRS host and username from config.
-export const FACT_FIJI_VRS_CONFIG_MIGRATED = 'fijiVrsConfigMigratedToSettings';
-
-// Set once the central server has seeded its sync tuning settings from config.
-export const FACT_CENTRAL_SYNC_CONFIG_MIGRATED = 'centralSyncConfigMigratedToSettings';
-
-// Set once the central server has copied any config secrets still missing from settings.
-export const FACT_CENTRAL_CONFIG_SECRETS_RETRIED = 'centralConfigSecretsRetriedToSettings';
+// Set once the central server has copied its sync tuning, Fiji VRS connection details and any
+// config secrets still missing from settings.
+export const FACT_CENTRAL_REMAINING_CONFIG_MIGRATED = 'centralRemainingConfigMigratedToSettings';
 
 // Browser telemetry aggregation (spec: BTAG): the receipt time up to which raw
 // spans have been rolled up (exclusive, ISO 8601), and the bucket size in
