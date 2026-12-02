@@ -33,10 +33,6 @@ vi.mock('../../../app/contexts/Auth', () => ({
   useAuth: () => ({ currentUser: { id: 'user-1' }, facilityId: 'facility-1' }),
 }));
 
-vi.mock('../../../app/contexts/Patient', () => ({
-  usePatient: () => ({ patient: { id: 'patient-1' }, isLoading: false }),
-}));
-
 vi.mock('../../../app/views/patients/imagingRequest/CancelModalButton', () => ({
   CancelModalButton: () => null,
 }));
