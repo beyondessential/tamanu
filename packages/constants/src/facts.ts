@@ -58,6 +58,10 @@ export const FACT_FIJI_VRS_CONFIG_MIGRATED = 'fijiVrsConfigMigratedToSettings';
 // Set once the central server has seeded its sync tuning settings from config.
 export const FACT_CENTRAL_SYNC_CONFIG_MIGRATED = 'centralSyncConfigMigratedToSettings';
 
+// Set once the central server has copied any config secrets still missing from settings,
+// whatever the earlier config migrations recorded.
+export const FACT_CENTRAL_CONFIG_SECRETS_RETRIED = 'centralConfigSecretsRetriedToSettings';
+
 // Browser telemetry aggregation (spec: BTAG): the receipt time up to which raw
 // spans have been rolled up (exclusive, ISO 8601), and the bucket size in
 // minutes that rollup was using, so a change of size can finish the old size's

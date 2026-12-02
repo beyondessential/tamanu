@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import config from 'config';
 import { cloneDeep } from 'es-toolkit/compat';
 import {
+  FACT_CENTRAL_CONFIG_SECRETS_RETRIED,
   FACT_CENTRAL_SYNC_CONFIG_MIGRATED,
   FACT_FIJI_VRS_CONFIG_MIGRATED,
   SETTINGS_SCOPES,
@@ -14,6 +15,7 @@ import {
 
 import { STEPS as FIJI_VRS_STEPS } from '../../upgrade/src/steps/1796094206000-migrateFijiVrsConfigToSettings';
 import { STEPS as CENTRAL_SYNC_STEPS } from '../../upgrade/src/steps/1796094551077-migrateCentralSyncConfigToSettings';
+import { STEPS as SECRETS_RETRY_STEPS } from '../../upgrade/src/steps/1796251148476-retryCentralConfigSecretsToSettings';
 import { createTestContext } from './utilities';
 
 const TEST_KEY_BUFFER = Buffer.alloc(32, 0xab);
@@ -32,6 +34,7 @@ describe('2.71 config->settings steps against a real database', () => {
   const CENTRAL = SETTINGS_SCOPES.CENTRAL;
   const originalFijiVrs = cloneDeep(config.integrations.fijiVrs);
   const originalSync = cloneDeep(config.sync);
+  const originalMailgun = cloneDeep(config.mailgun);
   let ctx;
   let models;
 
@@ -53,6 +56,7 @@ describe('2.71 config->settings steps against a real database', () => {
   afterEach(() => {
     config.integrations.fijiVrs = cloneDeep(originalFijiVrs);
     config.sync = cloneDeep(originalSync);
+    config.mailgun = cloneDeep(originalMailgun);
   });
 
   it('moves the Fiji VRS connection details into settings, the password encrypted', async () => {
@@ -89,5 +93,26 @@ describe('2.71 config->settings steps against a real database', () => {
 
     expect(await models.Setting.get('sync.maxConcurrentSessions', null, CENTRAL)).toBe(7);
     expect(await models.LocalSystemFact.get(FACT_CENTRAL_SYNC_CONFIG_MIGRATED)).toBe('2.71.0');
+  });
+
+  it('moves a config secret the earlier copy missed into an encrypted setting', async () => {
+    config.mailgun = { ...originalMailgun, apiKey: 'mailgun-key' };
+
+    await runStep(SECRETS_RETRY_STEPS);
+
+    const stored = await models.Setting.get('mail.mailgun.apiKey', null, CENTRAL);
+    expect(stored).not.toBe('mailgun-key');
+    expect(await decryptSecret(TEST_KEY_BUFFER, stored)).toBe('mailgun-key');
+    expect(await models.LocalSystemFact.get(FACT_CENTRAL_CONFIG_SECRETS_RETRIED)).toBe('2.71.0');
+  });
+
+  it('leaves a secret already set in settings alone', async () => {
+    config.mailgun = { ...originalMailgun, apiKey: 'mailgun-key' };
+    await models.Setting.setSecret('mail.mailgun.apiKey', 'operator-key', CENTRAL);
+
+    await runStep(SECRETS_RETRY_STEPS);
+
+    const stored = await models.Setting.get('mail.mailgun.apiKey', null, CENTRAL);
+    expect(await decryptSecret(TEST_KEY_BUFFER, stored)).toBe('operator-key');
   });
 });
