@@ -1,5 +1,5 @@
 import { pick } from 'es-toolkit/compat';
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import styled from 'styled-components';
@@ -278,6 +278,17 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
   const hasEnteredResult = newResult =>
     Boolean(newResult?.completedById || newResult?.description);
 
+  // enableReinitialize resets the form whenever these change, and completedAt differs on every call
+  const initialValues = useMemo(
+    () => ({
+      ...imagingRequest,
+      newResult: {
+        completedAt: getCurrentDateTime(),
+      },
+    }),
+    [imagingRequest, getCurrentDateTime],
+  );
+
   return (
     <Form
       // Only submit specific fields for update
@@ -295,12 +306,7 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
       enableReinitialize
       initialStatus={{}}
       formType={FORM_TYPES.EDIT_FORM}
-      initialValues={{
-        ...imagingRequest,
-        newResult: {
-          completedAt: getCurrentDateTime(),
-        },
-      }}
+      initialValues={initialValues}
       validationSchema={yup.object().shape({
         status: yup
           .string()
