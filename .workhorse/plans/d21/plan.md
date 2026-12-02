@@ -71,10 +71,12 @@ Columba at Ascot's areas, locations and departments were imported by hand on 2 D
 | Area | Locations |
 |---|---|
 | Operating Theatres | Theatre 1, Theatre 2 |
-| Recovery (PACU) | Recovery Area 1, Recovery Area 2 |
+| Recovery (PACU) | PACU Bed 1 to 4 |
 | Second Stage Recovery | Recliner Lounge |
 | Admission and Pre-op | Pre-op Bay 1 to 4 |
 | Reception | Reception and Waiting |
+
+On 3 December the two Recovery Areas were renamed PACU Bed 1 and 2 and joined by PACU Bed 3 and 4, each holding one patient. The beds were imported on central with `pacu-beds.mjs`, which also updated the snapshot's locations, and checked on facility-1 after a sync.
 
 Departments: Gynaecology, Ophthalmology, Orthopaedics, Urogynaecology, Urology, General Surgery and Anaesthesia.
 
@@ -121,8 +123,8 @@ Eight surgical inpatients, each admitted on the day of their operation and booke
 | 1 Dec | Robert Robertson | Pre-op Bay 2 | Open removal of bladder stone, Theatre 1 09:00 | James Sutherland |
 | 1 Dec | Claire Fraser | Recliner Lounge | Total thyroidectomy, Theatre 2 09:00 | Rangi Parata |
 | 1 Dec | Thomas Fraser | Recliner Lounge | Laparoscopic cholecystectomy, Theatre 2 11:30 | Rangi Parata |
-| 2 Dec | Kiri Tāwhai | Recovery Area 1 | Total abdominal hysterectomy, Theatre 1 11:00 | Priya Raman |
-| 2 Dec | Ananya Sharma | Recovery Area 2 | Vaginal hysterectomy for prolapse, Theatre 1 13:30 | Priya Raman |
+| 2 Dec | Kiri Tāwhai | PACU Bed 1 | Total abdominal hysterectomy, Theatre 1 11:00 | Priya Raman |
+| 2 Dec | Ananya Sharma | PACU Bed 2 | Vaginal hysterectomy for prolapse, Theatre 1 13:30 | Priya Raman |
 | 2 Dec | Kauri Parata | Recliner Lounge | Open removal of bladder stone, Theatre 2 13:00 | James Sutherland |
 | 3 Dec 07:00 | Rangi Waaka | Pre-op Bay 3 | Total knee replacement, Theatre 1 09:00 | Hannah Mitchell |
 | 3 Dec 10:30 | Tama Tikao | Pre-op Bay 4 | Laparoscopic cholecystectomy, Theatre 1 13:00 | Rangi Parata |
@@ -132,6 +134,8 @@ Eight surgical inpatients, each admitted on the day of their operation and booke
 - **Prescriptions**: paracetamol, ibuprofen, enoxaparin, docusate and cefazolin on schedules, and oxycodone and ondansetron as needed. Doses due before the seeding were charted as given by the rostered nurses, apart from one refused paracetamol for Claire Fraser. Sixteen prescriptions were sent to pharmacy, so they show as medication requests dated 3 December, as the server dates a request when it is sent.
 
 Theatre 1 and 2 are booked solid from 09:00 to 17:00 on every weekday from 26 November to 10 December, 181 bookings around the ten already there. Each session goes to the surgeon on the theatre roster, extended back over the week before it started, with procedures of their specialty (Hannah Mitchell orthopaedics, Rangi Parata general surgery, Priya Raman gynaecology, James Sutherland urology, Mele Taufa ophthalmology). Patients are adults, matched by sex and age to the procedure; 91 are booked, most more than once. Past cases are Seen apart from one No-show and one Cancelled (Theatre 1, 30 November, 09:00), today's morning cases are Arrived, and the rest Confirmed.
+
+Later on 3 December, Theatre 2's cases from that day to 10 December were made at least an hour long. Each session's seeded cases were laid out again back to back, the last running to the session's end. Bookings linked to an encounter or entered by hand stayed put, and the 17 cases that no longer fitted were cancelled. Theatre 2 now holds 38 cases over those days, still gapless from 09:00 to 17:00.
 
 Ten active pre-admissions, for patients on the next week's theatre lists whose first case there warrants a stay. Each is planned for the day of the operation, with the operating surgeon as supervising clinician, their department, the procedure as reason for encounter, and the theatre booking linked to it. Patient types and diets vary, and five carry a note from the surgeon or Sophie McKenzie (pre-anaesthetic call, consent call, pre-op bloods, a reported cough). Namesakes of patients already in hospital are left out.
 
@@ -148,7 +152,7 @@ Ten active pre-admissions, for patients on the next week's theatre lists whose f
 | 8 Dec | Min-jun Santos | Laparoscopic cholecystectomy, Theatre 2 12:00 | Rangi Parata |
 | 9 Dec | Huia Parata | Ovarian cystectomy, Theatre 1 13:00 | Priya Raman |
 
-The scripts are `seed-inpatients.mjs`, `seed-theatres.mjs` and `seed-preadmissions.mjs` in `/tmp/d21/`, copied to `~/.cache/workhorse-d21/`. Run with `--real` to write. Re-running the inpatient script resumes the admissions it made and charts the scheduled doses that have since come due; the theatre script skips any slot already taken; the pre-admission script keeps the pre-admissions it made and adds only what is missing.
+The scripts are `seed-inpatients.mjs`, `seed-theatres.mjs`, `seed-theatre2-longer.mjs` and `seed-preadmissions.mjs` in `/tmp/d21/`, copied to `~/.cache/workhorse-d21/`. Run with `--real` to write. Re-running the inpatient script resumes the admissions it made and charts the scheduled doses that have since come due; the theatre script skips any slot already taken; the pre-admission script keeps the pre-admissions it made and adds only what is missing.
 
 ## Steps
 
