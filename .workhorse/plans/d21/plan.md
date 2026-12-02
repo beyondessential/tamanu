@@ -110,6 +110,31 @@ The fresh site came up at 02:14 UTC on 2 December with the placeholder on facili
 
 The site has no standard DB reports, by decision on 3 December. The presentation site's 41 reports read the datasets tamanu-source-dbt builds in the reporting schema (`ds__patients`, `ds__admissions` and the rest). CD deployments don't run dbt and no deploy option turns it on, so D21's reporting schema is empty and every import fails query validation. Generic Survey Export, the only one that doesn't need them, is already on the site, identical to the presentation site's. Nothing was imported.
 
+## Inpatients and theatre lists
+
+Seeded through the facility API early on 3 December 2026, for a demo later that day. William Clark's and Lin Chen's admissions and bookings, entered in the app, are left as they are.
+
+Eight surgical inpatients, each admitted on the day of their operation and booked on that day's list with the rostered surgeon:
+
+| Admitted | Patient | Place | Case | Surgeon |
+|---|---|---|---|---|
+| 1 Dec | Robert Robertson | Pre-op Bay 2 | Open removal of bladder stone, Theatre 1 09:00 | James Sutherland |
+| 1 Dec | Claire Fraser | Recliner Lounge | Total thyroidectomy, Theatre 2 09:00 | Rangi Parata |
+| 1 Dec | Thomas Fraser | Recliner Lounge | Laparoscopic cholecystectomy, Theatre 2 11:30 | Rangi Parata |
+| 2 Dec | Kiri Tāwhai | Recovery Area 1 | Total abdominal hysterectomy, Theatre 1 11:00 | Priya Raman |
+| 2 Dec | Ananya Sharma | Recovery Area 2 | Vaginal hysterectomy for prolapse, Theatre 1 13:30 | Priya Raman |
+| 2 Dec | Kauri Parata | Recliner Lounge | Open removal of bladder stone, Theatre 2 13:00 | James Sutherland |
+| 3 Dec 07:00 | Rangi Waaka | Pre-op Bay 3 | Total knee replacement, Theatre 1 09:00 | Hannah Mitchell |
+| 3 Dec 10:30 | Tama Tikao | Pre-op Bay 4 | Laparoscopic cholecystectomy, Theatre 1 13:00 | Rangi Parata |
+
+- **Each admission** has a confirmed primary diagnosis, six tasks and three or four prescriptions started as the patient left theatre.
+- **Tasks** by stage of stay. Earlier ones are completed or not completed with a reason; one high-priority task is overdue from 04:00 on 3 December; a repeating pain or vitals check and later tasks are due through the day. The encounter's task list shows to-do tasks due within the next 8 hours, so later ones appear as the day goes on.
+- **Prescriptions**: paracetamol, ibuprofen, enoxaparin, docusate and cefazolin on schedules, and oxycodone and ondansetron as needed. Doses due before the seeding were charted as given by the rostered nurses, apart from one refused paracetamol for Claire Fraser. Sixteen prescriptions were sent to pharmacy, so they show as medication requests dated 3 December, as the server dates a request when it is sent.
+
+Theatre 1 and 2 are booked solid from 09:00 to 17:00 on every weekday from 26 November to 10 December, 181 bookings around the ten already there. Each session goes to the surgeon on the theatre roster, extended back over the week before it started, with procedures of their specialty (Hannah Mitchell orthopaedics, Rangi Parata general surgery, Priya Raman gynaecology, James Sutherland urology, Mele Taufa ophthalmology). Patients are adults, matched by sex and age to the procedure; 91 are booked, most more than once. Past cases are Seen apart from one No-show and one Cancelled (Theatre 1, 30 November, 09:00), today's morning cases are Arrived, and the rest Confirmed.
+
+The scripts are `seed-inpatients.mjs` and `seed-theatres.mjs` in `/tmp/d21/`, copied to `~/.cache/workhorse-d21/`. Run with `--real` to write. Re-running the inpatient script resumes the admissions it made and charts the scheduled doses that have since come due; the theatre script skips any slot already taken.
+
 ## Steps
 
 - [x] Open the PR and set the deploy line above by editing the body text (#11879)
