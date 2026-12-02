@@ -13,7 +13,7 @@ export const useProgramRegistryLinkedChartsQuery = (programRegistryId, patientId
         patientId,
       }),
     {
-      enabled: Boolean(programRegistryId),
+      enabled: Boolean(programRegistryId && patientId),
       select: data => {
         const complexToCoreSurveysMap = {};
         const complexChartSurveys = data.data.filter(
