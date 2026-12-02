@@ -191,8 +191,9 @@ let settingsPskKeyBufferPromise = null;
 
 const SETTINGS_PSK_HEX_LENGTH = KEY_LENGTH_BYTES * 2;
 
-const isWellFormedSettingsPsk = psk =>
-  typeof psk === 'string' && new RegExp(`^[0-9a-f]{${SETTINGS_PSK_HEX_LENGTH}}$`, 'i').test(psk);
+const SETTINGS_PSK_PATTERN = new RegExp(`^[0-9a-f]{${SETTINGS_PSK_HEX_LENGTH}}$`, 'i');
+
+const isWellFormedSettingsPsk = psk => typeof psk === 'string' && SETTINGS_PSK_PATTERN.test(psk);
 
 export async function getSettingsPskKeyBuffer() {
   if (!settingsPskKeyBufferPromise) {
@@ -239,7 +240,7 @@ export async function ensureSettingsPsk(localSystemSecret) {
   // leave secrets encrypted under the configured one unreadable.
   if (!(await storeSettingsPsk(localSystemSecret, await resolveOrGeneratePsk()))) {
     throw new Error(
-      `crypto.settingsPsk in config must be exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters`,
+      `crypto.settingsPsk in config must decrypt to exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters`,
     );
   }
 }
@@ -439,10 +440,8 @@ export async function configSecretInitAction(stdout, stderr) {
   stderr.write('Keep this file secure and back it up safely.\n');
   stderr.write('You will need it to decrypt any secrets encrypted with it.\n\n');
 
-  const expectedHexLength = KEY_LENGTH_BYTES * 2;
-
   const settingsPsk = await read({
-    prompt: `Enter settings PSK as hex (${expectedHexLength} hex chars, leave empty to skip): `,
+    prompt: `Enter settings PSK as hex (${SETTINGS_PSK_HEX_LENGTH} hex chars, leave empty to skip): `,
     silent: true,
     replace: '*',
   });
@@ -453,9 +452,9 @@ export async function configSecretInitAction(stdout, stderr) {
       throw new Error('Settings PSK must be a hexadecimal string');
     }
 
-    if (settingsPsk.length !== expectedHexLength) {
+    if (settingsPsk.length !== SETTINGS_PSK_HEX_LENGTH) {
       throw new Error(
-        `Settings PSK must be exactly ${expectedHexLength} hex characters (${KEY_LENGTH_BYTES} bytes for AES-${KEY_LENGTH}), got ${settingsPsk.length}`,
+        `Settings PSK must be exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters (${KEY_LENGTH_BYTES} bytes for AES-${KEY_LENGTH}), got ${settingsPsk.length}`,
       );
     }
 
