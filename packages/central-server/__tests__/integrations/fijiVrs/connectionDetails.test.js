@@ -3,7 +3,7 @@ import config from 'config';
 import { cloneDeep } from 'es-toolkit/compat';
 import { SETTINGS_SCOPES } from '@tamanu/constants';
 import { ReadSettings } from '@tamanu/settings';
-import { clearSettingsPskCache, ensureSettingsPsk } from '@tamanu/shared/utils/crypto';
+import { ensureSettingsPsk } from '@tamanu/shared/utils/crypto';
 
 import { initAppContext } from '../../../app/integrations/fiji-vrs';
 import { createTestContext } from '../../utilities';
@@ -18,7 +18,6 @@ describe('VRS integration - connection details', () => {
     ctx = await createTestContext();
     Setting = ctx.store.models.Setting;
     await ensureSettingsPsk(ctx.store.models.LocalSystemSecret);
-    clearSettingsPskCache();
   });
   afterAll(async () => ctx.close());
 
