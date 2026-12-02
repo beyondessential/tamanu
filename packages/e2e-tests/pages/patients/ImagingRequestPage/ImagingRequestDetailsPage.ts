@@ -34,8 +34,11 @@ export class ImagingRequestDetailsPage {
     await selectFieldOption(this.page, this.statusSelect, { optionToSelect: status });
   }
 
-  async saveResult(description: string) {
+  async fillResultDescription(description: string) {
     await this.resultDescriptionInput.fill(description);
+  }
+
+  async save() {
     await this.saveButton.click();
   }
 

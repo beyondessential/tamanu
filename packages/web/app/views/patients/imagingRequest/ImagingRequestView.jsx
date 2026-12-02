@@ -276,7 +276,7 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
   const isCancelled = imagingRequest.status === IMAGING_REQUEST_STATUS_TYPES.CANCELLED;
   const getCanAddResult = values => values.status === IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
 
-  // enableReinitialize resets the form whenever these change, and completedAt differs on every call
+  // Stable between renders: enableReinitialize resets the form whenever these change
   const initialValues = useMemo(
     () => ({
       ...imagingRequest,
@@ -318,13 +318,13 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
         const canAddResult = getCanAddResult(values);
         const onStatusChange = ({ target: { value } }) => {
           // spec: IMGR#recording-a-result
-          // Default the clinician to the current user when the status changes to completed, only
-          // when empty so a clinician already chosen is never overwritten.
           const isBeingCompleted =
             value === IMAGING_REQUEST_STATUS_TYPES.COMPLETED &&
             values.status !== IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
           if (!isBeingCompleted) return;
+
           setFieldValue('newResult.completedAt', getCurrentDateTime());
+          // Only when empty, so a clinician already chosen is never overwritten
           if (!values.newResult.completedById) {
             setFieldValue('newResult.completedById', currentUser.id);
           }

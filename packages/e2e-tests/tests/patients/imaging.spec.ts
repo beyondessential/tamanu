@@ -81,7 +81,8 @@ test.describe('Imaging request result', () => {
     );
 
     await detailsPage.selectStatus('Completed');
-    await detailsPage.saveResult(description);
+    await detailsPage.fillResultDescription(description);
+    await detailsPage.save();
 
     await expect
       .poll(async () => {

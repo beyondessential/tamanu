@@ -1,12 +1,16 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { IMAGING_REQUEST_STATUS_TYPES } from '@tamanu/constants';
 
 import { renderElementWithTranslatedText } from '../../helpers';
 
-const { captured, clock, getCurrentDateTime, imagingRequest } = vi.hoisted(() => {
-  const clock = { now: '2026-07-12 10:00:00' };
+const PAGE_LOAD_TIME = '2026-07-12 10:00:00';
+
+const { form, clock, getCurrentDateTime, imagingRequest } = vi.hoisted(() => {
+  const clock = {};
   return {
-    captured: {},
+    form: {},
     clock,
     getCurrentDateTime: () => clock.now,
     imagingRequest: { id: 'imaging-request-1', status: 'pending', results: [] },
@@ -18,8 +22,8 @@ vi.mock('@tamanu/ui-components', async importOriginal => ({
   useApi: () => ({}),
   useDateTime: () => ({ getCurrentDateTime }),
   Form: ({ initialValues, render }) => {
-    captured.initialValues = initialValues;
-    captured.render = render;
+    form.initialValues = initialValues;
+    form.render = render;
     return null;
   },
 }));
@@ -51,30 +55,38 @@ vi.mock('react-router', () => ({
 
 import { ImagingRequestView } from '../../../app/views/patients/imagingRequest/ImagingRequestView';
 
+const changeStatus = (status, setFieldValue) => {
+  const rendered = form.render({ values: form.initialValues, setFieldValue });
+  const [requestSection] = React.Children.toArray(rendered.props.children);
+  requestSection.props.onStatusChange({ target: { value: status } });
+};
+
 describe('ImagingRequestView', () => {
-  it('keeps the form initial values when it re-renders later', () => {
-    // The form reinitialises when its initial values change, which discards an unsaved result.
+  beforeEach(() => {
+    clock.now = PAGE_LOAD_TIME;
+  });
+
+  // The form reinitialises when its initial values change, which discards an unsaved result.
+  it('keeps the same initial values when it re-renders later', () => {
     const { rerender } = renderElementWithTranslatedText(<ImagingRequestView />);
-    const initialValuesAtMount = captured.initialValues;
-    expect(initialValuesAtMount.newResult.completedAt).toBe('2026-07-12 10:00:00');
+    const initialValuesAtPageLoad = form.initialValues;
+    expect(initialValuesAtPageLoad.newResult.completedAt).toBe(PAGE_LOAD_TIME);
 
     clock.now = '2026-07-12 10:00:30';
     rerender(<ImagingRequestView />);
 
-    expect(captured.initialValues).toEqual(initialValuesAtMount);
+    expect(form.initialValues).toEqual(initialValuesAtPageLoad);
   });
 
-  it('sets the completed time when the status changes to completed', () => {
+  it('sets the completed time when the status changes to Completed', () => {
     renderElementWithTranslatedText(<ImagingRequestView />);
     const setFieldValue = vi.fn();
-    const form = captured.render({ values: captured.initialValues, setFieldValue });
-    const [requestSection] = React.Children.toArray(form.props.children);
-
     clock.now = '2026-07-12 15:00:00';
-    requestSection.props.onStatusChange({ target: { value: 'in_progress' } });
+
+    changeStatus(IMAGING_REQUEST_STATUS_TYPES.IN_PROGRESS, setFieldValue);
     expect(setFieldValue).not.toHaveBeenCalled();
 
-    requestSection.props.onStatusChange({ target: { value: 'completed' } });
-    expect(setFieldValue).toHaveBeenCalledWith('newResult.completedAt', '2026-07-12 15:00:00');
+    changeStatus(IMAGING_REQUEST_STATUS_TYPES.COMPLETED, setFieldValue);
+    expect(setFieldValue).toHaveBeenCalledWith('newResult.completedAt', clock.now);
   });
 });
