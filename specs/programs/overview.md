@@ -15,6 +15,16 @@ Applies to programs, surveys, and form submissions.
 - A calculation that does not parse, uses anything outside this vocabulary, or reads a code that is not a question in the survey, has no value.
 - Importing a survey rejects a calculation that does not parse or uses anything outside this vocabulary, naming the part it does not support.
 
+## PDF link questions
+
+- A PDF link question presents a PDF that the form designer attaches to the question when setting up the form. It has no answer.
+- The question shows as a link reading the question's text, with a document icon before it. Detail text set on the question is not shown.
+- Opening the link shows the PDF in a new browser tab, and the form stays as it was.
+- The question appears in forms filled in by staff and in [forms in the patient portal](../patient-portal/overview.md#forms).
+- The question is never required, so it never holds a page back from moving on or being submitted.
+- A submitted response lists the question with the same link, so staff can see which document the form presented.
+- A patient in the patient portal can open only the PDFs attached to forms they have been sent.
+
 ## AI form builder previews
 
 - Each form preview the AI form builder produces is checked against everything saving it into the selected program would check, without saving anything.
