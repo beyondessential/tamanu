@@ -131,6 +131,14 @@ describe('setup wizard sync credentials', () => {
     expect(await models.LocalSystemSecret.get(FACT_SETTINGS_PSK)).toBeNull();
   });
 
+  it('completes without storing a malformed settings PSK from central', async () => {
+    central.settingsPsk = 'abc';
+
+    expect(await submit()).toHaveSucceeded();
+
+    expect(await models.LocalSystemSecret.get(FACT_SETTINGS_PSK)).toBeNull();
+  });
+
   it('clears global settings the server added before it was set up', async () => {
     const key = 'features.setupWizardTestSeeded';
     await seedGlobalSetting(key);

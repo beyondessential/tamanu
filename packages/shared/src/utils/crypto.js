@@ -242,16 +242,19 @@ export async function ensureSettingsPsk(localSystemSecret) {
  * Stores the settings PSK unless one is already stored, and forgets the cached key so the next
  * read looks it up again. The server may be running and have cached a key from the config fallback.
  * A malformed PSK is refused, as once stored it would stay and break every secret read.
+ * Returns whether the PSK was accepted.
  */
 export async function storeSettingsPsk(localSystemSecret, psk) {
   if (!isWellFormedSettingsPsk(psk)) {
     log.error('storeSettingsPsk: refused a malformed settings PSK', {
       expectedHexLength: SETTINGS_PSK_HEX_LENGTH,
+      receivedLength: psk?.length,
     });
-    return;
+    return false;
   }
   await localSystemSecret.setIfAbsent(FACT_SETTINGS_PSK, psk);
   settingsPskKeyBufferPromise = null;
+  return true;
 }
 
 /** Reads and decrypts a secret stored in the settings table. */
