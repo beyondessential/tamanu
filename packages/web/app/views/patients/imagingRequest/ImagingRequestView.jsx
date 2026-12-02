@@ -44,7 +44,7 @@ import { shouldSubmitImagingResult } from '../../../utils/shouldSubmitImagingRes
 import { CancelModalButton } from './CancelModalButton';
 import { PrintModalButton } from './PrintModalButton';
 
-const ImagingRequestSection = ({ currentStatus, imagingRequest }) => {
+const ImagingRequestSection = ({ currentStatus, imagingRequest, onStatusChange }) => {
   const { getLocalisation } = useLocalisation();
   const { getSetting } = useSettings();
   const { getTranslation } = useTranslation();
@@ -105,6 +105,7 @@ const ImagingRequestSection = ({ currentStatus, imagingRequest }) => {
           disabled={isCancelled}
           isClearable={false}
           required
+          onChange={onStatusChange}
           data-testid="field-mfc2"
         />
       </NoteModalActionBlocker>
@@ -309,13 +310,22 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
           .required()
           .translatedLabel(<TranslatedText stringId="general.status.label" fallback="Status" />),
       })}
-      render={({ values }) => {
+      render={({ values, setFieldValue }) => {
         const canAddResult = getCanAddResult(values);
+        const onStatusChange = ({ target: { value } }) => {
+          const isBeingCompleted =
+            value === IMAGING_REQUEST_STATUS_TYPES.COMPLETED &&
+            values.status !== IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
+          if (isBeingCompleted) {
+            setFieldValue('newResult.completedAt', getCurrentDateTime());
+          }
+        };
         return (
           <>
             <ImagingRequestSection
               currentStatus={values.status}
               imagingRequest={imagingRequest}
+              onStatusChange={onStatusChange}
               data-testid="imagingrequestsection-dv93"
             />
             <ImagingResultsSection
