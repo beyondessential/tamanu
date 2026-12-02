@@ -16,7 +16,8 @@ export const copyCentralConfigKeys = async (
   const overrides = configOverridesForScope(SETTINGS_SCOPES.CENTRAL);
   for (const key of keys) {
     const value = getAtPath(overrides, key);
-    if (value === undefined) continue;
+    // An empty value would be recorded as an override that fails the setting's validation.
+    if (value == null || value === '') continue;
     if ((await Setting.get(key, null, SETTINGS_SCOPES.CENTRAL)) !== undefined) continue;
     await Setting.set(key, value, SETTINGS_SCOPES.CENTRAL);
   }

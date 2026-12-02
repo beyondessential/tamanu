@@ -1,9 +1,8 @@
-import { FACT_FIJI_VRS_CONFIG_MIGRATED, SETTINGS_SCOPES } from '@tamanu/constants';
-import { configOverridesForScope } from '@tamanu/settings';
-import { get as getAtPath } from 'es-toolkit/compat';
+import { FACT_FIJI_VRS_CONFIG_MIGRATED } from '@tamanu/constants';
 
 import type { Steps, StepArgs } from '../step.ts';
 import { END } from '../step.js';
+import { copyCentralConfigKeys } from './1792360406000-migrateLateCentralConfigToSettings.js';
 
 // The password is a config secret, copied by the config secrets retry step.
 const KEYS = ['integrations.fijiVrs.host', 'integrations.fijiVrs.username'];
@@ -17,13 +16,7 @@ export const STEPS: Steps = [
       );
     },
     async run({ toVersion, models: { Setting, LocalSystemFact } }: StepArgs) {
-      const overrides = configOverridesForScope(SETTINGS_SCOPES.CENTRAL);
-      for (const key of KEYS) {
-        const value = getAtPath(overrides, key);
-        if (value == null || value === '') continue;
-        if ((await Setting.get(key, null, SETTINGS_SCOPES.CENTRAL)) !== undefined) continue;
-        await Setting.set(key, value, SETTINGS_SCOPES.CENTRAL);
-      }
+      await copyCentralConfigKeys(Setting, KEYS);
       await LocalSystemFact.set(FACT_FIJI_VRS_CONFIG_MIGRATED, toVersion);
     },
   },
