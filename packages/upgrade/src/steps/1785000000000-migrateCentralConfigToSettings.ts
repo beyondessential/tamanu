@@ -55,49 +55,42 @@ export const splitTransportPassword = async (overrides: any, log?: StepArgs['log
 // existing setting always wins. Anything unconfigured, or a missing config key
 // file / settings PSK, is skipped with a warning rather than failing the upgrade;
 // those secrets keep their runtime config fallback until set in the admin UI.
-export const migrateSecret = async (
-  Setting: StepArgs['models']['Setting'],
-  entry: (typeof CONFIG_TO_SECRET_SETTINGS)[number],
-  log?: StepArgs['log'],
-) => {
-  let plaintext;
-  try {
-    if (entry.encryptedInConfig) {
-      plaintext = await getConfigSecret(entry.config);
-    } else {
-      const raw = getAtPath(config, entry.config);
-      plaintext = typeof raw === 'string' && raw.trim() ? raw : undefined;
-    }
-  } catch (error) {
-    // Not configured (or no config key file) — nothing to migrate for this one.
-    if (error instanceof SecretNotConfiguredError) return;
-    log?.warn('migrateSecrets: could not read the config secret; skipping', {
-      setting: entry.setting,
-      error: (error as Error).message,
-    });
-    return;
-  }
-  if (!plaintext) return;
-  // Never overwrite an operator's (or a prior run's) recorded secret.
-  if (await Setting.get(entry.setting, null, entry.scope)) return;
-  try {
-    await Setting.setSecret(entry.setting, plaintext, entry.scope);
-  } catch (error) {
-    log?.warn(
-      'migrateSecrets: settings PSK not configured, so the secret stays in config until ' +
-        'set via the admin UI',
-      { setting: entry.setting, error: (error as Error).message },
-    );
-  }
-};
-
+// Exported for tests.
 export const migrateSecrets = async (
   Setting: StepArgs['models']['Setting'],
   scope: string,
   log?: StepArgs['log'],
 ) => {
   for (const entry of CONFIG_TO_SECRET_SETTINGS.filter(secret => secret.scope === scope)) {
-    await migrateSecret(Setting, entry, log);
+    let plaintext;
+    try {
+      if (entry.encryptedInConfig) {
+        plaintext = await getConfigSecret(entry.config);
+      } else {
+        const raw = getAtPath(config, entry.config);
+        plaintext = typeof raw === 'string' && raw.trim() ? raw : undefined;
+      }
+    } catch (error) {
+      // Not configured (or no config key file) — nothing to migrate for this one.
+      if (error instanceof SecretNotConfiguredError) continue;
+      log?.warn('migrateSecrets: could not read the config secret; skipping', {
+        setting: entry.setting,
+        error: (error as Error).message,
+      });
+      continue;
+    }
+    if (!plaintext) continue;
+    // Never overwrite an operator's (or a prior run's) recorded secret.
+    if (await Setting.get(entry.setting, null, scope)) continue;
+    try {
+      await Setting.setSecret(entry.setting, plaintext, scope);
+    } catch (error) {
+      log?.warn(
+        'migrateSecrets: settings PSK not configured, so the secret stays in config until ' +
+          'set via the admin UI',
+        { setting: entry.setting, error: (error as Error).message },
+      );
+    }
   }
 };
 

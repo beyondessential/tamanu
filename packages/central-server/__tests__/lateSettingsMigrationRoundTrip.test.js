@@ -66,13 +66,9 @@ describe('2.71 config->settings steps against a real database', () => {
       username: 'vrs-user',
       password: 'vrs-password',
     };
-    getConfigSecret.mockImplementation(async name =>
-      name === 'integrations.fijiVrs.password'
-        ? 'vrs-password'
-        : Promise.reject(new SecretNotConfiguredError(name)),
-    );
 
     await runStep(FIJI_VRS_STEPS);
+    await runStep(SECRETS_RETRY_STEPS);
 
     expect(await models.Setting.get('integrations.fijiVrs.host', null, CENTRAL)).toBe(
       'http://vrs.test:1234',
