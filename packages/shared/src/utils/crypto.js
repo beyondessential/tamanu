@@ -189,6 +189,11 @@ async function resolveSettingsPsk() {
 // secret access.
 let settingsPskKeyBufferPromise = null;
 
+const SETTINGS_PSK_HEX_LENGTH = KEY_LENGTH_BYTES * 2;
+
+const isWellFormedSettingsPsk = psk =>
+  typeof psk === 'string' && new RegExp(`^[0-9a-f]{${SETTINGS_PSK_HEX_LENGTH}}$`, 'i').test(psk);
+
 export async function getSettingsPskKeyBuffer() {
   if (!settingsPskKeyBufferPromise) {
     settingsPskKeyBufferPromise = (async () => {
@@ -196,13 +201,9 @@ export async function getSettingsPskKeyBuffer() {
       // Check the format before using it. Buffer.from(x, 'hex') stops at the first invalid
       // character without throwing, so a bad PSK would give a short key and decryption would fail
       // later with nothing pointing at the PSK.
-      const expectedHexLength = KEY_LENGTH_BYTES * 2;
-      if (
-        typeof psk !== 'string' ||
-        !new RegExp(`^[0-9a-f]{${expectedHexLength}}$`, 'i').test(psk)
-      ) {
+      if (!isWellFormedSettingsPsk(psk)) {
         throw new Error(
-          `Settings PSK must be exactly ${expectedHexLength} hex characters ` +
+          `Settings PSK must be exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters ` +
             `(${KEY_LENGTH_BYTES} bytes for AES-${KEY_LENGTH}); the local secrets store ` +
             `may be unprovisioned or corrupt`,
         );
@@ -240,8 +241,15 @@ export async function ensureSettingsPsk(localSystemSecret) {
 /**
  * Stores the settings PSK unless one is already stored, and forgets the cached key so the next
  * read looks it up again. The server may be running and have cached a key from the config fallback.
+ * A malformed PSK is refused, as once stored it would stay and break every secret read.
  */
 export async function storeSettingsPsk(localSystemSecret, psk) {
+  if (!isWellFormedSettingsPsk(psk)) {
+    log.error('storeSettingsPsk: refused a malformed settings PSK', {
+      expectedHexLength: SETTINGS_PSK_HEX_LENGTH,
+    });
+    return;
+  }
   await localSystemSecret.setIfAbsent(FACT_SETTINGS_PSK, psk);
   settingsPskKeyBufferPromise = null;
 }

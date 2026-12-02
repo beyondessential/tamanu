@@ -92,4 +92,13 @@ describe('storeSettingsPsk', () => {
 
     expect(await getSettingsPskKeyBuffer()).toEqual(Buffer.from(other, 'hex'));
   });
+
+  it.each(['', 'abc', 'zz'.repeat(32), 'ab'.repeat(33)])(
+    'refuses the malformed PSK %j',
+    async psk => {
+      const store = { setIfAbsent: vi.fn() };
+      await storeSettingsPsk(store, psk);
+      expect(store.setIfAbsent).not.toHaveBeenCalled();
+    },
+  );
 });
