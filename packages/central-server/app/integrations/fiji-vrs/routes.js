@@ -1,6 +1,6 @@
 import express from 'express';
 import asyncHandler from 'express-async-handler';
-import { set } from 'es-toolkit/compat';
+import { omit, set } from 'es-toolkit/compat';
 import { log } from '@tamanu/shared/services/logging';
 import { getOptionalSettingSecret } from '@tamanu/shared/utils/crypto';
 
@@ -50,7 +50,7 @@ const getPassword = async settings => {
 
 export const initAppContext = async ctx => {
   const vrsConfig = {
-    ...(await ctx.settings.get('integrations.fijiVrs')),
+    ...omit(await ctx.settings.get('integrations.fijiVrs'), ['password']),
     password: await getPassword(ctx.settings),
   };
   const remote = new VRSRemote(ctx.store, vrsConfig);
