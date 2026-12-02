@@ -235,7 +235,13 @@ async function resolveOrGeneratePsk() {
  */
 export async function ensureSettingsPsk(localSystemSecret) {
   if (await localSystemSecret.get(FACT_SETTINGS_PSK)) return;
-  await storeSettingsPsk(localSystemSecret, await resolveOrGeneratePsk());
+  // Only the legacy config value can be refused here, and generating a fresh key instead would
+  // leave secrets encrypted under the configured one unreadable.
+  if (!(await storeSettingsPsk(localSystemSecret, await resolveOrGeneratePsk()))) {
+    throw new Error(
+      `crypto.settingsPsk in config must be exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters`,
+    );
+  }
 }
 
 /**
