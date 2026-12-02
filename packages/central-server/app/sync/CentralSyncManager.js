@@ -121,16 +121,14 @@ export class CentralSyncManager {
   }
 
   async getIsSyncCapacityFull() {
-    const {
-      sync: { maxConcurrentSessions },
-    } = await this.getConfig();
+    const { sync } = await this.getConfig();
     const activeSyncs = await this.store.models.SyncSession.findAll({
       where: {
         completedAt: null,
         errors: null,
       },
     });
-    return activeSyncs.length >= maxConcurrentSessions;
+    return activeSyncs.length >= sync.maxConcurrentSessions;
   }
 
   async tickTockGlobalClock() {

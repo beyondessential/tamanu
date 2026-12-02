@@ -65,13 +65,15 @@ describe('CentralSyncManager.startSession', () => {
     const { sessionId } = await centralSyncManager.startSession();
     await waitForSession(centralSyncManager, sessionId);
 
-    await models.Setting.set('sync.maxConcurrentSessions', 1, 'central');
-    expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(true);
+    try {
+      await models.Setting.set('sync.maxConcurrentSessions', 1, 'central');
+      expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(true);
 
-    await models.Setting.set('sync.maxConcurrentSessions', 2, 'central');
-    expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(false);
-
-    await models.Setting.destroy({ where: { key: 'sync.maxConcurrentSessions' }, force: true });
+      await models.Setting.set('sync.maxConcurrentSessions', 2, 'central');
+      expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(false);
+    } finally {
+      await models.Setting.destroy({ where: { key: 'sync.maxConcurrentSessions' }, force: true });
+    }
   });
 
   it('creates a new session', async () => {
@@ -214,9 +216,9 @@ describe('CentralSyncManager.startSession', () => {
       return originalPrepareSession(session);
     };
 
-    vi
-      .spyOn(centralSyncManager, 'prepareSession')
-      .mockImplementation(fakeCentralSyncManagerPrepareSession);
+    vi.spyOn(centralSyncManager, 'prepareSession').mockImplementation(
+      fakeCentralSyncManagerPrepareSession,
+    );
 
     const { sessionId } = await centralSyncManager.startSession();
 

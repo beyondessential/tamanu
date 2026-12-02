@@ -30,7 +30,7 @@ vi.mock('@tamanu/shared/utils/crypto', async () => {
 
 const logStub = { info() {}, warn() {}, error() {}, debug() {} };
 
-describe('2.71 config->settings steps against a real database', () => {
+describe('late config->settings steps against a real database', () => {
   const CENTRAL = SETTINGS_SCOPES.CENTRAL;
   const originalFijiVrs = cloneDeep(config.integrations.fijiVrs);
   const originalSync = cloneDeep(config.sync);

@@ -307,6 +307,7 @@ describe('CentralSyncManager.getOutgoingChanges', () => {
 
     const centralSyncManager = await initializeCentralSyncManager({
       sync: {
+        // changelogRecords are asserted on the snapshot built from the models
         lookupTable: {
           enabled: false,
         },
@@ -394,6 +395,7 @@ describe('CentralSyncManager.getOutgoingChanges', () => {
 
     const centralSyncManager = await initializeCentralSyncManager({
       sync: {
+        // changelogRecords are asserted on the snapshot built from the models
         lookupTable: {
           enabled: false,
         },
