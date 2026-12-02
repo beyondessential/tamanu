@@ -1,15 +1,3 @@
-<!-- BEGIN:workhorse 0.8.2 -->
-# Workhorse framework
-
-This workspace uses [Workhorse](https://github.com/beyondessential/workhorse), a spec-driven development workbench. Start with `.agents/docs/workhorse.md`, which says how Workhorse works and lists the docs that go into more detail.
-
-- **Skills** live at `.agents/skills/`, a folder each with a `SKILL.md`. For a task, read the skill whose folder name matches it. `.claude/skills/` is a symlink to the same folder so Claude Code picks them up natively
-- **Reference docs** live at `.agents/docs/`
-- **Specs** live at `specs/`
-
-Workhorse keeps this section, the skills and the reference docs current through a pull request of its own, which replaces each Workhorse file whole. To keep your own copy of a skill or doc, remove its `workhorse-version` field and updates leave it alone. An edit to this section, or to a file that keeps the field, is replaced by the next update.
-<!-- END:workhorse -->
-
 # Tamanu - Development Guidelines for AI Assistants
 
 This file contains rules and patterns that AI assistants should follow when working on this codebase.
