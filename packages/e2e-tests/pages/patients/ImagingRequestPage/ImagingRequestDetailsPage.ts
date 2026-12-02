@@ -16,7 +16,7 @@ export class ImagingRequestDetailsPage {
     this.statusSelect = page.getByTestId('field-mfc2-select');
     this.completedByField = page.getByTestId('field-ta7y-input');
     this.completedByInput = this.completedByField.locator('input');
-    this.resultDescriptionInput = page.locator('textarea[name="newResult.description"]');
+    this.resultDescriptionInput = page.getByTestId('field-2pjt-input');
     this.saveButton = page.getByTestId('formsubmitbutton-nisz');
   }
 
