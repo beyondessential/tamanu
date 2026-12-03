@@ -13,4 +13,5 @@ export const PATIENT_SORT_KEYS = {
   clinician: 'clinician.display_name',
   encounterType: 'encounters.encounter_type',
   sex: 'patients.sex',
+  plannedAdmissionDate: 'encounters.planned_admission_date',
 };

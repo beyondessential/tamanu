@@ -1,3 +1,5 @@
+import { Op } from 'sequelize';
+import { VISIBILITY_STATUSES } from '@tamanu/constants';
 import { type Models } from '@tamanu/database';
 
 import { chance } from '../fake/index.js';
@@ -24,12 +26,20 @@ export const resetRandomRecordCache = (): void => {
   referenceDataQueue.clear();
 };
 
+const randomPickWhere = (modelName: string) => {
+  if (modelName === 'Patient') return { dateOfDeath: null };
+  if (modelName === 'Location')
+    return { visibilityStatus: { [Op.ne]: VISIBILITY_STATUSES.SYSTEM } };
+  return undefined;
+};
+
 export const randomRecordId = async (models: Models, modelName: string): Promise<string | null> => {
   let ids = idCache.get(modelName);
   if (!ids) {
     const model = (models as Record<string, any>)[modelName];
-    // Records picked at random are current care, so a deceased patient is never the subject.
-    const where = modelName === 'Patient' ? { dateOfDeath: null } : undefined;
+    // Records picked at random are current care, so a deceased patient is never the subject, and
+    // a system location (such as a facility's pre-admission placeholder) is never the place.
+    const where = randomPickWhere(modelName);
     const rows = await model.findAll({ where, attributes: ['id'], raw: true });
     ids = rows.map((row: { id: string }) => row.id);
     // Don't cache an empty pool: the table may gain rows later this round.

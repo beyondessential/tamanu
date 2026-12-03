@@ -92,6 +92,16 @@ export const FACILITY_MENU_ITEMS = [
         key: 'patientsOutpatients',
         ability: { action: 'read' },
       },
+      {
+        label: (
+          <TranslatedText stringId="sidebar.patients.preAdmissions" fallback="Pre-admissions" />
+        ),
+        color: Colors.pink,
+        path: '/patients/pre-admission',
+        key: 'patientsPreAdmissions',
+        enabledBySetting: 'features.preAdmission',
+        ability: { action: 'read' },
+      },
     ],
   },
   {

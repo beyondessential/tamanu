@@ -92,7 +92,9 @@ export async function createDummyEncounter(models, { current, ...overrides } = {
   const startDate = toDateTimeString(new Date(new Date(endDate).getTime() - duration));
 
   return {
-    encounterType: chance.pickone(Object.values(ENCOUNTER_TYPES)),
+    encounterType: chance.pickone(
+      Object.values(ENCOUNTER_TYPES).filter(type => type !== ENCOUNTER_TYPES.PRE_ADMISSION),
+    ),
     startDate,
     endDate: current ? undefined : endDate,
     reasonForEncounter: chance.sentence({ words: chance.integer({ min: 4, max: 8 }) }),

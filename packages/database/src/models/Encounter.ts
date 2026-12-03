@@ -9,6 +9,7 @@ import {
   SYNC_DIRECTIONS,
   SYSTEM_USER_UUID,
   TASK_DELETE_RECORDED_IN_ERROR_REASON_ID,
+  isPreAdmissionLocationId,
   type EncounterType,
 } from '@tamanu/constants';
 import { InvalidOperationError } from '@tamanu/errors';
@@ -46,6 +47,7 @@ export class Encounter extends Model {
   declare startDate: string;
   declare endDate?: string;
   declare estimatedEndDate?: string;
+  declare plannedAdmissionDate?: string;
   declare reasonForEncounter?: string;
   declare deviceId?: string;
   declare plannedLocationStartTime?: string;
@@ -93,6 +95,39 @@ export class Encounter extends Model {
             throw new InvalidOperationError('An encounter must have an examiner.');
           }
         },
+        mustHavePlannedAdmissionDate() {
+          if (
+            !this.deletedAt &&
+            this.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION &&
+            !this.plannedAdmissionDate
+          ) {
+            throw new InvalidOperationError(
+              'A pre-admission encounter must have a planned admission date.',
+            );
+          }
+        },
+        // Only a pre-admission sits in its facility's placeholder location, and nothing plans a
+        // move into it. Checked here so every writer of encounters is covered, not only the
+        // encounter routes. spec: specs/encounters/pre-admission.md
+        // Only looks at a new record or a change to what it concerns: a synced create skips
+        // validation, and a row already in the placeholder must still be able to be closed.
+        onlyPreAdmissionInPlaceholderLocation() {
+          if (this.deletedAt) return;
+          const isRelevantChange =
+            this.isNewRecord ||
+            this.changed('locationId') ||
+            this.changed('plannedLocationId') ||
+            this.changed('encounterType');
+          if (!isRelevantChange) return;
+          const isInPlaceholder =
+            isPreAdmissionLocationId(this.locationId) &&
+            this.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION;
+          if (isInPlaceholder || isPreAdmissionLocationId(this.plannedLocationId)) {
+            throw new InvalidOperationError(
+              'Only a pre-admission can be in the pre-admission location',
+            );
+          }
+        },
       };
     }
     super.init(
@@ -104,6 +139,7 @@ export class Encounter extends Model {
         }),
         endDate: dateTimeType('endDate'),
         estimatedEndDate: dateType('estimatedEndDate'),
+        plannedAdmissionDate: dateType('plannedAdmissionDate'),
         reasonForEncounter: DataTypes.TEXT,
         deviceId: DataTypes.TEXT,
         plannedLocationStartTime: dateTimeType('plannedLocationStartTime'),
@@ -651,6 +687,11 @@ export class Encounter extends Model {
       await onChangeTextColumn({
         columnName: 'estimatedEndDate',
         noteLabel: 'estimated discharge date',
+        formatText: date => (date ? formatShort(date) : '-'),
+      });
+      await onChangeTextColumn({
+        columnName: 'plannedAdmissionDate',
+        noteLabel: 'planned admission date',
         formatText: date => (date ? formatShort(date) : '-'),
       });
       await onChangeForeignKey({

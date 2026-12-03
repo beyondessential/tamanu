@@ -29,7 +29,9 @@ import {
   INVOICE_ITEMS_CATEGORIES_MODELS,
   REFERENCE_DATA_TRANSLATION_PREFIX,
   REFERENCE_TYPES,
+  VISIBILITY_STATUSES,
 } from '@tamanu/constants';
+import { fake } from '@tamanu/fake-data/fake';
 import { createTestContext } from '../utilities';
 import { exporter } from '../../app/admin/exporter';
 import { parseDate } from '@tamanu/utils/dateTime';
@@ -172,6 +174,26 @@ describe('Reference data exporter', () => {
 
       expect(Buffer.isBuffer(result.body)).toBe(true);
     });
+  });
+
+  it('Should leave system-managed locations out of the location export', async () => {
+    const facility = await models.Facility.create(fake(models.Facility));
+    const ordinary = await models.Location.create({
+      ...fake(models.Location),
+      facilityId: facility.id,
+      visibilityStatus: VISIBILITY_STATUSES.CURRENT,
+    });
+    const placeholder = await models.Location.findOne({
+      where: { facilityId: facility.id, visibilityStatus: VISIBILITY_STATUSES.SYSTEM },
+    });
+    expect(placeholder).toBeTruthy();
+
+    await exporter(store, { 1: 'location' });
+
+    const [[[{ data }]]] = writeExcelFile.mock.calls;
+    const exportedIds = data.slice(1).map(row => row[data[0].indexOf('id')]);
+    expect(exportedIds).toContain(ordinary.id);
+    expect(exportedIds).not.toContain(placeholder.id);
   });
 
   it('Should export empty data if no data type selected', async () => {

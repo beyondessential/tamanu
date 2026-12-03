@@ -1,6 +1,7 @@
 import { camelCase, lowerCase, lowerFirst, startCase, upperFirst } from 'es-toolkit/compat';
 import { AggregateError, DataTypes, Op } from 'sequelize';
 import { ValidationError as YupValidationError } from 'yup';
+import { VISIBILITY_STATUSES, isPreAdmissionLocationCode } from '@tamanu/constants';
 import { ReadSettings } from '@tamanu/settings';
 import { likePattern } from '@tamanu/utils/likePattern';
 
@@ -329,6 +330,18 @@ export async function importRows(
         }
       });
 
+      if (existing?.visibilityStatus === VISIBILITY_STATUSES.SYSTEM) {
+        throw new Error('Cannot modify system-managed records');
+      }
+      // A facility's pre-admission placeholder is created with this code, which is unique. Only
+      // refused when the code is being set or changed, so an existing location can be re-imported
+      if (
+        model === 'Location' &&
+        isPreAdmissionLocationCode(normalizedValues.code) &&
+        normalizedValues.code !== existing?.code
+      ) {
+        throw new Error('Cannot use a code reserved for system-managed locations');
+      }
       if (existing) {
         if (normalizedValues.deletedAt) {
           if (

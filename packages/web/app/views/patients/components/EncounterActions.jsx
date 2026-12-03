@@ -19,11 +19,13 @@ import { useAuth } from '../../../contexts/Auth';
 import { IS_DISCHARGE_DRAFT_ENABLED } from '../../../forms/dischargeDraft';
 import { getPatientStatus } from '../../../utils/getPatientStatus';
 import { usePatientNavigation } from '../../../utils/usePatientNavigation';
+import { CancelPreAdmissionModal } from './CancelPreAdmissionModal';
 import { EditEncounterModal } from './EditEncounterModal';
 import { MoveModal } from './MoveModal';
 
 const ENCOUNTER_MODALS = /** @type {const} */ ({
   NONE: 'none',
+  CANCEL_PRE_ADMISSION: 'cancelPreAdmission',
   DISCHARGE: 'discharge',
   EDIT: 'edit',
   ENCOUNTER_PROGRESS_RECORD: 'encounterProgressRecord',
@@ -81,6 +83,93 @@ export const EncounterActions = React.memo(({ encounter }) => {
   const hasDischargeDraft = Boolean(dischargeDraftData?.draft);
 
   const canWriteEncounter = ability.can('write', 'Encounter');
+  const isPreAdmission = encounter.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+
+  if (isPreAdmission && encounter.endDate) {
+    // A cancelled pre-admission has no discharge, so only its record is offered.
+    return (
+      <>
+        <ActionsContainer>
+          <StyledButton
+            size="small"
+            variant="outlined"
+            onClick={() => setOpenModal(ENCOUNTER_MODALS.ENCOUNTER_PROGRESS_RECORD)}
+          >
+            <TranslatedText
+              stringId="patient.encounter.action.encounterRecord"
+              fallback="Encounter record"
+            />
+          </StyledButton>
+        </ActionsContainer>
+        <EncounterRecordModal
+          encounter={encounter}
+          open={openModal === ENCOUNTER_MODALS.ENCOUNTER_PROGRESS_RECORD}
+          onClose={onClose}
+        />
+      </>
+    );
+  }
+
+  if (isPreAdmission) {
+    const preAdmissionActions = [
+      {
+        label: (
+          <TranslatedText
+            stringId="encounter.action.editEncounterDetails"
+            fallback="Edit encounter details"
+          />
+        ),
+        onClick: () => setOpenModal(ENCOUNTER_MODALS.EDIT),
+      },
+      {
+        label: (
+          <TranslatedText
+            stringId="encounter.action.cancelPreAdmission"
+            fallback="Cancel pre-admission"
+          />
+        ),
+        onClick: () => setOpenModal(ENCOUNTER_MODALS.CANCEL_PRE_ADMISSION),
+      },
+    ];
+    return (
+      <NoteModalActionBlocker>
+        <ActionsContainer>
+          <StyledButtonWithPermissionCheck
+            size="small"
+            color="primary"
+            verb="write"
+            noun="Encounter"
+            onClick={() => {
+              setNewEncounterType(ENCOUNTER_TYPES.ADMISSION);
+              setOpenModal(ENCOUNTER_MODALS.MOVE);
+            }}
+          >
+            <TranslatedText
+              stringId="encounter.action.admitToHospital"
+              fallback="Admit to hospital"
+            />
+          </StyledButtonWithPermissionCheck>
+          {canWriteEncounter && <ThreeDotMenu items={preAdmissionActions} />}
+        </ActionsContainer>
+        <MoveModal
+          encounter={encounter}
+          newEncounterType={ENCOUNTER_TYPES.ADMISSION}
+          open={openModal === ENCOUNTER_MODALS.MOVE}
+          onClose={onClose}
+        />
+        <EditEncounterModal
+          encounter={encounter}
+          open={openModal === ENCOUNTER_MODALS.EDIT}
+          onClose={onClose}
+        />
+        <CancelPreAdmissionModal
+          encounter={encounter}
+          open={openModal === ENCOUNTER_MODALS.CANCEL_PRE_ADMISSION}
+          onClose={onClose}
+        />
+      </NoteModalActionBlocker>
+    );
+  }
 
   if (encounter.endDate) {
     // Ideally we would have a dedicated encounter type for discharged encounters and filter

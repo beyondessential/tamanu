@@ -18,6 +18,9 @@ import {
   getDetailModel,
   assertValidType,
   assertValidEnumValues,
+  assertNotSystemStatus,
+  assertNotSystemRecord,
+  assertNotReservedLocationCode,
   assertValidIdAndCode,
   assertValidDetail,
   splitWritableData,
@@ -51,6 +54,8 @@ referenceDataManageRouter.post(
     const columns = await getColumnsForModel(model, referenceDataType, detailModel);
     const { base, detail } = splitWritableData(columns, rawData, false);
     assertValidEnumValues(columns, { ...base, ...detail });
+    assertNotSystemStatus({ ...base, ...detail });
+    assertNotReservedLocationCode(referenceDataType, { ...base, ...detail });
     assertValidIdAndCode({ ...base, ...detail });
     await assertValidDetail(req.store.models, referenceDataType, detail);
 
@@ -97,11 +102,14 @@ referenceDataManageRouter.put(
     if (!record) {
       throw new InvalidOperationError(`Record with id "${id}" not found`);
     }
+    assertNotSystemRecord(record);
 
     const detailModel = getDetailModel(req.store.models, referenceDataType);
     const columns = await getColumnsForModel(model, referenceDataType, detailModel);
     const { base, detail } = splitWritableData(columns, rawData, true);
     assertValidEnumValues(columns, { ...base, ...detail });
+    assertNotSystemStatus({ ...base, ...detail });
+    assertNotReservedLocationCode(referenceDataType, { ...base, ...detail }, record);
     assertValidIdAndCode({ ...base, ...detail }, record);
     await assertValidDetail(req.store.models, referenceDataType, detail, record.id);
 
@@ -276,6 +284,11 @@ referenceDataManageRouter.get(
           : VISIBILITY_STATUSES.CURRENT;
     }
 
+    // system-managed records are never listed, whatever the filter asks for
+    if (hasVisibilityStatus) {
+      const requested = [searchWhere.visibilityStatus].flat();
+      searchWhere.visibilityStatus = requested.filter(s => s !== VISIBILITY_STATUSES.SYSTEM);
+    }
     const where = { ...typeFilter, ...searchWhere };
 
     // count() only needs the joins a filter actually references — an FK's name, or a detail

@@ -14,6 +14,7 @@ One of:
 - `triage`
 - `surveyResponse`
 - `vaccination`
+- `preAdmission`
 {% enddocs %}
 
 {% docs encounters__start_date %}
@@ -79,4 +80,8 @@ The referral source ([Reference Data](#!/source/source.tamanu.tamanu.reference_d
 
 {% docs encounters__estimated_end_date %}
 The estimated discharge date of the encounter
+{% enddocs %}
+
+{% docs encounters__planned_admission_date %}
+The date the patient is planned to be admitted, for a `preAdmission` encounter. A date without a time, usually in the future. Required for a `preAdmission` encounter, and kept on the encounter after it is admitted.
 {% enddocs %}

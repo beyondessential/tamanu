@@ -18,6 +18,7 @@ import {
   createTestContext,
   waitForSession,
   initializeCentralSyncManagerWithContext,
+  isIncidentalSyncRecordId,
 } from '../utilities';
 import { importerTransaction } from '../../app/admin/importer/importerEndpoint';
 import { referenceDataImporter } from '../../app/admin/referenceDataImporter';
@@ -586,13 +587,9 @@ describe('CentralSyncManager.updateLookupTable', () => {
 
     await updateLookupTablePromise;
 
-    const lookupData = await models.SyncLookup.findAll({
-      where: {
-        recordId: {
-          [Op.not]: SYSTEM_USER_UUID,
-        },
-      },
-    });
+    const lookupData = (await models.SyncLookup.findAll()).filter(
+      ({ recordId }) => !isIncidentalSyncRecordId(recordId),
+    );
 
     // only expect 3 records as it should not include the 3 records inserted manually
     expect(lookupData).toHaveLength(3);
@@ -638,13 +635,9 @@ describe('CentralSyncManager.updateLookupTable', () => {
 
     await updateLookupTablePromise;
 
-    const lookupData = await models.SyncLookup.findAll({
-      where: {
-        recordId: {
-          [Op.not]: SYSTEM_USER_UUID,
-        },
-      },
-    });
+    const lookupData = (await models.SyncLookup.findAll()).filter(
+      ({ recordId }) => !isIncidentalSyncRecordId(recordId),
+    );
 
     // only expect 3 records as it should not include the 3 records inserted from the importer
     expect(lookupData).toHaveLength(3);
@@ -718,13 +711,9 @@ describe('CentralSyncManager.updateLookupTable', () => {
 
     await updateLookupTablePromise;
 
-    const lookupData = await models.SyncLookup.findAll({
-      where: {
-        recordId: {
-          [Op.not]: SYSTEM_USER_UUID,
-        },
-      },
-    });
+    const lookupData = (await models.SyncLookup.findAll()).filter(
+      ({ recordId }) => !isIncidentalSyncRecordId(recordId),
+    );
     // only expect 3 records as it should not include the 3 records inserted from another sync session
     expect(lookupData).toHaveLength(3);
   });

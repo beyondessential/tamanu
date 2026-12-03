@@ -8,6 +8,7 @@ const PatientSearchContext = createContext({});
 export const PatientSearchKeys = {
   AdmittedPatientsView: 'AdmittedPatientsView',
   OutpatientsView: 'OutpatientsView',
+  PreAdmissionsView: 'PreAdmissionsView',
   BedManagementView: 'BedManagementView',
   TriageListingView: 'TriageListingView',
   RecentlyDischargedPatientsView: 'RecentlyDischargedPatientsView',
