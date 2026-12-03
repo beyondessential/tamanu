@@ -43,7 +43,7 @@ Applies to drugs that need a second user to countersign each dose recorded as gi
 
 ## Showing the counter-signer
 
-- On the Administration record, a countersigned dose shows Counter-signer beneath Given by.
+- On the Administration record, a countersigned dose shows Counter-signed by beneath Given by.
 - A dose recorded without a countersign shows no Counter-signer field.
 - A dose's counter-signer cannot be changed, and the form for editing a recorded dose does not show it.
 - Editing a countersigned dose needs no new countersign, and refuses a Given by that is the dose's counter-signer.
