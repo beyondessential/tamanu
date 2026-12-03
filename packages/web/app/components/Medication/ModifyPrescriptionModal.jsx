@@ -12,7 +12,11 @@ import {
   TextField,
   TranslatedText,
 } from '@tamanu/ui-components';
-import { getDrugUnitLabel } from '@tamanu/shared/utils/medication';
+import {
+  getDispensingQuantityLimitBreach,
+  getDoseLimitBreach,
+  getDrugUnitLabel,
+} from '@tamanu/shared/utils/medication';
 
 import { useSuggester } from '../../api';
 import { useAuth } from '../../contexts/Auth';
@@ -37,6 +41,8 @@ import {
 } from './PrescriptionFields';
 import { prescriptionClinicalValidation } from './prescriptionValidation';
 import { DispensingQuantityAutocalculator } from './DispensingQuantityAutocalculator';
+import { LabelNotesAutofill } from './LabelNotesAutofill';
+import { renderLimitWarning } from './MedicationLimitWarning';
 
 const StyledFormModal = styled(FormModal)`
   .MuiPaper-root {
@@ -115,6 +121,7 @@ export const ModifyPrescriptionModal = ({
   // Retains the dose amount when variable dose is toggled on (which clears the field), so
   // unticking it restores the previous value instead of leaving it empty.
   const retainedDoseAmount = useRef(null);
+  const pickedMedication = useRef(null);
 
   const defaultPharmacyNote = getTranslation(
     'medication.modify.defaultPharmacyNote',
@@ -131,13 +138,12 @@ export const ModifyPrescriptionModal = ({
 
   const source = modification ?? prescription;
 
-  const onSubmit = async values => {
-    const medication =
-      values.medicationId === prescription.medicationId
-        ? prescription.medication
-        : await drugSuggester
-            .fetchCurrentOption(values.medicationId)
-            .then(option => ({ id: values.medicationId, name: option?.label ?? '' }));
+  const onSubmit = values => {
+    const medication = [
+      prescription.medication,
+      modification?.medication,
+      pickedMedication.current,
+    ].find(known => known?.id === values.medicationId);
     onConfirm({
       medicationId: values.medicationId,
       // Kept for display in the dispense workflow (table row, printed label) and for
@@ -180,6 +186,8 @@ export const ModifyPrescriptionModal = ({
           dosingUnit: source.dosingUnit ?? prescription.dosingUnit ?? '',
           dispensingUnit: source.dispensingUnit ?? prescription.dispensingUnit ?? '',
           unitConversion: source.unitConversion ?? prescription.unitConversion ?? 1,
+          // The selected drug's dose and dispensing quantity limits, for the warnings below.
+          referenceDrug: source.medication?.referenceDrug ?? null,
           isVariableDose: source.isVariableDose ?? false,
           doseAmount: source.doseAmount ?? '',
           frequency: source.frequency ?? '',
@@ -203,17 +211,24 @@ export const ModifyPrescriptionModal = ({
               enabled={isDispensingQuantityAutocalculationEnabled}
               isOngoing={Boolean(prescription.isOngoing)}
             />
+            <LabelNotesAutofill prescription={prescription} />
             <div style={{ gridColumn: '1 / -1' }}>
               <MedicationAutocompleteField
                 suggester={drugSuggester}
                 onChange={e => {
                   const referenceDrug = e.target.referenceDrug;
+                  pickedMedication.current = {
+                    id: e.target.value,
+                    name: e.target.label,
+                    referenceDrug,
+                  };
                   setValues({
                     ...values,
                     medicationId: e.target.value,
                     dosingUnit: referenceDrug?.dosingUnit ?? '',
                     dispensingUnit: referenceDrug?.dispensingUnit ?? '',
                     unitConversion: referenceDrug?.unitConversion ?? 1,
+                    referenceDrug: referenceDrug ?? null,
                   });
                 }}
                 data-testid="modify-prescription-medication"
@@ -245,6 +260,8 @@ export const ModifyPrescriptionModal = ({
                   ? getDrugUnitLabel(values.dosingUnit, values.doseAmount, getEnumTranslation)
                   : undefined
               }
+              // spec: DQLIM#dispensing
+              helperText={renderLimitWarning(getDoseLimitBreach(values, values.referenceDrug))}
               data-testid="modify-prescription-dose"
             />
             <FrequencyField
@@ -292,6 +309,9 @@ export const ModifyPrescriptionModal = ({
                   ? getDrugUnitLabel(values.dispensingUnit, values.quantity, getEnumTranslation)
                   : undefined
               }
+              helperText={renderLimitWarning(
+                getDispensingQuantityLimitBreach(values.quantity, values.referenceDrug),
+              )}
               data-testid="modify-prescription-quantity"
             />
             <div />

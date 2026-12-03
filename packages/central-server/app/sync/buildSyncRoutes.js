@@ -1,30 +1,29 @@
 import express from 'express';
 import asyncHandler from 'express-async-handler';
+import { Op } from 'sequelize';
 import * as z from 'zod';
 
-import { Op } from 'sequelize';
-import { log } from '@tamanu/shared/services/logging';
-import { ForbiddenError, InvalidParameterError } from '@tamanu/errors';
-import { completeSyncSession } from '@tamanu/database/sync';
 import { DEVICE_SCOPES } from '@tamanu/constants';
+import { completeSyncSession } from '@tamanu/database/sync';
+import { ForbiddenError, InvalidParameterError, NotFoundError } from '@tamanu/errors';
+import { log } from '@tamanu/shared/services/logging';
 
-import { buildFacilityBootstrap } from './buildFacilityBootstrap';
 import { CentralSyncManager } from './CentralSyncManager';
-import { startStream, StreamMessage } from './StreamMessage';
-import { sleepAsync } from '@tamanu/utils/sleepAsync';
 
-// Whether the requesting user may sync each of these facilities, for anything that serves a
-// facility's share of central.
-const assertUserCanSyncFacilities = async (req, facilityIds) => {
-  const userInstance = await req.store.models.User.findByPk(req.user.id);
-  if (!(await userInstance.canSync(facilityIds, req))) {
-    throw new ForbiddenError('User cannot sync');
+// spec: SYNC#session-ownership
+// A session is served only to the user and device that started it: knowing its id is not enough.
+// An unknown session is left to the handler, which reports it as it would anyway.
+const loadOwnSyncSession = async (req, sessionId) => {
+  const session = await req.models.SyncSession.findByPk(sessionId);
+  if (!session) {
+    return;
   }
-  for (const facilityId of facilityIds) {
-    if (!(await userInstance.canAccessFacility(facilityId))) {
-      throw new ForbiddenError('User does not have access to facility');
-    }
+
+  const { userId, deviceId } = session.parameters;
+  if (userId !== req.user.id || deviceId !== req.device.id) {
+    throw new ForbiddenError('Sync session was started by another user or device');
   }
+  req.syncSession = session;
 };
 
 /**
@@ -51,6 +50,11 @@ export const buildSyncRoutes = ctx => {
     next();
   });
 
+  syncRoutes.param('sessionId', (req, _res, next, sessionId) => {
+    loadOwnSyncSession(req, sessionId).then(() => next(), next);
+  });
+
+  // spec: SYNC#starting-a-session
   // create new sync session or join/update the queue for one
   syncRoutes.post(
     '/',
@@ -67,7 +71,15 @@ export const buildSyncRoutes = ctx => {
         throw new InvalidParameterError('No facilities provided');
       }
 
-      await assertUserCanSyncFacilities(req, facilityIds);
+      const userInstance = await store.models.User.findByPk(user.id);
+      if (!(await userInstance.canSync(facilityIds, req))) {
+        throw new ForbiddenError('User cannot sync');
+      }
+      for (const facilityId of facilityIds) {
+        if (!(await userInstance.canAccessFacility(facilityId))) {
+          throw new ForbiddenError('User does not have access to facility');
+        }
+      }
 
       // first check if our device has any stale sessions...
       const staleSessions = await SyncSession.findAll({
@@ -102,7 +114,6 @@ export const buildSyncRoutes = ctx => {
         urgent,
         facilityIds,
       });
-      log.warn(`DEBUG device=${device.id} queueRecord=${queueRecord.id}`);
       log.info('Queue position', queueRecord.get({ plain: true }));
 
       // if we're not at the front of the queue, we're waiting
@@ -150,25 +161,6 @@ export const buildSyncRoutes = ctx => {
     }),
   );
 
-  // spec: FBOOT#serving-the-bootstrap
-  // the records a facility needs to be logged into before its first sync completes
-  syncRoutes.post(
-    '/bootstrap',
-    asyncHandler(async (req, res) => {
-      const { store } = req;
-      const { facilityIds } = z
-        .object({ facilityIds: z.array(z.string().min(1)).min(1) })
-        .parse(req.body);
-
-      await assertUserCanSyncFacilities(req, facilityIds);
-
-      const records = await buildFacilityBootstrap(store, facilityIds);
-      log.info('FacilityBootstrap.served', { deviceId: req.device.id, count: records.length });
-      // carries password hashes, as a pull does: keep it out of any intermediary cache
-      res.set('Cache-Control', 'no-store').json({ records });
-    }),
-  );
-
   // fetch if the session is ready to start syncing
   syncRoutes.get(
     '/:sessionId/ready',
@@ -190,42 +182,37 @@ export const buildSyncRoutes = ctx => {
     }),
   );
 
-  // wait until session is ready, as a stream
-  syncRoutes.get(
-    '/:sessionId/ready/stream',
-    asyncHandler(async (req, res) => {
-      const {
-        params: { sessionId },
-      } = req;
-
-      if (!(await syncManager.sessionExists(sessionId))) {
-        throw new Error('Session not found');
-      }
-
-      startStream(res);
-
-      const interval = await ctx.settings.get('sync.databasePollInterval');
-      while (!(await syncManager.checkSessionReady(sessionId))) {
-        res.write(StreamMessage.sessionWaiting());
-        await sleepAsync(interval);
-      }
-
-      const { startedAtTick } = await syncManager.fetchSyncMetadata(sessionId);
-      res.write(StreamMessage.end({ startedAtTick }));
-      res.end();
-    }),
-  );
-
   // set the since and facilityId for a pull session
   syncRoutes.post(
     '/:sessionId/pull/initiate',
     asyncHandler(async (req, res) => {
-      const { params, body, device } = req;
-      const { since: sinceString, facilityIds, tablesToInclude, tablesForFullResync } = body;
+      const { params, body, device, syncSession } = req;
+      const {
+        since: sinceString,
+        facilityIds: requestedFacilityIds,
+        tablesToInclude,
+        tablesForFullResync,
+      } = body;
       const since = parseInt(sinceString, 10);
       if (isNaN(since)) {
         throw new Error('Must provide "since" when creating a pull filter, even if it is 0');
       }
+      if (!syncSession) {
+        throw new NotFoundError(`Sync session '${params.sessionId}' not found`);
+      }
+
+      // spec: SYNC#pulling
+      // the pull covers only facilities the session was authorised for when it started. A pull
+      // naming none of them, by omitting the field or sending an empty list, covers them all
+      const sessionFacilityIds = syncSession.parameters.facilityIds ?? [];
+      const facilityIds = requestedFacilityIds?.length ? requestedFacilityIds : sessionFacilityIds;
+      if (!Array.isArray(facilityIds) || facilityIds.length === 0) {
+        throw new InvalidParameterError('Pull must name at least one facility');
+      }
+      if (facilityIds.some(facilityId => !sessionFacilityIds.includes(facilityId))) {
+        throw new ForbiddenError('Pull names facilities outside the sync session');
+      }
+
       await syncManager.initiatePull(params.sessionId, {
         since,
         facilityIds,
@@ -246,32 +233,6 @@ export const buildSyncRoutes = ctx => {
       const { sessionId } = params;
       const ready = await syncManager.checkPullReady(sessionId);
       res.json(ready);
-    }),
-  );
-
-  // wait until pull snapshot is ready, as a stream
-  syncRoutes.get(
-    '/:sessionId/pull/ready/stream',
-    asyncHandler(async (req, res) => {
-      const {
-        params: { sessionId },
-      } = req;
-
-      if (!(await syncManager.sessionExists(sessionId))) {
-        throw new Error('Session not found');
-      }
-
-      startStream(res);
-
-      const interval = await ctx.settings.get('sync.databasePollInterval');
-      while (!(await syncManager.checkPullReady(sessionId))) {
-        res.write(StreamMessage.pullWaiting());
-        await sleepAsync(interval);
-      }
-
-      const { totalToPull, pullUntil } = await syncManager.fetchPullMetadata(sessionId);
-      res.write(StreamMessage.end({ totalToPull, pullUntil }));
-      res.end();
     }),
   );
 
@@ -298,46 +259,6 @@ export const buildSyncRoutes = ctx => {
       });
       log.info(`GET /pull : returned ${changes.length} changes`);
       res.json(changes);
-    }),
-  );
-
-  // stream changes down to facility
-  syncRoutes.get(
-    '/:sessionId/pull/stream',
-    asyncHandler(async (req, res) => {
-      const {
-        params: { sessionId },
-        query: { fromId = null },
-      } = req;
-
-      if (!(await syncManager.checkPullReady(sessionId))) {
-        throw new Error('Session not ready');
-      }
-
-      startStream(res);
-
-      let startId = fromId ? parseInt(fromId, 10) : 0;
-      const limit = await ctx.settings.get('sync.databasePollBatchSize');
-      // eslint-disable-next-line no-constant-condition
-      while (true) {
-        // TODO: change this to a cursor
-        const changes = await syncManager.getOutgoingChanges(sessionId, {
-          fromId: startId,
-          limit,
-        });
-        if (changes.length === 0) {
-          break;
-        }
-        startId = changes[changes.length - 1].id;
-
-        log.info(`STREAM /pull : returning ${changes.length} changes`);
-        for (const change of changes) {
-          res.write(StreamMessage.pullChange(change));
-        }
-      }
-
-      res.write(StreamMessage.end());
-      res.end();
     }),
   );
 

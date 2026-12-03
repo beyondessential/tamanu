@@ -15,7 +15,7 @@ right before running any lookup.
 
 For patient "Rajneel Ram":
 
-- Patient NHN (this is the patient's `display_id`): `KGRO765069`
+- Patient NHN (this is the patient’s `display_id`): `KGRO765069`
 - Patient `id`: `47dee007-5b7c-4c21-83b0-1147d5ea33cf`
 - Lab request as shown in the UI (its `display_id`): `G6GRJVZ`
 - Lab request `id`: `d28ca1c0-3919-4fbf-ab23-77f4e7a0363f`

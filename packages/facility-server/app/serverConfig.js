@@ -34,10 +34,8 @@ export async function initServerConfig({ context }) {
 
   resolved = { sync: { host, email, password }, facilityIds };
 
-  // TAM-6962: the config leg goes away next release. Name the keys still coming from
-  // it so we can find these servers first. This is a normal resting state, not an
-  // error — provisionSyncUser is failure-tolerant and leaves a server on config when
-  // central was unreachable during an upgrade.
+  // Log which keys still come from the config file, so that servers that haven't moved to facts can
+  // be found before the config fallback is removed.
   const fromConfig = ['host', 'email', 'password'].filter(
     key => env[key] == null && facts[key] == null && resolved.sync[key] != null,
   );
@@ -110,7 +108,7 @@ export function isServerConfigured() {
 // setting up.
 let hasCompletedFirstSync = false;
 export async function isSettingUp(models) {
-  if (hasCompletedFirstSync || !config.sync.enabled || !isServerConfigured()) return false;
+  if (hasCompletedFirstSync || !isSyncEnabled() || !isServerConfigured()) return false;
   try {
     const pullCursor = await models.LocalSystemFact.get(FACT_LAST_SUCCESSFUL_SYNC_PULL);
     if (!pullCursor) return true;
@@ -200,4 +198,26 @@ function configValue(key) {
 
 function configFacilityIds() {
   return selectFacilityIds(config) ?? null;
+}
+
+export function isSyncEnabled(syncConfig = config.sync) {
+  const fromEnv = process.env.SYNC_ENABLED;
+  if (!fromEnv) return Boolean(syncConfig.enabled);
+  if (fromEnv !== 'true' && fromEnv !== 'false') {
+    throw new Error(`SYNC_ENABLED must be "true" or "false", got "${fromEnv}"`);
+  }
+  return fromEnv === 'true';
+}
+
+export function getSyncApiConnection() {
+  const rawPort = process.env.SYNC_API_PORT;
+  const port = rawPort ? Number(rawPort) : config.sync.syncApiConnection.port;
+  if (!Number.isInteger(port) || port <= 0) {
+    const source = rawPort ? 'SYNC_API_PORT' : 'sync.syncApiConnection.port';
+    throw new Error(`${source} must be a port number, got "${rawPort ?? port}"`);
+  }
+  return {
+    host: process.env.SYNC_API_HOST || config.sync.syncApiConnection.host,
+    port,
+  };
 }
