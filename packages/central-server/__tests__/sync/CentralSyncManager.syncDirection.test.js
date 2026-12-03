@@ -158,6 +158,54 @@ describe('CentralSyncManager.addIncomingChanges syncDirection validation', () =>
     },
   );
 
+  it('sends a report published in the admin reports screen to facilities', async () => {
+    await models.LocalSystemFact.set(FACT_CURRENT_SYNC_TICK, '22');
+    const facility = await models.Facility.create(fake(models.Facility));
+    const adminApp = await ctx.baseApp.asRole('admin');
+
+    const response = await adminApp.post('/api/admin/reports').send({
+      name: 'Report published for facilities',
+      dbSchema: REPORT_DB_CONNECTIONS.RAW,
+      query: 'select id from patients limit 1',
+      queryOptions: { parameters: [], defaultDateRange: 'allTime' },
+      status: REPORT_STATUSES.PUBLISHED,
+      notes: '',
+    });
+    expect(response).toHaveSucceeded();
+    const { id: versionId, reportDefinitionId } = response.body;
+
+    const centralSyncManager = await initializeCentralSyncManager({
+      sync: {
+        lookupTable: {
+          enabled: true,
+        },
+        maxRecordsPerSnapshotChunk: DEFAULT_MAX_RECORDS_PER_SNAPSHOT_CHUNKS,
+      },
+    });
+    await centralSyncManager.updateLookupTable();
+    const { sessionId } = await centralSyncManager.startSession();
+    await waitForSession(centralSyncManager, sessionId);
+    await centralSyncManager.setupSnapshotForPull(
+      sessionId,
+      {
+        since: 1,
+        facilityIds: [facility.id],
+      },
+      () => true,
+    );
+
+    const changes = await centralSyncManager.getOutgoingChanges(sessionId, { limit: 1000 });
+    const pulledReportRecords = changes
+      .filter(({ recordType }) => recordType.startsWith('report_definition'))
+      .map(({ recordType, recordId }) => ({ recordType, recordId }));
+    expect(pulledReportRecords).toEqual(
+      expect.arrayContaining([
+        { recordType: 'report_definitions', recordId: reportDefinitionId },
+        { recordType: 'report_definition_versions', recordId: versionId },
+      ]),
+    );
+  });
+
   it('allows incoming changes with valid syncDirection', async () => {
     await models.LocalSystemFact.set(FACT_CURRENT_SYNC_TICK, '19');
     const facility = await models.Facility.create(fake(models.Facility));
