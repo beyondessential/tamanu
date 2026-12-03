@@ -10,6 +10,7 @@ interface SecurityScreenProps {
   isLoading: boolean;
   securityIssues: string[];
   handleRetry: () => void;
+  handleSignOut: () => void;
 }
 
 const IssueSection = ({ securityIssues }: { securityIssues: string[] }): ReactElement => {
@@ -40,6 +41,7 @@ export const SecurityScreen = ({
   isLoading,
   securityIssues,
   handleRetry,
+  handleSignOut,
 }: SecurityScreenProps): ReactElement => {
   return (
     <StyledSafeAreaView flex={1} background={theme.colors.PRIMARY_MAIN} alignItems="center">
@@ -79,6 +81,16 @@ export const SecurityScreen = ({
             fontSize={screenPercentageToDP('1.94', Orientation.Height)}
             fontWeight={500}
             buttonText="Retry security check"
+          />
+          <Button
+            marginTop={10}
+            outline
+            borderColor={theme.colors.WHITE}
+            textColor={theme.colors.WHITE}
+            onPress={handleSignOut}
+            fontSize={screenPercentageToDP('1.94', Orientation.Height)}
+            fontWeight={500}
+            buttonText={<TranslatedText stringId="auth.action.logout" fallback="Log out" />}
           />
         </StyledView>
       )}

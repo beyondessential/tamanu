@@ -30,20 +30,19 @@ Applies to the check the mobile app runs on the device it is installed on, the s
 ## Settings
 
 - Both settings are set for the whole deployment and apply to every mobile device in it.
-- A device checks against the values it last received from the central server. The server sends them at each online sign-in, when a facility is selected, and when staff retry the check from the Security check screen.
-- Offline sign-in uses the values already on the device.
+- A device checks against the values it last received from the central server, which sends them at each online sign-in and when a facility is selected. Offline sign-in uses the values already on the device.
 
 ## The Security check screen
 
 - While a device fails either check, the Security check screen is shown in place of every other screen in the app.
 - The screen tells staff the device does not meet the system's security requirements and to contact their administrator.
 - The screen lists each check the device fails: "Storage is not encrypted" and "No passcode is set".
-- Retry security check is the only action the screen offers. It fetches the device's settings from the central server, then runs both checks again.
-- When the settings cannot be fetched, as when the device is offline or not yet linked to a facility, Retry security check runs both checks against the settings the device already holds.
+- Retry security check runs both checks again, against the settings already on the device.
+- Log out signs the user out, as Log out on the More tab does, and returns to the sign-in screen.
 - Once the device passes both checks, the screen closes and the app is available again.
 
 > [!NOTE]
-> Staff cannot sign out or reach any other screen from here, so retrying is how a device held back by a setting an administrator has since changed picks up the change.
+> A device only receives settings when signing in online or selecting a facility, so logging out and signing back in online is how a device held back by a setting an administrator has since changed picks up the change.
 
 ## Borrowed terms
 
