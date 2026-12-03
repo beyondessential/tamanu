@@ -6,6 +6,7 @@ import { CAN_ACCESS_ALL_FACILITIES, DEVICE_SCOPES } from '@tamanu/constants';
 import { ERROR_TYPE, Problem } from '@tamanu/errors';
 import { CentralConnectionStatus } from '~/types';
 import { readConfig, writeConfig } from '../config';
+import { getStorageEncryptionStatus } from '../securityInfo';
 import {
   AuthenticationError,
   forbiddenFacilityMessage,
@@ -381,10 +382,17 @@ export class CentralServerConnection {
 
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
+      const storageEncryption = (await getStorageEncryptionStatus())?.statusText;
       const data = await this.post<LoginResponse>(
         'login',
         {},
-        { email, password, deviceId: this.deviceId, scopes: [DEVICE_SCOPES.SYNC_CLIENT] },
+        {
+          email,
+          password,
+          deviceId: this.deviceId,
+          scopes: [DEVICE_SCOPES.SYNC_CLIENT],
+          storageEncryption,
+        },
         { backoff: { maxAttempts: 1 } },
       );
 

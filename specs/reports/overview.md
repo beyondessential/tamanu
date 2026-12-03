@@ -44,3 +44,9 @@ Applies to report definitions, generation, and exports.
 - Creating or importing a version checks its query by planning it on the report's connection, without running it.
 - A query is refused when it does not plan, when it holds more than one statement, or when its report has no configured reporting connection. The refusal gives the reason.
 - Nothing is saved when the check refuses the query.
+
+## Authoring
+
+- Report definitions and their versions are created, imported and published on the central server, through its reports administration.
+- Report definitions and their versions sync from central to every facility server.
+- A facility server's sync never sends a report definition or version to central, and central rejects a sync session that tries to.

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { withErrorShown } from '@tamanu/shared/test-helpers';
-import { fakeReferenceData } from '@tamanu/fake-data/fake';
+import { fake, fakeReferenceData } from '@tamanu/fake-data/fake';
 import { getModelsForPush, SYNC_SESSION_DIRECTION } from '@tamanu/database/sync';
 import { SYNC_DIRECTIONS } from '@tamanu/constants';
 import { FACT_CURRENT_SYNC_TICK } from '@tamanu/constants/facts';
@@ -314,6 +314,33 @@ describe('snapshotOutgoingChanges', () => {
           },
         ].sort(byId),
       );
+    }),
+  );
+
+  it(
+    'leaves report definitions and versions out of the push, whatever their sync tick',
+    withErrorShown(async () => {
+      const { LocalSystemFact, ReferenceData, ReportDefinition, ReportDefinitionVersion, User } =
+        models;
+      const tick = await LocalSystemFact.incrementValue(FACT_CURRENT_SYNC_TICK);
+
+      const user = await User.create(fake(User));
+      const definition = await ReportDefinition.create(fake(ReportDefinition));
+      await ReportDefinitionVersion.create(
+        fake(ReportDefinitionVersion, {
+          reportDefinitionId: definition.id,
+          userId: user.id,
+          queryOptions: JSON.stringify({ parameters: [], defaultDateRange: 'allTime' }),
+        }),
+      );
+      const referenceData = await ReferenceData.create(fakeReferenceData());
+
+      const result = await snapshotOutgoingChanges(ctx.sequelize, outgoingModels, tick - 1);
+
+      const pushedRecordTypes = result.map(change => change.recordType);
+      expect(pushedRecordTypes).not.toContain('report_definitions');
+      expect(pushedRecordTypes).not.toContain('report_definition_versions');
+      expect(result.map(change => change.recordId)).toContain(referenceData.id);
     }),
   );
 
