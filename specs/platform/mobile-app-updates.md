@@ -14,6 +14,7 @@ Servers reject a client below their minimum supported version and include the ad
 
 - A mobile app below the minimum supported version can still sign in, and the rejection that starts its update comes from its next sync.
 - A mobile app from before in-app updates (below 2.70.0) is still turned away at sign-in, since only the sign-in alert offers it the update link and it cannot update itself.
+- A mobile app that can sign in while out of date can also fetch its facility's settings, so a device held at the [security check](mobile-security-check.md) can pick up a setting changed since it signed in, and get past the check to install its update.
 - Other clients are still turned away at sign-in, where being out of date can be reported plainly rather than failing every call that follows.
 - Any rejection of the mobile app for being below the minimum supported version starts the download, wherever the app is and whatever the user is doing.
 - Staff stay signed in and carry on working. The screen they are on is undisturbed, and nothing they have part-filled is lost.

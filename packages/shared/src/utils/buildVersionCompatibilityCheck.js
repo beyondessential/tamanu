@@ -28,16 +28,22 @@ function getUpdateInformation(req, minVersion, updateUrls) {
 // the update link from the alert shown when login is refused, so they must still be refused there.
 const FIRST_SELF_UPDATING_MOBILE_VERSION = '2.70.0';
 
+// spec: MUPD#detecting-an-out-of-date-app
+const ROUTES_OPEN_TO_OUT_OF_DATE_MOBILE = ['/login', '/setFacility'];
+
 /**
  * An out-of-date mobile app updates itself while staff keep working offline, so turning it away at
  * login would strand anyone who signed out mid-update. It is let in to log in and told to update by
- * the next sync instead. Other clients, and mobile apps too old to update themselves, are still
- * turned away at login, where they can be told plainly rather than failing every call afterwards.
+ * the next sync instead. It may also fetch its facility's settings: a device held at the security
+ * check can't reach its update until it picks up a setting changed since it logged in. Other
+ * clients, and mobile apps too old to update themselves, are still turned away at login, where they
+ * can be told plainly rather than failing every call afterwards.
  */
 function isExemptFromMinimumVersion(req, clientVersion) {
+  const path = req.path ?? '';
   return (
     isMobileClient(req) &&
-    (req.path ?? '').endsWith('/login') &&
+    ROUTES_OPEN_TO_OUT_OF_DATE_MOBILE.some(route => path.endsWith(route)) &&
     semver.compare(clientVersion, FIRST_SELF_UPDATING_MOBILE_VERSION) >= 0
   );
 }

@@ -9,6 +9,8 @@ import {
 import { useSettings } from '~/ui/contexts/SettingsContext';
 import { useTranslation, type GetTranslationFunction } from '~/ui/contexts/TranslationContext';
 import { useAuth } from '~/ui/contexts/AuthContext';
+import { useFacility } from '~/ui/contexts/FacilityContext';
+import { useBackend } from '~/ui/hooks';
 import { useOnForeground } from '~/ui/hooks/useOnForeground';
 
 interface SecurityComplianceProperties {
@@ -72,6 +74,8 @@ export const useSecurityInfo = () => {
   const { getTranslation } = useTranslation();
   const { getSetting } = useSettings();
   const { signedIn } = useAuth();
+  const { facilityId } = useFacility();
+  const backend = useBackend();
   const isForeground = useOnForeground();
 
   const allowUnencryptedStorage = getSetting(
@@ -99,12 +103,30 @@ export const useSecurityInfo = () => {
     }
   }, [fetchSecurityInfo, signedIn, isForeground]);
 
+  // spec: MSEC#the-security-check-screen
+  // Staff can't sign out or leave the Security check screen, so retrying is the only way a device
+  // held back by a setting an administrator has since changed can pick up the change. One attempt
+  // only, so an offline device re-checks against the settings it holds without waiting out retries.
+  const retrySecurityCheck = useCallback(async () => {
+    if (facilityId) {
+      try {
+        const { settings } = await backend.centralServer.setFacility(facilityId, {
+          backoff: { maxAttempts: 1 },
+        });
+        await backend.settings.setSettings(settings);
+      } catch (error) {
+        console.warn('Failed to fetch settings before retrying the security check:', error);
+      }
+    }
+    await fetchSecurityInfo();
+  }, [backend, facilityId, fetchSecurityInfo]);
+
   const isStorageCompliant = allowUnencryptedStorage ? true : isStorageEncrypted;
   const isPasscodeCompliant = allowUnprotected ? true : isDeviceSecure;
   return {
     securityIssues: getSecurityIssues(getTranslation, { isStorageCompliant, isPasscodeCompliant }),
     isLoading,
     hasCompletedInitialCheck,
-    fetchSecurityInfo,
+    retrySecurityCheck,
   };
 };

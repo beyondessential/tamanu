@@ -188,7 +188,7 @@ describe('buildVersionCompatibilityCheck', () => {
 
     expect(next).toHaveBeenCalledWith();
   });
-  describe('the mobile login exemption', () => {
+  describe('what an out-of-date mobile app may still do', () => {
     const MOBILE = { 'X-Version': '2.70.0', 'X-Tamanu-Client': 'Tamanu Mobile' };
 
     it('lets an out-of-date mobile app log in, so staff can work while it updates', () => {
@@ -200,6 +200,28 @@ describe('buildVersionCompatibilityCheck', () => {
       check(req, res, next);
 
       expect(next).toHaveBeenCalledWith();
+    });
+
+    it('lets an out-of-date mobile app fetch its facility settings, so a device held at the security check can pick up a changed setting', () => {
+      const check = buildVersionCompatibilityCheck('2.71.0', '2.71.999');
+      const req = makeReq(MOBILE, '/api/setFacility');
+      const res = makeRes();
+      const next = vi.fn();
+
+      check(req, res, next);
+
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it('does not let a mobile app too old to update itself fetch its facility settings', () => {
+      const check = buildVersionCompatibilityCheck('2.71.0', '2.71.999');
+      const req = makeReq(
+        { 'X-Version': '2.69.5', 'X-Tamanu-Client': 'Tamanu Mobile' },
+        '/api/setFacility',
+      );
+      const res = makeRes();
+
+      expect(() => check(req, res, vi.fn())).toThrow(ClientIncompatibleError);
     });
 
     it('still turns that app away from every other route, which is what starts its update', () => {

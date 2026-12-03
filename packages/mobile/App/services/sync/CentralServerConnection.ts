@@ -411,7 +411,7 @@ export class CentralServerConnection {
     }
   }
 
-  async setFacility(facilityId: string): Promise<{ settings: object }> {
-    return this.post<{ settings: object }>('setFacility', {}, { facilityId });
+  async setFacility(facilityId: string, options?: FetchOptions): Promise<{ settings: object }> {
+    return this.post<{ settings: object }>('setFacility', {}, { facilityId }, options);
   }
 }
