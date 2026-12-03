@@ -5,12 +5,14 @@ import {
   doAgeRangesOverlap,
   endpointsOfDay,
   formatSurveyTimeFromDate,
+  getNumericDatePattern,
   isIntervalWithinInterval,
   isValidSurveyTimeBody,
   isWithinIntervalExcludingEnd,
   maxValidDate,
   minValidDate,
   parseSurveyTimeToHHmmss,
+  parseTypedDate,
   type AgeRange,
 } from '../src/dateTime';
 import { startOfDay, endOfDay } from 'date-fns';
@@ -186,5 +188,49 @@ describe('survey program Time (HH:mm:ss body)', () => {
     it('returns null for invalid date', () => {
       expect(formatSurveyTimeFromDate(new Date('invalid'))).toBeNull();
     });
+  });
+});
+
+describe('getNumericDatePattern', () => {
+  it('gives the date-fns pattern matching the short date of each locale', () => {
+    expect(getNumericDatePattern('en-GB')).toBe('dd/MM/yyyy');
+    expect(getNumericDatePattern('en-US')).toBe('MM/dd/yyyy');
+    expect(getNumericDatePattern('de-DE')).toBe('dd.MM.yyyy');
+    expect(getNumericDatePattern('sv-SE')).toBe('yyyy-MM-dd');
+    expect(getNumericDatePattern('th-TH')).toBe('dd/MM/yyyy');
+    expect(getNumericDatePattern('ar-EG')).toBe('dd/MM/yyyy');
+    expect(getNumericDatePattern('not a locale')).toBe('dd/MM/yyyy');
+  });
+});
+
+describe('parseTypedDate', () => {
+  const reference = new Date(2024, 0, 1);
+
+  it('reads fallback formats in the field order of the date pattern', () => {
+    expect(
+      parseTypedDate('05/06/2024 14:30', 'MM/dd/yyyy hh:mm a', 'MM/dd/yyyy', reference),
+    ).toEqual(new Date(2024, 4, 6, 14, 30));
+    expect(
+      parseTypedDate('05/06/2024 14:30', 'dd/MM/yyyy hh:mm a', 'dd/MM/yyyy', reference),
+    ).toEqual(new Date(2024, 5, 5, 14, 30));
+    expect(parseTypedDate('05/06/2024', 'MM/dd/yyyy hh:mm a', 'MM/dd/yyyy', reference)).toEqual(
+      new Date(2024, 4, 6),
+    );
+  });
+
+  it('rejects text in another field order', () => {
+    expect(parseTypedDate('05-06-2024', 'dd/MM/yyyy', 'dd/MM/yyyy', reference)).toBeNull();
+  });
+
+  it('reads storage formats through the primary format and time fallbacks', () => {
+    expect(parseTypedDate('2024-05-06', 'yyyy-MM-dd', 'dd-MM-yyyy', reference)).toEqual(
+      new Date(2024, 4, 6),
+    );
+    expect(parseTypedDate('14:30:00', 'HH:mm', 'MM/dd/yyyy', reference)).toEqual(
+      new Date(2024, 0, 1, 14, 30),
+    );
+    expect(
+      parseTypedDate('2024-05-06 14:30:00', "yyyy-MM-dd'T'HH:mm", 'dd-MM-yyyy', reference),
+    ).toBeNull();
   });
 });

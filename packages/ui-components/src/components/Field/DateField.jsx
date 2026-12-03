@@ -9,9 +9,9 @@ import Button from '@mui/material/Button';
 import KeyboardArrowLeftIcon from '@mui/icons-material/KeyboardArrowLeft';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { Box } from '@material-ui/core';
-import { addDays, format as dateFnsFormat, isValid, isSameDay, parse } from 'date-fns';
+import { addDays, format as dateFnsFormat, isValid, isSameDay } from 'date-fns';
 
-import { getNumericDatePattern, parseDate } from '@tamanu/utils/dateTime';
+import { getNumericDatePattern, parseDate, parseTypedDate } from '@tamanu/utils/dateTime';
 import { TAMANU_COLORS } from '../../constants';
 import { DefaultIconButton } from '../Button';
 import { TextInput } from './TextField';
@@ -33,22 +33,11 @@ import { useTranslation } from '../../contexts/TranslationContext';
 
 const DATETIME_LOCAL_FORMAT = "yyyy-MM-dd'T'HH:mm";
 
-const USER_INPUT_FORMATS = /** @type {const} */ ([
-  'dd/MM/yyyy hh:mm a',
-  'dd/MM/yyyy HH:mm',
-  'dd/MM/yyyy',
-  'HH:mm',
-  'HH:mm:ss',
-]);
-
 // Parses a string value to Date, trying explicit formats before the generic parser
-function parseValue(value, primaryFormat, referenceDate) {
+function parseValue(value, primaryFormat, datePattern, referenceDate) {
   if (!value) return null;
-  const formats = primaryFormat ? [primaryFormat, ...USER_INPUT_FORMATS] : USER_INPUT_FORMATS;
-  for (const fmt of formats) {
-    const date = parse(value, fmt, referenceDate);
-    if (isValid(date)) return date;
-  }
+  const date = parseTypedDate(value, primaryFormat, datePattern, referenceDate);
+  if (date) return date;
   try {
     return parseDate(value);
   } catch {
@@ -180,9 +169,8 @@ const TimezoneDay = React.memo(({ todayInTimezone, day, ...other }) => {
 });
 
 // What the user sees in the text field
-const getDisplayFormat = (type, locale) => {
+const getDisplayFormat = (type, datePattern) => {
   if (type === 'time') return 'hh:mm a';
-  const datePattern = getNumericDatePattern(locale);
   return type === 'datetime-local' ? `${datePattern} hh:mm a` : datePattern;
 };
 
@@ -241,7 +229,8 @@ export const DateInput = ({
   const dateTime = useDateTimeIfAvailable();
   const { getTranslation } = useTranslation();
   const shouldUseTimezone = useTimezone && type === 'datetime-local' && dateTime != null;
-  const { toFacilityDateTime, toStoredDateTime, getFacilityNowDate } = dateTime ?? {};
+  const { toFacilityDateTime, toStoredDateTime, getFacilityNowDate, locale } = dateTime ?? {};
+  const datePattern = useMemo(() => getNumericDatePattern(locale), [locale]);
 
   // Facility "now" used for today highlight, referenceDate, and the Today/Now button
   const todayDate = useMemo(() => getFacilityNowDate?.() ?? new Date(), [getFacilityNowDate]);
@@ -253,10 +242,12 @@ export const DateInput = ({
     if (!value) return null;
     if (shouldUseTimezone && toFacilityDateTime) {
       const facilityValue = toFacilityDateTime(value);
-      return facilityValue ? parseValue(facilityValue, DATETIME_LOCAL_FORMAT, todayDate) : null;
+      return facilityValue
+        ? parseValue(facilityValue, DATETIME_LOCAL_FORMAT, datePattern, todayDate)
+        : null;
     }
-    return parseValue(value, format, todayDate);
-  }, [value, format, shouldUseTimezone, toFacilityDateTime, todayDate]);
+    return parseValue(value, format, datePattern, todayDate);
+  }, [value, format, shouldUseTimezone, toFacilityDateTime, datePattern, todayDate]);
 
   const emitChange = useCallback(
     val => onChange({ target: { value: val, name } }),
@@ -312,8 +303,7 @@ export const DateInput = ({
     [handleSetToday],
   );
 
-  const locale = dateTime?.locale;
-  const displayFormat = useMemo(() => getDisplayFormat(type, locale), [type, locale]);
+  const displayFormat = useMemo(() => getDisplayFormat(type, datePattern), [type, datePattern]);
 
   // MUI pickers don't always fire onChange for manually typed text, so we
   // parse + commit on blur to ensure typed values are captured.
@@ -321,10 +311,10 @@ export const DateInput = ({
     e => {
       const text = e.target.value?.trim();
       if (!text) return;
-      const parsed = parseValue(text, displayFormat, todayDate);
+      const parsed = parseTypedDate(text, displayFormat, datePattern, todayDate);
       if (parsed) handleChange(parsed);
     },
-    [displayFormat, handleChange, todayDate],
+    [displayFormat, datePattern, handleChange, todayDate],
   );
 
   // min/max bounds need the same timezone conversion as the value itself
@@ -333,11 +323,11 @@ export const DateInput = ({
       if (!bound) return undefined;
       if (shouldUseTimezone && toFacilityDateTime) {
         const converted = toFacilityDateTime(bound);
-        if (converted) return parseValue(converted, DATETIME_LOCAL_FORMAT, todayDate);
+        if (converted) return parseValue(converted, DATETIME_LOCAL_FORMAT, datePattern, todayDate);
       }
-      return parseValue(bound, format, todayDate);
+      return parseValue(bound, format, datePattern, todayDate);
     },
-    [format, shouldUseTimezone, toFacilityDateTime, todayDate],
+    [format, shouldUseTimezone, toFacilityDateTime, datePattern, todayDate],
   );
 
   const maxDate = useMemo(() => parseDateBound(max), [parseDateBound, max]);

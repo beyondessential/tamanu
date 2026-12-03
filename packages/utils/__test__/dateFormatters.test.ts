@@ -6,7 +6,6 @@ import {
   formatDayMonthYearShort,
   formatMonthYearShort,
 } from '../src/dateFormatters';
-import { getNumericDatePattern } from '../src/dateTime';
 
 const PRIMARY_TZ = 'Pacific/Auckland';
 
@@ -42,16 +41,6 @@ describe('dateFormatters locale handling', () => {
     expect(formatMonthYearShort(storedDateTime, PRIMARY_TZ, null, 'en-GB')).toBe("Apr '24");
     expect(formatMonthYearShort(storedDateTime, PRIMARY_TZ, null, 'en-US')).toBe("Apr '24");
     expect(formatMonthYearShort(storedDateTime, PRIMARY_TZ, null, 'en-AU')).toBe("Apr '24");
-  });
-
-  it('gives the date-fns pattern matching the short date of each locale', () => {
-    expect(getNumericDatePattern('en-GB')).toBe('dd/MM/yyyy');
-    expect(getNumericDatePattern('en-US')).toBe('MM/dd/yyyy');
-    expect(getNumericDatePattern('de-DE')).toBe('dd.MM.yyyy');
-    expect(getNumericDatePattern('sv-SE')).toBe('yyyy-MM-dd');
-    expect(getNumericDatePattern('th-TH')).toBe('dd/MM/yyyy');
-    expect(getNumericDatePattern('ar-EG')).toBe('dd/MM/yyyy');
-    expect(getNumericDatePattern('not a locale')).toBe('dd/MM/yyyy');
   });
 
   it('falls back to the runtime locale when none is given', () => {

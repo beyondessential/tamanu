@@ -13,6 +13,7 @@ import {
   isWithinInterval,
   max,
   min,
+  parse,
   parseISO,
   startOfDay,
   startOfWeek,
@@ -228,6 +229,29 @@ export const getNumericDatePattern = (dateLocale?: string): string => {
   } catch {
     return 'dd/MM/yyyy';
   }
+};
+
+/** Parses text in `primaryFormat`, else as a date, date-time or time in `datePattern`'s field order */
+export const parseTypedDate = (
+  value: string,
+  primaryFormat: string | undefined,
+  datePattern: string,
+  referenceDate: Date,
+): Date | null => {
+  const formats = [
+    primaryFormat,
+    `${datePattern} hh:mm a`,
+    `${datePattern} HH:mm`,
+    datePattern,
+    'HH:mm',
+    'HH:mm:ss',
+  ];
+  for (const format of formats) {
+    if (!format) continue;
+    const date = parse(value, format, referenceDate);
+    if (isValid(date)) return date;
+  }
+  return null;
 };
 
 export const isStartOfThisWeek = (date: Date | number) =>
