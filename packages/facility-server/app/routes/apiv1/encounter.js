@@ -1,8 +1,12 @@
 import asyncHandler from 'express-async-handler';
-import { Op, literal } from 'sequelize';
+import { Op, Transaction, literal } from 'sequelize';
 import { subject } from '@casl/ability';
 import { NotFoundError, InvalidParameterError, InvalidOperationError } from '@tamanu/errors';
-import { getCurrentDateTimeString, getDayBoundaries } from '@tamanu/utils/dateTime';
+import {
+  dateCustomValidation,
+  getCurrentDateTimeString,
+  getDayBoundaries,
+} from '@tamanu/utils/dateTime';
 import { toPrimaryDateTimeString } from '@tamanu/shared/utils/primaryDateTime';
 import { getPrimaryTimeZone } from '@tamanu/shared/utils/timeZoneCheck';
 import {
@@ -17,6 +21,9 @@ import {
   DASHBOARD_ONLY_TASK_TYPES,
   DIAGNOSIS_CERTAINTY,
   DRUG_LIMIT_FIELDS,
+  ENCOUNTER_TYPES,
+  getPreAdmissionLocationId,
+  isPreAdmissionLocationId,
 } from '@tamanu/constants';
 import {
   simpleGet,
@@ -35,6 +42,7 @@ import {
   fetchChartInstances,
 } from '../../routeHandlers/charts';
 import { keyBy } from 'es-toolkit/compat';
+import { stringWithMaxLength } from '@tamanu/shared/schemas/types';
 import { createEncounterSchema } from '@tamanu/shared/schemas/facility/requests/createEncounter.schema';
 import { uploadAttachment } from '../../utils/uploadAttachment';
 import { createDocumentMetadata } from '../../utils/createDocumentMetadata';
@@ -70,6 +78,86 @@ import {
 
 export const encounter = softDeletionCheckingRouter('Encounter');
 
+// Web forms send '' or null for an optional field left blank, which means "not given"
+const withoutBlankValues = data =>
+  Object.fromEntries(
+    Object.entries(data).filter(
+      ([, value]) => value !== null && value !== undefined && value !== '',
+    ),
+  );
+
+const cancelPreAdmissionSchema = z.object({
+  reasonForCancellation: stringWithMaxLength.trim().optional(),
+});
+
+// The refinements on createEncounterSchema are only enforced for what a pre-admission needs: the
+// other types keep the lenient validation they have always had. dietIds arrives as a JSON string
+// here, which the schema's array type would reject.
+const validateCreateBody = data => {
+  const { dietIds, ...rest } = data;
+  const needsStrictValidation =
+    data.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION || data.plannedAdmissionDate !== undefined;
+  if (!needsStrictValidation) return validate(createEncounterSchema, data);
+
+  const isPreAdmission = data.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  const result = createEncounterSchema.safeParse(isPreAdmission ? withoutBlankValues(rest) : rest);
+  if (!result.success) throw new InvalidParameterError(z.prettifyError(result.error));
+  return { ...result.data, dietIds };
+};
+
+// A pre-admission is created, edited, admitted or cancelled, and nothing else. It sits in its
+// facility's placeholder location until it is admitted into a real one.
+const assertEncounterUpdateAllowed = (encounterObject, body) => {
+  const { encounterType, locationId, plannedLocationId, endDate, discharge, plannedAdmissionDate } =
+    body;
+  const isPreAdmission = encounterObject.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  const isActivePreAdmission = isPreAdmission && !encounterObject.endDate;
+
+  if (isPreAdmission && !isActivePreAdmission) {
+    throw new InvalidOperationError('A cancelled pre-admission is closed and cannot be changed');
+  }
+
+  if (!isActivePreAdmission) {
+    if (encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
+      throw new InvalidOperationError('An encounter cannot be changed to a pre-admission');
+    }
+    if (isPreAdmissionLocationId(locationId) || isPreAdmissionLocationId(plannedLocationId)) {
+      throw new InvalidOperationError('Only a pre-admission can be in the pre-admission location');
+    }
+    return;
+  }
+
+  if (endDate != null || discharge != null) {
+    throw new InvalidOperationError(
+      'A pre-admission cannot be discharged. It must be admitted or cancelled.',
+    );
+  }
+  if (
+    plannedAdmissionDate !== undefined &&
+    !dateCustomValidation.safeParse(plannedAdmissionDate).success
+  ) {
+    throw new InvalidParameterError('Planned admission date must be a date (YYYY-MM-DD).');
+  }
+
+  const isChangingType = encounterType != null && encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION;
+  if (!isChangingType) {
+    if (locationId != null || plannedLocationId != null) {
+      throw new InvalidOperationError('The location of a pre-admission cannot be changed');
+    }
+    return;
+  }
+
+  if (encounterType !== ENCOUNTER_TYPES.ADMISSION) {
+    throw new InvalidOperationError('A pre-admission can only be changed to an admission');
+  }
+  if (plannedLocationId != null) {
+    throw new InvalidOperationError('A pre-admission cannot be admitted with a planned move');
+  }
+  if (!locationId || isPreAdmissionLocationId(locationId)) {
+    throw new InvalidOperationError('Admitting a pre-admission needs a location to admit into');
+  }
+};
+
 encounter.get('/:id', simpleGet('Encounter', { auditAccess: true }));
 encounter.post(
   '/',
@@ -81,8 +169,37 @@ encounter.post(
     } = req;
     req.checkPermission('create', 'Encounter');
 
-    const validatedBody = validate(createEncounterSchema, data);
+    const validatedBody = validateCreateBody(data);
     const { referralId, ...encounterData } = validatedBody;
+
+    if (
+      validatedBody.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION &&
+      (isPreAdmissionLocationId(validatedBody.locationId) ||
+        isPreAdmissionLocationId(validatedBody.plannedLocationId))
+    ) {
+      throw new InvalidOperationError('Only a pre-admission can be in the pre-admission location');
+    }
+
+    if (validatedBody.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
+      // req.settings is a plain object keyed by facility id, plus the server-wide `global` reader
+      const isFacilityOfThisServer =
+        Object.hasOwn(req.settings, facilityId) && facilityId !== 'global';
+      if (!isFacilityOfThisServer)
+        throw new InvalidParameterError('A facility of this server is required');
+      const facilitySettings = req.settings[facilityId];
+      const isPreAdmissionEnabled = await facilitySettings.get('features.preAdmission');
+      if (!isPreAdmissionEnabled) {
+        throw new InvalidOperationError('Pre-admission is not enabled at this facility');
+      }
+      const placeholderLocation = await models.Location.findByPk(
+        getPreAdmissionLocationId(facilityId),
+      );
+      if (!placeholderLocation) {
+        throw new InvalidOperationError('Pre-admission is not yet available at this facility');
+      }
+      encounterData.locationId = placeholderLocation.id;
+      encounterData.startDate = getCurrentDateTimeString();
+    }
 
     // Linking a referral mutates it, so gate it on the Referral write permission up front.
     if (referralId) {
@@ -172,11 +289,18 @@ encounter.put(
     const { db, models, user, params } = req;
     const { id } = params;
     req.checkPermission('read', 'Encounter');
-    const encounterObject = await models.Encounter.findByPk(id);
-    if (!encounterObject) throw new NotFoundError();
-    req.checkPermission('write', encounterObject);
+    const existingEncounter = await models.Encounter.findByPk(id);
+    if (!existingEncounter) throw new NotFoundError();
+    req.checkPermission('write', existingEncounter);
 
-    await db.transaction(async () => {
+    const encounterObject = await db.transaction(async () => {
+      // Re-read under a row lock, so the guard sees what a concurrent cancel has committed.
+      // NO KEY UPDATE, as a plain UPDATE takes, so inserting child rows is not blocked
+      const lockedEncounter = await models.Encounter.findByPk(id, {
+        lock: Transaction.LOCK.NO_KEY_UPDATE,
+      });
+      if (!lockedEncounter) throw new NotFoundError();
+      assertEncounterUpdateAllowed(lockedEncounter, req.body);
       let systemNote;
 
       if (req.body.discharge) {
@@ -239,13 +363,13 @@ encounter.put(
           if (prescription.isOngoing && isEncounterPrescription) {
             const existingPatientOngoingPrescription =
               await models.PatientOngoingPrescription.findPatientOngoingPrescriptionWithSameDetails(
-                encounterObject.patientId,
+                lockedEncounter.patientId,
                 prescription,
               );
 
             if (existingPatientOngoingPrescription) continue;
             await models.PatientOngoingPrescription.create({
-              patientId: encounterObject.patientId,
+              patientId: lockedEncounter.patientId,
               prescriptionId: prescription.id,
             });
           }
@@ -286,10 +410,10 @@ encounter.put(
         }
       }
 
-      await encounterObject.update({ ...req.body, systemNote }, user);
+      await lockedEncounter.update({ ...req.body, systemNote }, user);
       if (req.body.dietIds) {
         const dietIds = JSON.parse(req.body.dietIds);
-        await encounterObject.setDiets(dietIds);
+        await lockedEncounter.setDiets(dietIds);
       }
 
       // An admission (encounterType change), discharge (endDate) or ward move (locationId) changes
@@ -302,18 +426,66 @@ encounter.put(
         req.body.locationId != null ||
         req.body.encounterType != null
       ) {
-        const location = await models.Location.findByPk(encounterObject.locationId, {
+        const location = await models.Location.findByPk(lockedEncounter.locationId, {
           attributes: ['facilityId'],
         });
         const facilitySettings = location && req.settings[location.facilityId];
         if (facilitySettings) {
           await models.Invoice.recalculateBedFee(
-            encounterObject,
+            lockedEncounter,
             facilitySettings,
             getPrimaryTimeZone(),
           );
         }
       }
+      return lockedEncounter;
+    });
+    res.send(encounterObject);
+  }),
+);
+
+encounter.post(
+  '/:id/cancelPreAdmission',
+  asyncHandler(async (req, res) => {
+    const { db, models, user, params, body } = req;
+    req.checkPermission('write', 'Encounter');
+    const { reasonForCancellation } = cancelPreAdmissionSchema.parse(
+      withoutBlankValues(body ?? {}),
+    );
+
+    const existingEncounter = await models.Encounter.findByPk(params.id);
+    if (!existingEncounter) throw new NotFoundError();
+    req.checkPermission('write', existingEncounter);
+
+    const now = getCurrentDateTimeString();
+    const encounterObject = await db.transaction(async () => {
+      // Re-read under a row lock, so a second cancel waits for the first and then finds it closed.
+      // NO KEY UPDATE, as a plain UPDATE takes, so inserting child rows is not blocked
+      const lockedEncounter = await models.Encounter.findByPk(params.id, {
+        lock: Transaction.LOCK.NO_KEY_UPDATE,
+      });
+      if (!lockedEncounter) throw new NotFoundError();
+      if (
+        lockedEncounter.encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION ||
+        lockedEncounter.endDate
+      ) {
+        throw new InvalidOperationError('Only an active pre-admission can be cancelled');
+      }
+      // A single line, so the reason cannot pass for a system note line of its own
+      const singleLineReason = reasonForCancellation?.replace(/\s+/g, ' ');
+      const systemNote = `Cancelled pre-admission.${
+        singleLineReason ? ` Reason: ${singleLineReason}` : ''
+      }`;
+      await lockedEncounter.update(
+        {
+          endDate: now,
+          discharge: { dischargerId: user.id },
+          systemNote,
+          submittedTime: now,
+        },
+        user,
+      );
+      return lockedEncounter;
     });
     res.send(encounterObject);
   }),

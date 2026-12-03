@@ -7,6 +7,7 @@ import {
   createTestContext,
   waitForSession,
   initializeCentralSyncManagerWithContext,
+  isIncidentalSyncRecordId,
 } from '../utilities';
 
 describe('CentralSyncManager.getOutgoingChanges', () => {
@@ -62,7 +63,7 @@ describe('CentralSyncManager.getOutgoingChanges', () => {
     const changes = await centralSyncManager.getOutgoingChanges(sessionId, {
       limit: 10,
     });
-    expect(changes.filter(({ recordId }) => recordId !== SYSTEM_USER_UUID)).toHaveLength(1);
+    expect(changes.filter(({ recordId }) => !isIncidentalSyncRecordId(recordId))).toHaveLength(1);
   });
 
   it('returns all the outgoing changes with multiple facilities', async () => {
@@ -85,7 +86,7 @@ describe('CentralSyncManager.getOutgoingChanges', () => {
     const changes = await centralSyncManager.getOutgoingChanges(sessionId, {
       limit: 10,
     });
-    expect(changes.filter(({ recordId }) => recordId !== SYSTEM_USER_UUID)).toHaveLength(3);
+    expect(changes.filter(({ recordId }) => !isIncidentalSyncRecordId(recordId))).toHaveLength(3);
   });
 
   it('includes audit changes in outgoing changes', async () => {

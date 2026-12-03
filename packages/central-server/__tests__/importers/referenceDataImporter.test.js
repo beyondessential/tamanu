@@ -3,7 +3,7 @@ import { access, copyFile, mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { Op } from 'sequelize';
-import { write, utils } from 'xlsx';
+import { write, writeFile, utils } from 'xlsx';
 
 import { fake } from '@tamanu/fake-data/fake';
 import {
@@ -21,6 +21,8 @@ import {
   ENCOUNTER_TYPES,
   REFERENCE_TYPES,
   REFERENCE_DATA_TRANSLATION_PREFIX,
+  VISIBILITY_STATUSES,
+  getPreAdmissionLocationCode,
 } from '@tamanu/constants';
 
 import { importerTransaction } from '../../app/admin/importer/importerEndpoint';
@@ -311,6 +313,145 @@ describe('Data definition import', () => {
   });
 
   // as example of non-refdata import
+  describe('system-managed locations', () => {
+    let facility;
+    let placeholder;
+    const filesToClean = [];
+
+    beforeAll(async () => {
+      facility = await models.Facility.create(fake(models.Facility));
+      placeholder = await models.Location.findOne({
+        where: { facilityId: facility.id, visibilityStatus: VISIBILITY_STATUSES.SYSTEM },
+      });
+    });
+
+    // The facility is created directly, so no translation is made for it; remove it so the
+    // translation count test further down does not see it
+    afterAll(async () => {
+      await models.Location.destroy({ where: { facilityId: facility.id }, force: true });
+      await models.Facility.destroy({ where: { id: facility.id }, force: true });
+    });
+
+    afterEach(async () => {
+      await Promise.all(filesToClean.splice(0).map(file => rm(file, { force: true })));
+    });
+
+    const importLocations = async rows => {
+      const workbook = utils.book_new();
+      utils.book_append_sheet(workbook, utils.json_to_sheet(rows), 'Location');
+      const file = path.join(await tmpdir(), `locations-${Date.now()}-${Math.random()}.xlsx`);
+      writeFile(workbook, file);
+      filesToClean.push(file);
+      return importerTransaction({
+        importer: referenceDataImporter,
+        file,
+        models,
+        includedDataTypes: ['location'],
+        checkPermission: () => true,
+      });
+    };
+
+    const ordinaryRow = overrides => ({
+      id: 'x20-import-location',
+      code: 'x20-import-location',
+      name: 'X20 import location',
+      facilityId: facility.id,
+      ...overrides,
+    });
+
+    it('has a placeholder to protect', () => {
+      expect(placeholder).toBeTruthy();
+    });
+
+    it('refuses a row that sets visibilityStatus to system', async () => {
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({ visibilityStatus: VISIBILITY_STATUSES.SYSTEM }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainValidationError('location', 2, BAD_VIS_ERROR_MESSAGE);
+      expect(await models.Location.findByPk('x20-import-location')).toBeNull();
+    });
+
+    it('refuses a row that names an existing placeholder', async () => {
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({
+          id: placeholder.id,
+          code: placeholder.code,
+          visibilityStatus: VISIBILITY_STATUSES.CURRENT,
+        }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainAnError('location', 2, 'Cannot modify system-managed records');
+      await placeholder.reload();
+      expect(placeholder.visibilityStatus).toEqual(VISIBILITY_STATUSES.SYSTEM);
+    });
+
+    it('refuses a row that takes a placeholder code', async () => {
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({
+          id: 'x20-import-reserved-code',
+          code: getPreAdmissionLocationCode('x20-unprovisioned-facility-c'),
+        }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainAnError(
+        'location',
+        2,
+        'Cannot use a code reserved for system-managed locations',
+      );
+      expect(await models.Location.findByPk('x20-import-reserved-code')).toBeNull();
+    });
+
+    it('re-imports an existing ordinary location whose code starts with the placeholder prefix', async () => {
+      const code = `preadmission-clinic-${Date.now()}`;
+      await models.Location.create({
+        ...fake(models.Location),
+        id: 'x20-import-prefixed',
+        code,
+        name: 'Before',
+        facilityId: facility.id,
+      });
+      const { didntSendReason } = await importLocations([
+        ordinaryRow({ id: 'x20-import-prefixed', code, name: 'After' }),
+      ]);
+      expect(didntSendReason).toBeUndefined();
+      expect((await models.Location.findByPk('x20-import-prefixed')).name).toBe('After');
+    });
+
+    it('refuses changing an existing location to a placeholder code', async () => {
+      await models.Location.create({
+        ...fake(models.Location),
+        id: 'x20-import-to-reserved',
+        code: 'x20-import-to-reserved',
+        name: 'Ordinary',
+        facilityId: facility.id,
+      });
+      const { didntSendReason, errors } = await importLocations([
+        ordinaryRow({
+          id: 'x20-import-to-reserved',
+          code: getPreAdmissionLocationCode('x20-unprovisioned-facility-d'),
+        }),
+      ]);
+      expect(didntSendReason).toEqual('validationFailed');
+      expect(errors).toContainAnError(
+        'location',
+        2,
+        'Cannot use a code reserved for system-managed locations',
+      );
+      expect((await models.Location.findByPk('x20-import-to-reserved')).code).toBe(
+        'x20-import-to-reserved',
+      );
+    });
+
+    it('leaves a placeholder untouched by an ordinary locations import', async () => {
+      const { didntSendReason } = await importLocations([ordinaryRow()]);
+      expect(didntSendReason).toBeUndefined();
+      expect(await models.Location.findByPk('x20-import-location')).toBeTruthy();
+      await placeholder.reload();
+      expect(placeholder.visibilityStatus).toEqual(VISIBILITY_STATUSES.SYSTEM);
+    });
+  });
+
   it('should validate users', async () => {
     const { didntSendReason, errors } = await doImport({
       file: 'invalid-users',
@@ -545,8 +686,14 @@ describe('Data definition import', () => {
       );
       await Promise.all(
         translatableNonRefDataTableImports.map(async type => {
+          // System records (e.g. a facility's placeholder location) are not imported reference
+          // data, so the importer creates no translation for them
+          const hasVisibilityStatus = Boolean(models[type].rawAttributes.visibilityStatus);
           const recordsForDataType = await models[type].findAll({
             attributes: ['id'],
+            where: hasVisibilityStatus
+              ? { visibilityStatus: { [Op.ne]: VISIBILITY_STATUSES.SYSTEM } }
+              : {},
             raw: true,
           });
           const nonRefDataTableStringIds = recordsForDataType.map(

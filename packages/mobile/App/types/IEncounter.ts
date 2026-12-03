@@ -7,6 +7,7 @@ import type { ILocation } from './ILocation';
 
 export const EncounterType = {
   Admission: 'admission',
+  PreAdmission: 'preAdmission',
   Clinic: 'clinic',
   Imaging: 'imaging',
   Emergency: 'emergency',

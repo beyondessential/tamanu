@@ -166,6 +166,8 @@ export const VISIBILITY_STATUSES = {
   CURRENT: 'current',
   HISTORICAL: 'historical',
   MERGED: 'merged',
+  // A record the system manages and staff never pick, such as a facility's pre-admission location
+  SYSTEM: 'system',
 } as const;
 
 export const NONPATIENT_VISIBILITY_STATUS_VALUES = [
@@ -178,6 +180,7 @@ export const VISIBILITY_STATUS_VALUES = Object.values(VISIBILITY_STATUSES);
 export const HIDDEN_VISIBILITY_STATUSES = [
   VISIBILITY_STATUSES.HISTORICAL,
   VISIBILITY_STATUSES.MERGED,
+  VISIBILITY_STATUSES.SYSTEM,
 ] as const;
 
 export const ASSET_NAMES = {

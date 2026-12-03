@@ -53,6 +53,7 @@ sources:
                       - triage
                       - surveyResponse
                       - vaccination
+                      - preAdmission
           - name: start_date
             data_type: character(19)
             description: "{{ doc('encounters__start_date') }}"
@@ -161,3 +162,6 @@ sources:
             description: "{{ doc('generic__updated_at_sync_tick') }} in encounters."
             data_tests:
               - not_null
+          - name: planned_admission_date
+            data_type: character(10)
+            description: "{{ doc('encounters__planned_admission_date') }}"

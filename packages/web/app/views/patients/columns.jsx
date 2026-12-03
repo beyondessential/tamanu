@@ -115,6 +115,18 @@ export const dateOfBirth = {
   CellComponent: DateCell,
 };
 
+export const plannedAdmissionDate = {
+  key: 'plannedAdmissionDate',
+  title: (
+    <TranslatedText
+      stringId="encounter.plannedAdmissionDate.label"
+      fallback="Planned admission date"
+    />
+  ),
+  minWidth: 100,
+  CellComponent: DateCell,
+};
+
 export const dateOfDeath = {
   key: 'dateOfDeath',
   title: (
@@ -205,6 +217,24 @@ export const clinician = {
     />
   ),
   sortable: false,
+};
+
+export const outstandingPortalForms = {
+  key: 'hasOutstandingPortalForms',
+  title: (
+    <TranslatedText
+      stringId="patientList.preAdmission.outstandingPortalForms.label"
+      fallback="Outstanding portal forms"
+      data-testid="translatedtext-outstanding-portal-forms"
+    />
+  ),
+  sortable: false,
+  accessor: ({ hasOutstandingPortalForms }) =>
+    hasOutstandingPortalForms ? (
+      <TranslatedText stringId="general.yes" fallback="Yes" />
+    ) : (
+      <TranslatedText stringId="general.no" fallback="No" />
+    ),
 };
 
 export const vaccinationStatus = {

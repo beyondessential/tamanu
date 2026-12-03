@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import styled, { css } from 'styled-components';
 
-import { ENCOUNTER_TYPE_LABELS } from '@tamanu/constants';
+import { ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPES } from '@tamanu/constants';
 import {
   Button,
   ButtonWithPermissionCheck,
@@ -22,14 +22,14 @@ import { Colors } from '../../../constants/styles';
 import { useAuth } from '../../../contexts/Auth';
 import { useLocalisation } from '../../../contexts/Localisation';
 import { getEncounterStartDateLabel } from '../../../utils/getEncounterStartDateLabel';
-import { getPatientStatus } from '../../../utils/getPatientStatus';
+import { getEncounterTypeColor, getPatientStatus } from '../../../utils/getPatientStatus';
 import { isEmergencyPatient } from '../../../utils/isEmergencyPatient';
 import { getFullLocationName } from '../../../utils/location';
 import { route } from '@tamanu/api-client';
 
 const Border = css`
   border: 1px solid ${Colors.outline};
-  border-inline-start: 10px solid ${props => PATIENT_STATUS_COLORS[props.patientStatus]};
+  border-inline-start: 10px solid ${props => props.$color ?? Colors.primary};
   border-radius: 5px;
 `;
 
@@ -51,7 +51,7 @@ const NoVisitContainer = styled.div`
 
 const Header = styled.div`
   align-items: center;
-  border-block-end: 1px solid ${props => PATIENT_STATUS_COLORS[props.patientStatus]};
+  border-block-end: 1px solid ${props => props.$color ?? Colors.primary};
   display: flex;
   justify-content: flex-start;
   padding-block: 18px;
@@ -170,8 +170,8 @@ const PatientDeathSummary = React.memo(({ patient }) => {
   }
 
   return (
-    <Container patientStatus={PATIENT_STATUS.DECEASED} data-testid="container-dl1r">
-      <Header patientStatus={PATIENT_STATUS.DECEASED} data-testid="header-ryg3">
+    <Container $color={PATIENT_STATUS_COLORS[PATIENT_STATUS.DECEASED]} data-testid="container-dl1r">
+      <Header $color={PATIENT_STATUS_COLORS[PATIENT_STATUS.DECEASED]} data-testid="header-ryg3">
         <Box
           display="flex"
           justifyContent="space-between"
@@ -303,14 +303,17 @@ export const PatientEncounterSummary = ({ patient, viewEncounter, openCheckIn })
     reasonForEncounter,
     id,
     examiner,
+    plannedAdmissionDate,
   } = encounter;
 
   const patientStatus = getPatientStatus(encounterType);
+  const isPreAdmission = encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  const encounterColor = getEncounterTypeColor(encounterType);
   const canReadEncounter = ability.can('read', 'Encounter');
 
   return (
-    <Container patientStatus={patientStatus} data-testid="container-2i3h">
-      <Header patientStatus={patientStatus} data-testid="header-vf6f">
+    <Container $color={encounterColor} data-testid="container-2i3h">
+      <Header $color={encounterColor} data-testid="header-vf6f">
         <BoldTitle variant="h3" data-testid="boldtitle-r1hy">
           <TranslatedText stringId="general.type.label" fallback="Type" />:
         </BoldTitle>
@@ -343,16 +346,18 @@ export const PatientEncounterSummary = ({ patient, viewEncounter, openCheckIn })
         </Button>
       </Header>
       <Content data-testid="content-j9id">
-        <ContentItem data-testid="contentitem-hcvt">
-          <ContentLabel data-testid="contentlabel-tez6">
-            <TranslatedText
-              stringId="patient.encounterSummary.currentAdmission"
-              fallback="Current admission"
-            />
-            :
-          </ContentLabel>
-          <ContentText data-testid="contenttext-nhhp">{patientStatus}</ContentText>
-        </ContentItem>
+        {!isPreAdmission && (
+          <ContentItem data-testid="contentitem-hcvt">
+            <ContentLabel data-testid="contentlabel-tez6">
+              <TranslatedText
+                stringId="patient.encounterSummary.currentAdmission"
+                fallback="Current admission"
+              />
+              :
+            </ContentLabel>
+            <ContentText data-testid="contenttext-nhhp">{patientStatus}</ContentText>
+          </ContentItem>
+        )}
         <ContentItem data-testid="contentitem-w27y">
           <ContentLabel data-testid="contentlabel-pwyp">
             <TranslatedText
@@ -372,12 +377,14 @@ export const PatientEncounterSummary = ({ patient, viewEncounter, openCheckIn })
           </ContentLabel>
           <ContentText data-testid="contenttext-73tz">{examiner?.displayName || '-'}</ContentText>
         </ContentItem>
-        <ContentItem data-testid="contentitem-xmgk">
-          <ContentLabel data-testid="contentlabel-zfve">
-            <TranslatedText stringId="general.location.label" fallback="Location" />:
-          </ContentLabel>
-          <ContentText data-testid="contenttext-yn8i">{getFullLocationName(location)}</ContentText>
-        </ContentItem>
+        {!isPreAdmission && (
+          <ContentItem data-testid="contentitem-xmgk">
+            <ContentLabel data-testid="contentlabel-zfve">
+              <TranslatedText stringId="general.location.label" fallback="Location" />:
+            </ContentLabel>
+            <ContentText data-testid="contenttext-yn8i">{getFullLocationName(location)}</ContentText>
+          </ContentItem>
+        )}
         {!getLocalisation('referralSourceId.hidden') && (
           <ContentItem data-testid="contentitem-bsgv">
             <ContentLabel data-testid="contentlabel-p2o9">
@@ -402,10 +409,21 @@ export const PatientEncounterSummary = ({ patient, viewEncounter, openCheckIn })
         )}
         <ContentItem data-testid="contentitem-o4pq">
           <ContentLabel data-testid="contentlabel-ws92">
-            {getEncounterStartDateLabel(encounterType)}:
+            {isPreAdmission ? (
+              <TranslatedText
+                stringId="encounter.plannedAdmissionDate.label"
+                fallback="Planned admission date"
+              />
+            ) : (
+              getEncounterStartDateLabel(encounterType)
+            )}
+            :
           </ContentLabel>
           <ContentText data-testid="contenttext-nw17">
-            <DateDisplay date={startDate} data-testid="datedisplay-5hsh" />
+            <DateDisplay
+              date={isPreAdmission ? plannedAdmissionDate : startDate}
+              data-testid="datedisplay-5hsh"
+            />
           </ContentText>
         </ContentItem>
         {isEmergencyPatient(encounterType) ? (

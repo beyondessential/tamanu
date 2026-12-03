@@ -33,6 +33,7 @@ import { emptyToNull } from '../../../utils/validation';
 import { ENCOUNTER_TYPES } from '@tamanu/constants';
 import { isEmergencyPatient } from '../../../utils/isEmergencyPatient';
 import { route } from '@tamanu/api-client';
+import { EncounterForm } from '../../../forms/EncounterForm';
 
 const StyledFormGrid = styled(FormGrid)`
   margin-bottom: 20px;
@@ -434,6 +435,57 @@ export const EditEncounterModal = React.memo(({ open, onClose, encounter }) => {
     });
     onClose();
   };
+
+  if (encounter.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION) {
+    // The pre-admission has the same fields as creating one, so the create form is reused
+    const onSubmitPreAdmissionForm = async ({
+      plannedAdmissionDate,
+      departmentId,
+      examinerId,
+      patientBillingTypeId,
+      referralSourceId,
+      dietIds,
+      reasonForEncounter,
+    }) => {
+      await updateEncounter({
+        submittedTime: getCurrentDateTime(),
+        plannedAdmissionDate,
+        departmentId,
+        examinerId,
+        // A cleared select gives undefined, which would drop out of the request body
+        patientBillingTypeId: patientBillingTypeId ?? null,
+        referralSourceId: referralSourceId ?? null,
+        dietIds,
+        reasonForEncounter,
+      });
+      onClose();
+    };
+
+    return (
+      <FormModal
+        title="Edit encounter details"
+        open={open}
+        onClose={onClose}
+        data-testid="formmodal-pre-admission-edit"
+        width="md"
+      >
+        <EncounterForm
+          encounterType={ENCOUNTER_TYPES.PRE_ADMISSION}
+          editedObject={{
+            plannedAdmissionDate: encounter.plannedAdmissionDate,
+            departmentId: encounter.departmentId,
+            examinerId: encounter.examinerId,
+            patientBillingTypeId: encounter.patientBillingTypeId,
+            referralSourceId: encounter.referralSourceId,
+            dietIds: JSON.stringify(encounter.diets?.map(diet => diet.id) ?? []),
+            reasonForEncounter: encounter.reasonForEncounter,
+          }}
+          onSubmit={onSubmitPreAdmissionForm}
+          onCancel={onClose}
+        />
+      </FormModal>
+    );
+  }
 
   return (
     <FormModal

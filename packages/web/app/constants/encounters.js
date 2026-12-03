@@ -1,6 +1,6 @@
 import { createValueIndex } from '@tamanu/shared/utils/valueIndex';
 import { ENCOUNTER_TYPES } from '@tamanu/constants';
-import { Cross, Hospital, HousePlus } from 'lucide-react';
+import { ClipboardPen, Cross, Hospital, HousePlus } from 'lucide-react';
 import { TAMANU_COLORS } from '@tamanu/ui-components';
 
 export const ENCOUNTER_OPTIONS = [
@@ -22,6 +22,12 @@ export const ENCOUNTER_OPTIONS = [
     triageFlowOnly: true,
     color: TAMANU_COLORS.orange,
     backgroundColor: '#FEF3E8',
+  },
+  {
+    value: ENCOUNTER_TYPES.PRE_ADMISSION,
+    icon: ClipboardPen,
+    color: TAMANU_COLORS.pink,
+    backgroundColor: '#FBE7F3',
   },
   {
     value: ENCOUNTER_TYPES.IMAGING,

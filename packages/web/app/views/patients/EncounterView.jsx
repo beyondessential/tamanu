@@ -146,6 +146,8 @@ function getHeaderText({ encounterType }) {
       return <TranslatedText stringId="encounter.type.emergency" fallback="Emergency short stay" />;
     case ENCOUNTER_TYPES.ADMISSION:
       return <TranslatedText stringId="encounter.type.admission" fallback="Hospital admission" />;
+    case ENCOUNTER_TYPES.PRE_ADMISSION:
+      return <TranslatedText stringId="encounter.type.preAdmission" fallback="Pre-admission" />;
     case ENCOUNTER_TYPES.CLINIC:
     case ENCOUNTER_TYPES.IMAGING:
     default:
