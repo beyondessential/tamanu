@@ -233,5 +233,8 @@ describe('parseTypedDate', () => {
     expect(
       parseTypedDate('2024-05-06 14:30:00', "yyyy-MM-dd'T'HH:mm", 'dd-MM-yyyy', reference),
     ).toEqual(new Date(2024, 4, 6, 14, 30));
+    expect(
+      parseTypedDate('2024-05-06T14:30', 'yyyy-MM-dd hh:mm a', 'yyyy-MM-dd', reference),
+    ).toEqual(new Date(2024, 4, 6, 14, 30));
   });
 });
