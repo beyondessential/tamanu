@@ -15,3 +15,4 @@ The behaviour is specified in specs/invoicing/emailing.md (INVEML); these notes 
 - The email's subject and body are global settings, `templates.invoiceEmail.subject` and `templates.invoiceEmail.body`, following the certificate email templates.
 - Permission: not chosen explicitly. The spec assumes anyone who can view an invoice can email it, as with printing. Revisit if a separate permission is wanted.
 - Delivery follows the certificate emails: queue the request on the facility, and have central render the PDF and send it through the existing patient communications.
+- The default subject and body use `$placeholder$` tokens, filled with `replaceInTemplate` like the patient portal emails. `$encounterPeriod$` is computed when the email is built: start to end date, start to the send date while the encounter is open, or a single date when both fall on the same day, in the facility's timezone.
