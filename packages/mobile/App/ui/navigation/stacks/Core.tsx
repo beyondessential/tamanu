@@ -29,7 +29,7 @@ function getSignInFlowRoute(signedIn: boolean, facilityId?: string): string {
 }
 
 export const Core: FunctionComponent<any> = () => {
-  const { signedIn } = useAuth();
+  const { signedIn, signOut } = useAuth();
   const { facilityId } = useFacility();
   const { isLoading, hasCompletedInitialCheck, securityIssues, fetchSecurityInfo } =
     useSecurityInfo();
@@ -41,6 +41,7 @@ export const Core: FunctionComponent<any> = () => {
         isLoading={shouldBlockForInitialLoading}
         securityIssues={securityIssues}
         handleRetry={fetchSecurityInfo}
+        handleSignOut={signOut}
       />
     );
   }

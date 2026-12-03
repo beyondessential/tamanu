@@ -1813,7 +1813,7 @@ export const globalSettings = {
             allowUnencryptedStorage: {
               description: 'Allow unencrypted storage on mobile devices',
               type: yup.boolean(),
-              defaultValue: true,
+              defaultValue: false,
             },
             allowUnprotected: {
               description: 'Allow mobile devices without screen lock with passcode',

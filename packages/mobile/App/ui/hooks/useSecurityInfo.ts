@@ -75,7 +75,10 @@ export const useSecurityInfo = () => {
   const isStorageCompliant = allowUnencryptedStorage ? true : isStorageEncrypted;
   const isPasscodeCompliant = allowUnprotected ? true : isDeviceSecure;
   return {
-    securityIssues: getSecurityIssues(getTranslation, { isStorageCompliant, isPasscodeCompliant }),
+    // Signed out, the sign-in screen stays reachable so signing in online can pick up new settings
+    securityIssues: signedIn
+      ? getSecurityIssues(getTranslation, { isStorageCompliant, isPasscodeCompliant })
+      : [],
     isLoading,
     hasCompletedInitialCheck,
     fetchSecurityInfo,
