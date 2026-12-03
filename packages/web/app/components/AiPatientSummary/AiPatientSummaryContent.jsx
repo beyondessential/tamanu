@@ -28,7 +28,7 @@ const SummaryBox = styled(Box)`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px;
+  padding: 15px;
 `;
 
 const SummaryText = styled(BodyText)`
@@ -47,8 +47,8 @@ const Disclaimer = styled.div`
 
 const EditButton = styled(IconButton)`
   position: absolute;
-  right: 11px;
-  bottom: 13px;
+  right: 10px;
+  bottom: 12px;
   padding: 0;
 `;
 
