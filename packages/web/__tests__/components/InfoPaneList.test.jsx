@@ -201,6 +201,19 @@ describe('InfoPaneList', () => {
     );
   });
 
+  it('shows a row collapsed after an edit started from its open resolve form', async () => {
+    renderConditions();
+    fireEvent.click(await screen.findByTestId('listitem-adip-0'));
+    fireEvent.click(screen.getByTestId('mark-condition-resolved-button'));
+    fireEvent.click(screen.getByTestId('infopaneitemdetails-edit'));
+
+    fireEvent.click(await screen.findByTestId('formsubmitcancelrow-2r80-cancelButton'));
+
+    await waitFor(() => expect(screen.queryByTestId('collapse-0a33')).toBeNull());
+    expect(screen.getByTestId('listitem-adip-0').getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('formsubmitcancelrow-resolvecondition')).toBeNull();
+  });
+
   it('shows details read-only for a deceased patient', async () => {
     renderConditions({ readonly: true });
 

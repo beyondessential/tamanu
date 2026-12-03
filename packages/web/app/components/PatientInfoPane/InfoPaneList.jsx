@@ -127,7 +127,14 @@ export const InfoPaneList = ({
     [],
   );
   const handleEdit = useCallback(
-    id => setPaneState(state => ({ ...state, adding: false, editKey: id, expandedKey: null })),
+    id =>
+      setPaneState(state => ({
+        ...state,
+        adding: false,
+        editKey: id,
+        expandedKey: null,
+        resolvingKey: null,
+      })),
     [],
   );
   const handleToggleExpanded = useCallback(

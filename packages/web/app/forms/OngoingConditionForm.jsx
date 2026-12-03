@@ -76,6 +76,14 @@ const ResolutionFields = ({ practitionerSuggester }) => (
 
 const resolutionDateSchema = yup.date().translatedLabel(resolutionDateLabel);
 
+const recordedDateLabel = (
+  <TranslatedText
+    stringId="general.recordedDate.label"
+    fallback="Date recorded"
+    data-testid="translatedtext-hd0f"
+  />
+);
+
 export const OngoingConditionForm = ({
   onSubmit,
   editedObject,
@@ -113,14 +121,9 @@ export const OngoingConditionForm = ({
         />
         <Field
           name="recordedDate"
-          label={
-            <TranslatedText
-              stringId="general.recordedDate.label"
-              fallback="Date recorded"
-              data-testid="translatedtext-hd0f"
-            />
-          }
+          label={recordedDateLabel}
           component={DateField}
+          required
           data-testid="field-2775"
         />
         <Field
@@ -236,7 +239,7 @@ export const OngoingConditionForm = ({
             data-testid="translatedtext-jhfb"
           />,
         ),
-        recordedDate: yup.date(),
+        recordedDate: yup.date().required().translatedLabel(recordedDateLabel),
         examinerId: yup.string(),
         note: yup.string(),
 
