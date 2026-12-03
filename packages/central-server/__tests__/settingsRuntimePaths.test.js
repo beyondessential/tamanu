@@ -73,14 +73,12 @@ describe('Settings-driven runtime paths', () => {
     it('a recorded setting overrides the config fallback, without a restart', async () => {
       await models.Setting.set(
         'security.cors.allowedOrigin',
-        'https://widgets.example.com',
+        'https://app.example.com',
         SETTINGS_SCOPES.CENTRAL,
       );
       const response = await baseApp.get('/api/public/ping');
       expect(response).toHaveSucceeded();
-      expect(response.headers['access-control-allow-origin']).toEqual(
-        'https://widgets.example.com',
-      );
+      expect(response.headers['access-control-allow-origin']).toEqual('https://app.example.com');
     });
   });
 
@@ -94,13 +92,13 @@ describe('Settings-driven runtime paths', () => {
     it('keeps serving the boot-time update URL after the setting changes', async () => {
       await models.Setting.set(
         'metaServer.updateUrls.mobile',
-        'https://updates.example.com/~{minVersion}',
+        'https://updates.example.com/{minVersion}',
         SETTINGS_SCOPES.GLOBAL,
       );
       const response = await outdatedMobileRequest(baseApp);
       expect(response.status).toEqual(400);
       expect(JSON.parse(response.text)['update-url']).toEqual(
-        `https://meta.tamanu.app/versions/~${MIN_MOBILE_VERSION}/mobile`,
+        `https://meta.tamanu.app/versions/${MIN_MOBILE_VERSION}/mobile/package`,
       );
     });
 
@@ -110,7 +108,7 @@ describe('Settings-driven runtime paths', () => {
         const response = await outdatedMobileRequest(supertest.agent(server));
         expect(response.status).toEqual(400);
         expect(JSON.parse(response.text)['update-url']).toEqual(
-          `https://updates.example.com/~${MIN_MOBILE_VERSION}`,
+          `https://updates.example.com/${MIN_MOBILE_VERSION}`,
         );
       } finally {
         server.close();

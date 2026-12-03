@@ -19,6 +19,10 @@ export const MODAL_PADDING_TOP_AND_BOTTOM = 18;
 export const MODAL_PADDING_LEFT_AND_RIGHT = 32;
 export const MODAL_TRANSITION_DURATION = 300;
 
+export const MODAL_HEADER_PADDING_BLOCK = 14;
+export const MODAL_HEADER_PADDING_INLINE_END = 14;
+const MODAL_CLOSE_BUTTON_SIZE = 40;
+
 /** Pixel max-widths for each `width` prop value. `md` is intentionally below MUI's default. */
 export const MODAL_MAX_WIDTHS = {
   xs: 444,
@@ -87,8 +91,11 @@ const Header = styled.header`
   border-bottom: 1px solid ${TAMANU_COLORS.softOutline};
   display: flex;
   flex-wrap: wrap;
-  padding-block: 14px;
-  padding-inline: 32px 14px;
+  // Without this the header's height is whatever its tallest child is, so a modal that draws its
+  // own corner button instead of taking cornerExitButton sits shorter than every other modal.
+  min-block-size: ${MODAL_CLOSE_BUTTON_SIZE + 2 * MODAL_HEADER_PADDING_BLOCK}px;
+  padding-block: ${MODAL_HEADER_PADDING_BLOCK}px;
+  padding-inline: ${MODAL_PADDING_LEFT_AND_RIGHT}px ${MODAL_HEADER_PADDING_INLINE_END}px;
 
   // Holds the title and the close/print icon buttons (Actions), neither of which
   // has a MuiDialogTitle-root/MuiDialogActions-root class, so the print rule on
@@ -118,7 +125,7 @@ const Actions = styled.div.attrs({ 'data-testid': 'actions-okdu' })`
   margin-inline-start: auto;
 `;
 
-function CloseButton(props) {
+export function CloseButton(props) {
   return (
     <IconButton data-testid="iconbutton-eull" {...props}>
       <CloseIcon />
@@ -149,8 +156,10 @@ export const BaseModal = memo(
    * @param {import('@material-ui/core/Dialog').DialogProps & {
    *   actions?: React.ReactNode;
    *   printable?: boolean;
+   *   onPrint?: () => void;
    *   width?: keyof typeof MODAL_MAX_WIDTHS | false;
-   * }} props
+   * }} props `onPrint` is required whenever `printable` is set: the modal throws at render
+   * without it, as there is no fallback to printing the app window.
    */
   ({
     title,
@@ -173,16 +182,11 @@ export const BaseModal = memo(
     bottomRowContent,
     ...props
   }) => {
-    const handlePrint = () => {
-      // If a custom print handler has been passed use that. For example for printing the contents
-      // of an iframe. Otherwise use the default electron print page
-      if (onPrint) {
-        onPrint();
-      } else {
-        // eslint-disable-next-line no-undef
-        print();
-      }
-    };
+    // There is deliberately no fallback to printing the app window: that prints the view behind
+    // the modal too, and lays out only the modal's first page. Print a document of its own instead.
+    if (printable && !onPrint) {
+      throw new Error('A printable modal needs an onPrint handler');
+    }
 
     const onDialogClose = (event, reason) => {
       switch (reason) {
@@ -215,7 +219,7 @@ export const BaseModal = memo(
           <ModalTitle>{title}</ModalTitle>
           <Actions>
             {cornerExitButton && <CloseButton onClick={onClose} disabled={!isClosable} />}
-            {printable && <PrintButton onClick={handlePrint} />}
+            {printable && <PrintButton onClick={() => onPrint()} />}
             {additionalActions}
           </Actions>
         </Header>

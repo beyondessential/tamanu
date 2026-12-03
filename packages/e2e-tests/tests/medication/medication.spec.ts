@@ -5,6 +5,11 @@ import {
   createPharmacyOrderViaApi,
   getFacilityId,
 } from '@utils/apiHelpers';
+import {
+  getPrintedLabels,
+  interceptLabelPrint,
+  wasAppWindowPrinted,
+} from '@utils/labelPrintHelpers';
 
 test.describe('Medication requests', () => {
   test.describe.configure({ mode: 'parallel' });
@@ -53,8 +58,14 @@ test.describe('Medication requests', () => {
     const dispenseModal = await medicationRequestsPage.clickRowForPatient(newPatient.displayId);
     await dispenseModal.waitForModalToLoad();
 
+    const labelText = dispenseModal.getLabelTextInput(0);
+    const originalLabelText = await labelText.inputValue();
+
     // Modify the fill's prescription details (dose, route + mandatory reason) before dispensing.
     await dispenseModal.modifyPrescription(0);
+
+    await expect(labelText).not.toHaveValue(originalLabelText);
+    await expect(labelText).toHaveValue(/\b2\b/);
 
     // Dispensing then proceeds, recording the modification on the dispense record.
     await dispenseModal.dispenseWithoutLabelsButton.click();
@@ -154,6 +165,49 @@ test.describe('Medication requests', () => {
     await expect(medicationDispensesPage.modifiedFootnote).toBeVisible();
   });
 
+  test('Dispensed medication details show the prescription type in the pharmacy and patient lists', async ({
+    page,
+    api,
+    newPatient,
+    medicationRequestsPage,
+    medicationDispensesPage,
+    patientDetailsPage,
+  }) => {
+    test.setTimeout(60000);
+
+    // An Outpatient/Discharge order: the window reads a missing type as Inpatient, so only this
+    // type shows the type actually reached it.
+    const encounter = await createHospitalAdmissionEncounterViaAPI(api, newPatient.id);
+    const prescription = await createEncounterPrescriptionViaApi(api, encounter.id);
+    await createPharmacyOrderViaApi(api, page, encounter.id, prescription.id, {
+      isDischargePrescription: true,
+    });
+
+    await medicationRequestsPage.goto();
+
+    const dispenseModal = await medicationRequestsPage.clickRowForPatient(newPatient.displayId);
+    await dispenseModal.waitForModalToLoad();
+    await dispenseModal.dispenseWithoutLabelsButton.click();
+    await expect(page.getByText('Medication successfully dispensed')).toBeVisible();
+
+    await medicationDispensesPage.goto();
+
+    const pharmacyListDetails = await medicationDispensesPage.openDetailsForPatient(
+      newPatient.displayId,
+    );
+    await expect(pharmacyListDetails.field('Prescription type')).toContainText(
+      'Outpatient/Discharge',
+    );
+
+    await patientDetailsPage.goToPatient(newPatient);
+    const patientMedicationPane = await patientDetailsPage.navigateToPatientMedicationTab();
+
+    const patientListDetails = await patientMedicationPane.openFirstDispensedMedication();
+    await expect(patientListDetails.field('Prescription type')).toContainText(
+      'Outpatient/Discharge',
+    );
+  });
+
   test('Review and print labels flow', async ({
     page,
     api,
@@ -187,8 +241,16 @@ test.describe('Medication requests', () => {
     await expect(dispenseModal.dispenseWithoutLabelsButton).toBeVisible();
     await expect(dispenseModal.reviewAndPrintButton).toBeVisible();
 
-    // Close the modal
-    await dispenseModal.cancelButton.click();
+    // Back to review, then dispense and print the label
+    await dispenseModal.reviewAndPrintButton.click();
+    await interceptLabelPrint(dispenseModal.labelPrintFrame);
+    await dispenseModal.dispenseAndPrintButton.click();
+
+    // The modal closes once the browser has taken the print job.
     await expect(page.getByRole('dialog')).toBeHidden();
+    const printedLabels = await getPrintedLabels(page);
+    expect(printedLabels).toHaveLength(1);
+    expect(printedLabels![0]).toContain(newPatient.lastName);
+    expect(await wasAppWindowPrinted(page)).toBe(false);
   });
 });

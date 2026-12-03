@@ -1,9 +1,15 @@
+import { ReadSettings } from '@tamanu/settings/reader';
 import { log } from '@tamanu/shared/services/logging';
 import { performTimeZoneChecks } from '@tamanu/shared/utils/timeZoneCheck';
 
 import { initTimesync } from './services/initTimesync';
 import { CentralServerConnection, FacilitySyncManager } from './sync';
-import { getSyncConfig, isServerConfigured, initServerConfig } from './serverConfig';
+import {
+  getServerFacilityIds,
+  getSyncConfig,
+  isServerConfigured,
+  initServerConfig,
+} from './serverConfig';
 import { resolveSchedules } from './tasks';
 
 // How often a sync/tasks process re-checks for first-run setup completing.
@@ -36,11 +42,9 @@ export async function setupSyncRuntime(context, { syncManager } = {}) {
   return true;
 }
 
-// The wizard configures the server in the API process; poll so every process
-// (or a process other than the one that served the wizard) re-reads the new
-// config and wires up its runtime without a restart. Only start this when booted
-// unconfigured. `setup` is what to wire once configured — defaults to the full
-// sync runtime; the API process passes its own lighter routine.
+// The wizard request may be handled by a different process to this one, so keep checking whether
+// the server has been configured and wire this process up when it has.
+// `setup` does the wiring: the sync runtime by default, and the API process passes its own.
 export function startSyncRuntimeWhenConfigured(
   context,
   { intervalMs = SETUP_POLL_INTERVAL_MS, setup = setupSyncRuntime } = {},
@@ -52,8 +56,11 @@ export function startSyncRuntimeWhenConfigured(
     try {
       await initServerConfig({ context }); // re-read facts written by the wizard
       if (!isServerConfigured()) return;
-      // Only stop polling once the runtime is up — if setup throws (e.g. central
-      // briefly unreachable) we retry on the next tick rather than disabling sync.
+      // context.settings is keyed by the facilities known at boot, which is none here.
+      for (const facilityId of getServerFacilityIds()) {
+        context.settings[facilityId] ??= new ReadSettings(context.models, facilityId);
+      }
+      // If setup throws (e.g. central can't be reached) we try again on the next tick.
       await setup(context);
       clearInterval(timer);
       log.info('Setup completed; runtime started');

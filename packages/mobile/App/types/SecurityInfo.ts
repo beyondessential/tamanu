@@ -1,13 +1,8 @@
+import type { StorageEncryptionStatusText } from '@tamanu/constants';
+
 export interface StorageEncryptionStatus {
   status: number;
-  statusText:
-    | 'UNSUPPORTED'
-    | 'INACTIVE'
-    | 'ACTIVATING'
-    | 'ACTIVE'
-    | 'ACTIVE_DEFAULT_KEY'
-    | 'ACTIVE_PER_USER'
-    | 'UNKNOWN';
+  statusText: StorageEncryptionStatusText;
 }
 
 export interface SecurityInfo {

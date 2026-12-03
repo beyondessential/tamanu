@@ -1,4 +1,4 @@
-import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosError, type AxiosHeaders, type AxiosRequestConfig } from 'axios';
 import mitt from 'mitt';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -6,6 +6,7 @@ import { CAN_ACCESS_ALL_FACILITIES, DEVICE_SCOPES } from '@tamanu/constants';
 import { ERROR_TYPE, Problem, RemoteUnreachableError } from '@tamanu/errors';
 import { CentralConnectionStatus } from '~/types';
 import { readConfig, writeConfig } from '../config';
+import { getStorageEncryptionStatus } from '../securityInfo';
 import {
   AuthenticationError,
   forbiddenFacilityMessage,
@@ -33,11 +34,26 @@ interface RefreshResponse {
 
 const API_PREFIX = 'api';
 
-/** Statuses a proxy or gateway in front of the central server responds with when it can't reach it */
+/**
+ * Statuses a proxy or gateway in front of the central server responds with when it can't reach it.
+ * A 503 carrying `Retry-After` is a waking central instead, which is diagnosed before these.
+ */
 const GATEWAY_ERROR_STATUSES = new Set([502, 503, 504]);
 
 /** Codes axios gives a request that was sent but got no response: the connection dropped or timed out */
 const NO_RESPONSE_ERROR_CODES = new Set(['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT']);
+
+/**
+ * Central answered `503 Service Unavailable` with a `Retry-After` header, as it does while it is
+ * waking from sleep.
+ * spec: SYNCHK#while-central-wakes
+ */
+export class CentralWakingError extends Error {
+  constructor() {
+    super('Central server is waking up and not ready yet');
+    this.name = 'CentralWakingError';
+  }
+}
 
 const diagnoseProblem = (err: AxiosError, isLogin: boolean): Error => {
   if (!err.response) {
@@ -46,6 +62,12 @@ const diagnoseProblem = (err: AxiosError, isLogin: boolean): Error => {
     }
     // the request never went out (e.g. it was cancelled or couldn't be built), so retrying won't help
     return err;
+  }
+
+  // a bare 503 (overloaded central, empty proxy) falls through to the gateway statuses below
+  const retryAfter = (err.response.headers as AxiosHeaders | undefined)?.get('retry-after');
+  if (err.response.status === 503 && typeof retryAfter === 'string' && retryAfter.trim()) {
+    return new CentralWakingError();
   }
 
   const problem = Problem.fromJSON(err.response.data || {});
@@ -180,6 +202,11 @@ export class CentralServerConnection {
           return this.fetch(path, query, updatedConfig);
         }
       }
+      // Any call the server turns away for the app's version starts the update, not only login,
+      // which already emits through throwError
+      if (err instanceof OutdatedVersionError && !isLogin) {
+        this.emitter.emit('error', err);
+      }
       throw err;
     }
   }
@@ -256,7 +283,12 @@ export class CentralServerConnection {
       // Only a few attempts, to ride out a blip: there's no session to keep alive yet, and the next
       // scheduled sync tries again
       { backoff: { maxAttempts: 3 } },
-    )) as { sessionId?: string; status?: string };
+    ).catch((error: unknown) => {
+      // a waking central, whether it answers the session start or the token refresh before it,
+      // cannot start a session yet, so wait in line as a queued sync does
+      if (error instanceof CentralWakingError) return { status: 'centralWaking' };
+      throw error;
+    })) as { sessionId?: string; status?: string };
 
     if (!sessionId) {
       // we're waiting in a queue
@@ -424,10 +456,17 @@ export class CentralServerConnection {
 
   async login(email: string, password: string): Promise<LoginResponse> {
     try {
+      const storageEncryption = (await getStorageEncryptionStatus())?.statusText;
       const data = await this.post<LoginResponse>(
         'login',
         {},
-        { email, password, deviceId: this.deviceId, scopes: [DEVICE_SCOPES.SYNC_CLIENT] },
+        {
+          email,
+          password,
+          deviceId: this.deviceId,
+          scopes: [DEVICE_SCOPES.SYNC_CLIENT],
+          storageEncryption,
+        },
         { backoff: { maxAttempts: 1 } },
       );
 

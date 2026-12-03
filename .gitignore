@@ -39,6 +39,9 @@ lints.md
 **/config/local.*
 !**/config/local.example
 
+# Development key files, generated on first use
+**/config/dev-secret.key*
+
 # Hidden files
 *.aes
 .env
@@ -57,8 +60,15 @@ lints.md
 # IDEs
 .idea
 
+# Claude Code config dir, when an agent session points it at the worktree
+/.claude.json
+/policy-limits.json
+/remote-settings.json
+/backups/
+
 # Output
 /packages/central-server/tamanu-reports/
+/packages/central-server/mobile-release.json
 
 # Env
 /packages/mobile/.envrc

@@ -236,9 +236,17 @@ export const NoteModal = () => {
   const handleBeforeUnloadRef = React.useRef(null);
   const { getTranslation } = useTranslation();
 
+  const { checkIsLoggedIn } = useAuth();
+
   const blocker = useBlocker(({ nextLocation }) => {
     // Only block when the note modal is open and navigating outside the patient area
     if (!isNoteModalOpen) {
+      return false;
+    }
+    // Logging out redirects in the same tick as it ends the session, before this closure sees the
+    // modal close, so read the latest session: once it has ended, the note is discarded and the
+    // redirect goes through.
+    if (!checkIsLoggedIn()) {
       return false;
     }
     const nextPath = nextLocation?.pathname || '';

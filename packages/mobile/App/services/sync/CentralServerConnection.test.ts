@@ -10,6 +10,7 @@ import axios from 'axios';
 import { sleepAsync } from './utils';
 import { DEFAULT_SYNC_MAX_UNREACHABLE_DURATION_MS } from './constants';
 import { ERROR_TYPE, Problem, RemoteUnreachableError } from '@tamanu/errors';
+import { getStorageEncryptionStatus } from '../securityInfo';
 
 jest.mock('~/infra/db', () => ({
   Database: {
@@ -30,6 +31,8 @@ jest.mock('./utils/sleepAsync', () => ({
 }));
 
 jest.mock('axios');
+// the automock would stub the real header class that the waking-central cases need
+const { AxiosHeaders } = jest.requireActual<typeof import('axios')>('axios');
 
 jest.mock('uuid', () => ({
   v4: jest.fn().mockReturnValue('test-device-id'),
@@ -37,6 +40,10 @@ jest.mock('uuid', () => ({
 
 jest.mock('/root/package.json', () => ({
   version: 'test-version',
+}));
+
+jest.mock('../securityInfo', () => ({
+  getStorageEncryptionStatus: jest.fn().mockResolvedValue({ status: 3, statusText: 'ACTIVE' }),
 }));
 
 const mockAxiosRequest = jest.fn();
@@ -116,6 +123,50 @@ describe('CentralServerConnection', () => {
         centralServerConnection.startSyncSession({ urgent: false, lastSyncedTick: -1 }),
       ).rejects.toBeInstanceOf(RemoteUnreachableError);
       expect(mockAxiosRequest).toHaveBeenCalledTimes(3);
+    });
+  });
+  // spec: SYNCHK#while-central-wakes
+  describe('waking central', () => {
+    // axios hands the rejection's headers over as an AxiosHeaders instance
+    const wakingResponse = (retryAfter?: string): object => ({
+      response: {
+        status: 503,
+        headers: new AxiosHeaders(retryAfter === undefined ? {} : { 'retry-after': retryAfter }),
+      },
+    });
+    const startSession = () =>
+      centralServerConnection.startSyncSession({ urgent: false, lastSyncedTick: 3 });
+
+    it('waits in line at session start, as a queued sync does', async () => {
+      mockAxiosRequest.mockRejectedValueOnce(wakingResponse('4'));
+
+      await expect(startSession()).resolves.toEqual({ status: 'centralWaking' });
+      expect(mockAxiosRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits in line when central is waking as the token refreshes before the session', async () => {
+      centralServerConnection.setToken('test-token');
+      centralServerConnection.setRefreshToken('test-refresh-token');
+      mockAxiosRequest
+        .mockRejectedValueOnce({
+          response: {
+            data: { status: 401, type: ERROR_TYPE.AUTH_TOKEN_INVALID, title: 'Invalid token' },
+          },
+        })
+        .mockRejectedValueOnce(wakingResponse('4'));
+
+      await expect(startSession()).resolves.toEqual({ status: 'centralWaking' });
+      expect(mockAxiosRequest).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['without Retry-After', undefined],
+      ['whose Retry-After is empty', '  '],
+    ])('does not treat a 503 %s as central waking', async (_, retryAfter) => {
+      // every attempt, as an unreachable central is retried
+      mockAxiosRequest.mockRejectedValue(wakingResponse(retryAfter));
+
+      await expect(startSession()).rejects.toBeInstanceOf(RemoteUnreachableError);
     });
   });
   describe('initiatePull', () => {
@@ -288,6 +339,7 @@ describe('CentralServerConnection', () => {
           password: mockPassword,
           deviceId: 'mobile-test-device-id',
           scopes: ['sync_client'],
+          storageEncryption: 'ACTIVE',
         },
         {
           backoff: {
@@ -296,6 +348,19 @@ describe('CentralServerConnection', () => {
         },
       );
       expect(loginRes).toEqual(mockResponse);
+    });
+
+    it('sends no storage encryption status when the device could not be asked', async () => {
+      jest.mocked(getStorageEncryptionStatus).mockResolvedValueOnce(null);
+      const postSpy = jest.spyOn(centralServerConnection, 'post').mockResolvedValue({
+        token: 'test-token',
+        refreshToken: 'test-refresh-token',
+        user: { id: 'test-user-id' },
+      });
+
+      await centralServerConnection.login('test@testemail.com', 'test-password');
+
+      expect(postSpy.mock.calls[0][2]).toMatchObject({ storageEncryption: undefined });
     });
     it('should throw an error if token, refreshToken or user are not defined', async () => {
       const mockResponseMissingRefreshToken = {

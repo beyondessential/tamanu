@@ -19,19 +19,19 @@ import {
   getDeclaredFacilityIds,
   getDeclaredHost,
   isServerConfigured,
+  isSetUpInDatabase,
   initServerConfig,
 } from '../../serverConfig';
+import { clearLocallyAuthoredSettings } from '../../utils/clearLocallyAuthoredSettings';
 import { version } from '../../serverInfo';
-import { applyBootstrap } from '../../sync/facilityBootstrap';
 
-// POST /public/setup/sync is unauthenticated (a fresh server has no users), so it's
-// gated three ways: trusted source network, server still unconfigured, and valid
-// central super-admin creds. We gate the source (not the target host — central may
-// be on Tailscale) to stop a public attacker driving the probe (SSRF) or claiming
-// a fresh server. Note the source gate is only as good as `req.ip`: behind a
-// reverse proxy not covered by `config.proxy.trusted`, requests appear to come
-// from the proxy's (private) address, so treat this as defence in depth — the
-// admin-credentials check is the real gate.
+// The setup endpoint has to work before the server has any users, so it can't ask for a login. We
+// only accept it from these private and tailscale ranges, so that someone on the public internet
+// can't make the server log in to a host of their choosing or set up a fresh server as their own.
+// The host it names isn't restricted, because central may only be reachable on a private address.
+// It also needs the server to be unconfigured and a central admin's credentials.
+// Behind a proxy the server hasn't been told to trust, req.ip is the proxy's address, so this check
+// passes for every caller and only the other two are left.
 const TRUSTED_SOURCE_RANGES = {
   ipv4: [
     '127.0.0.0/8',
@@ -87,7 +87,9 @@ export const setupSyncHandler = asyncHandler(async (req, res) => {
   }
 
   // Reconfiguring a live server goes through env / direct DB, not this endpoint.
-  if (isServerConfigured()) {
+  // Central rotates the sync password on every provision, so a setup another API process has
+  // completed must stop here.
+  if (isServerConfigured() || (await isSetUpInDatabase(req.models))) {
     return res.status(409).send({ error: { message: 'Server is already configured' } });
   }
 
@@ -95,10 +97,10 @@ export const setupSyncHandler = asyncHandler(async (req, res) => {
   const uniqueFacilityIds = [...new Set(facilityIds.map(id => id.trim()))];
   const normalisedHost = new URL(host).origin;
 
-  // The boot integrity check refuses to start unless the recorded host matches the
-  // declared one and the recorded facilities are a subset of the declared ones, so
-  // anything else configures a server that runs now and won't restart. Names only
-  // what was rejected, never what was declared: this endpoint is unauthenticated.
+  // At boot the integrity check throws if the recorded host differs from the declared one, or if a
+  // recorded facility isn't in the declared list. Refuse those here, otherwise setup would succeed
+  // and the server would fail the next time it starts.
+  // The error only says what was refused, because the caller hasn't been checked yet.
   const declaredHost = getDeclaredHost();
   if (declaredHost && declaredHost !== normalisedHost) {
     return res.status(422).send({
@@ -168,9 +170,8 @@ export const setupSyncHandler = asyncHandler(async (req, res) => {
   }
 
   // spec: FSETUP#setup-wizard
-  // Log in as the minted sync user, which proves its credentials work end to end, and fetch what
-  // the facility needs to be logged into before its first sync completes.
-  let bootstrapRecords;
+  // Log in as the minted sync user, so a server is never configured with sync credentials that
+  // don't work.
   try {
     const syncApi = new TamanuApi({
       endpoint: `${normalisedHost}/api`,
@@ -183,45 +184,38 @@ export const setupSyncHandler = asyncHandler(async (req, res) => {
       scopes: [DEVICE_SCOPES.SYNC_CLIENT],
       backoff: { maxAttempts: 1 },
     });
-    ({ records: bootstrapRecords } = await syncApi.post('sync/bootstrap', {
-      facilityIds: uniqueFacilityIds,
-    }));
   } catch (error) {
-    log.warn(`Facility bootstrap failed: ${error.type ?? error.name}`);
+    log.warn(`Sync credential check failed: ${error.type ?? error.name}`);
     return res.status(502).send({
-      error: { message: "Could not load this facility's data from the central server" },
+      error: { message: 'Could not log in to the central server with the new sync credentials' },
     });
   }
 
   const { LocalSystemFact, LocalSystemSecret } = req.models;
-  // Atomic write; advisory lock + re-check closes the TOCTOU with the
-  // isServerConfigured() check above so concurrent requests can't both configure.
+  // Take the lock and check again inside it, so that two requests arriving at the same time can't
+  // both configure the server.
   let alreadyConfigured = false;
   await req.db.transaction(async () => {
     await req.db.query(`SELECT pg_advisory_xact_lock(hashtext('tamanu:facility-setup'));`);
-    // Re-check via the sync email — written only by a completed wizard run, unlike
-    // syncHost/facilityIds which the boot integrity check can drift-stamp. Keeps this
-    // consistent with the isServerConfigured() gate above (a lone syncHost ≠ configured).
-    if (await LocalSystemFact.get(FACT_SYNC_EMAIL)) {
+    if (await isSetUpInDatabase(req.models)) {
       alreadyConfigured = true;
       return;
     }
     await LocalSystemFact.set(FACT_CENTRAL_HOST, normalisedHost);
     await LocalSystemFact.set(FACT_SYNC_EMAIL, syncCredentials.email);
     await LocalSystemFact.set(FACT_FACILITY_IDS, JSON.stringify(uniqueFacilityIds));
+    await clearLocallyAuthoredSettings(req.db);
     // Password encrypted at rest, out of local_system_facts and the raw reporting role.
     await LocalSystemSecret.set(FACT_SYNC_PASSWORD, syncCredentials.password);
-    // Deployment-wide settings PSK, pulled from central. Absent when talking to
-    // an older central that doesn't serve it yet; a later sync/upgrade fills it.
+    // The settings PSK (the pre-shared key that secret settings are encrypted with) comes back
+    // with the sync credentials. An older central doesn't send it, and pullSettingsPsk picks it
+    // up on a later sync.
     if (syncCredentials.settingsPsk) {
       await LocalSystemSecret.setIfAbsent(FACT_SETTINGS_PSK, syncCredentials.settingsPsk);
       // The server keeps running after setup: drop any key buffer cached from the
       // legacy config fallback so reads pick up the pulled PSK without a restart.
       clearSettingsPskCache();
     }
-    // spec: FSETUP#setup-wizard
-    // In the same transaction as the configuration, so a server is never configured without it.
-    await applyBootstrap({ sequelize: req.db, models: req.models }, bootstrapRecords);
   });
 
   if (alreadyConfigured) {

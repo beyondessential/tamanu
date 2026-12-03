@@ -6,6 +6,7 @@ import { isNil } from 'es-toolkit/compat';
 import { DEBUG_LOG_TYPES, SETTINGS_SCOPES, SYNC_DIRECTIONS } from '@tamanu/constants';
 import { FACT_CURRENT_SYNC_TICK, FACT_LOOKUP_UP_TO_TICK } from '@tamanu/constants/facts';
 import { log } from '@tamanu/shared/services/logging';
+import { GoneError, NotFoundError } from '@tamanu/errors';
 import {
   adjustDataPostSyncPush,
   bumpSyncTickForRepull,
@@ -73,10 +74,13 @@ export class CentralSyncManager {
   /** @type {ApplicationContext} */
   store;
 
+  settings;
+
   purgeInterval;
 
   constructor(ctx) {
     this.store = ctx.store;
+    this.settings = ctx.settings;
     ctx.onClose(this.close);
   }
 
@@ -133,14 +137,15 @@ export class CentralSyncManager {
     return { tick: tock - 1, tock };
   }
 
-  async startSession({ deviceId, facilityIds, isMobile, ...debugInfo } = {}) {
+  async startSession({ userId, deviceId, facilityIds, isMobile, ...debugInfo } = {}) {
     // as a side effect of starting a new session, cause a tick on the global sync clock
     // this is a convenient way to tick the clock, as it means that no two sync sessions will
     // happen at the same global sync time, meaning there's no ambiguity when resolving conflicts
 
     const sessionId = await this.store.models.SyncSession.generateDbUuid();
     const startTime = new Date();
-    const parameters = { deviceId, facilityIds, isMobile };
+    // userId, deviceId and facilityIds are what the session was authorised for when it started
+    const parameters = { userId, deviceId, facilityIds, isMobile };
 
     const unmarkSessionAsProcessing = await this.markSessionAsProcessing(sessionId);
     let syncSession;
@@ -189,7 +194,7 @@ export class CentralSyncManager {
       const syncLookupUpToTick =
         await this.store.models.LocalSystemFact.get(FACT_LOOKUP_UP_TO_TICK);
       if (this.constructor.config.sync.lookupTable.enabled && isNil(syncLookupUpToTick)) {
-        throw new Error(`Sync lookup table has not yet built. Cannot initiate sync.`);
+        throw new Error('Sync lookup table has not yet built. Cannot initiate sync.');
       }
 
       await createSnapshotTable(this.store.sequelize, syncSession.id);
@@ -209,21 +214,13 @@ export class CentralSyncManager {
     }
   }
 
-  async sessionExists(sessionId) {
-    const session = await this.store.sequelize.models.SyncSession.findOne({
-      where: { id: sessionId },
-    });
-
-    return Boolean(session);
-  }
-
   async connectToSession(sessionId) {
     const session = await this.store.sequelize.models.SyncSession.findOne({
       where: { id: sessionId },
     });
 
     if (!session) {
-      throw new Error(`Sync session '${sessionId}' not found`);
+      throw new NotFoundError(`Sync session '${sessionId}' not found`);
     }
 
     const { syncSessionTimeoutMs } = this.constructor.config.sync;
@@ -239,7 +236,7 @@ export class CentralSyncManager {
       throw new Error(errorMessageFromSession(session));
     }
     if (session.completedAt) {
-      throw new Error(`Sync session '${sessionId}' is already completed`);
+      throw new GoneError(`Sync session '${sessionId}' is already completed`);
     }
     await session.update({ lastConnectionTime: Date.now() });
 
@@ -459,7 +456,10 @@ export class CentralSyncManager {
 
       // will wait for concurrent snapshots to complete if we are currently at capacity, then
       // set the snapshot_started_at timestamp before we proceed with the heavy work below
-      await startSnapshotWhenCapacityAvailable(sequelize, sessionId);
+      const numberConcurrentPullSnapshots = await this.settings.get(
+        'sync.numberConcurrentPullSnapshots',
+      );
+      await startSnapshotWhenCapacityAvailable(sequelize, sessionId, numberConcurrentPullSnapshots);
 
       // get a sync tick that we can safely consider the snapshot to be up to (because we use the
       // "tick" of the tick-tock, so we know any more changes on the server, even while the snapshot
@@ -517,6 +517,7 @@ export class CentralSyncManager {
       );
 
       // query settings table and return true if any facility has set syncAllLabRequests to true
+      /** @type {[{ syncAllLabRequests: boolean }]} */
       const [{ syncAllLabRequests }] = await sequelize.query(
         `
         SELECT EXISTS (
@@ -633,6 +634,14 @@ export class CentralSyncManager {
       // after snapshotting inserts are done and the transaction is closed, run VACUUM (ANALYZE)
       // to mark pages all-visible and refresh stats so pulls use index-only scans
       await vacuumAnalyzeSnapshotTable(this.store.sequelize, sessionId);
+      // counted while the client is still polling pull/ready; counting in pull/metadata could
+      // outlast the client's request timeout on a large snapshot
+      const totalToPull = await countSyncSnapshotRecords(
+        sequelize,
+        sessionId,
+        SYNC_SESSION_DIRECTION.OUTGOING,
+      );
+      await models.SyncSession.setParameters(sessionId, { totalToPull });
       // this update to the session needs to happen outside of the transaction, as the repeatable
       // read isolation level can suffer serialization failures if a record is updated inside and
       // outside the transaction, and the session is being updated to show the last connection
@@ -699,14 +708,15 @@ export class CentralSyncManager {
   }
 
   async fetchPullMetadata(sessionId) {
-    const session = await this.connectToSession(sessionId);
-    const totalToPull = await countSyncSnapshotRecords(
-      this.store.sequelize,
-      sessionId,
-      SYNC_SESSION_DIRECTION.OUTGOING,
-    );
-    await this.store.models.SyncSession.addDebugInfo(sessionId, { totalToPull });
-    const { pullUntil } = session;
+    const { parameters, pullUntil } = await this.connectToSession(sessionId);
+    // sessions snapshotted before the total was stored still need counting
+    const totalToPull =
+      parameters.totalToPull ??
+      (await countSyncSnapshotRecords(
+        this.store.sequelize,
+        sessionId,
+        SYNC_SESSION_DIRECTION.OUTGOING,
+      ));
     return { totalToPull, pullUntil };
   }
 
