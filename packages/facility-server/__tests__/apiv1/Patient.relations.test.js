@@ -1275,6 +1275,67 @@ describe('Patient relations', () => {
       );
     });
 
+    it('returns a row per panel for a test type shared by two panels on one request', async () => {
+      const encounter = await models.Encounter.create({
+        ...(await createDummyEncounter(models)),
+        patientId: labTestsPatient.id,
+      });
+      const category = await randomReferenceData(models, 'labTestCategory');
+      const [sharedType] = await createLabTestTypes(models, category.id);
+      const panels = await Promise.all(
+        [1, 2].map(async () => {
+          const panel = await models.LabTestPanel.create({
+            ...fake(models.LabTestPanel),
+            categoryId: category.id,
+          });
+          await models.LabTestPanelLabTestTypes.create({
+            labTestPanelId: panel.id,
+            labTestTypeId: sharedType.id,
+            order: 0,
+          });
+          return panel;
+        }),
+      );
+      const labRequest = await models.LabRequest.createWithTests(
+        await randomLabRequest(models, {
+          patientId: labTestsPatient.id,
+          encounterId: encounter.id,
+          categoryId: category.id,
+          labTestTypeIds: [],
+          panels: panels.map(panel => ({
+            labTestPanelId: panel.id,
+            labTestTypeIds: [sharedType.id],
+          })),
+          status: LAB_REQUEST_STATUSES.PUBLISHED,
+          sampleTime: randomDate(),
+        }),
+      );
+      const panelRequests = await models.LabTestPanelRequest.findAll({
+        where: { labRequestId: labRequest.id },
+      });
+      for (const panelRequest of panelRequests) {
+        await models.LabTest.update(
+          { result: panelRequest.labTestPanelId === panels[0].id ? '11' : '22' },
+          { where: { labRequestId: labRequest.id, labTestPanelRequestId: panelRequest.id } },
+        );
+      }
+
+      const response = await app
+        .get(`/api/patient/${labTestsPatient.id}/labTestResults`)
+        .query({ panelIds: panels.map(panel => panel.id) });
+      expect(response).toHaveSucceeded();
+
+      const resultByPanelId = Object.fromEntries(
+        response.body.data
+          .filter(row => row.testTypeId === sharedType.id)
+          .map(row => [row.panelId, Object.values(row.results).map(cell => cell.result)]),
+      );
+      expect(resultByPanelId).toEqual({
+        [panels[0].id]: ['11'],
+        [panels[1].id]: ['22'],
+      });
+    });
+
     it('excludes results from a soft-deleted encounter', async () => {
       const encounter = await models.Encounter.create({
         ...(await createDummyEncounter(models)),

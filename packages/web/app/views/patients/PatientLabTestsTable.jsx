@@ -124,15 +124,28 @@ export const PatientLabTestsTable = React.memo(
 
     // Panels first (the backend returns them A–Z), each with its member tests in configured order;
     // then every other displayed test, A–Z, under an "Individual tests" heading. A test that sits
-    // under a panel is not repeated as an individual test (R11).
+    // under a panel is not repeated as an individual test (R11). The backend returns a row per test
+    // type and panel it was ordered through, so a panel shows its own results and untagged ones,
+    // never another panel's.
     const { rows, hasRows } = useMemo(() => {
-      const byTypeId = new Map(labTests.map(test => [test.testTypeId, test]));
+      const testsByTypeId = new Map();
+      for (const test of labTests) {
+        testsByTypeId.set(test.testTypeId, [...(testsByTypeId.get(test.testTypeId) ?? []), test]);
+      }
+      const mergeResults = tests =>
+        tests.length
+          ? { ...tests[0], results: Object.assign({}, ...tests.map(test => test.results)) }
+          : null;
       const displayRows = [];
       const groupedTypeIds = new Set();
 
       for (const group of groups) {
         for (const testTypeId of group.testTypeIds) {
-          const test = byTypeId.get(testTypeId);
+          const test = mergeResults(
+            (testsByTypeId.get(testTypeId) ?? []).filter(
+              ({ panelId }) => panelId == null || panelId === group.id,
+            ),
+          );
           if (!test) continue;
           groupedTypeIds.add(testTypeId);
           displayRows.push({
@@ -145,8 +158,9 @@ export const PatientLabTestsTable = React.memo(
         }
       }
 
-      const individualTests = labTests
-        .filter(test => !groupedTypeIds.has(test.testTypeId))
+      const individualTests = [...testsByTypeId.entries()]
+        .filter(([testTypeId]) => !groupedTypeIds.has(testTypeId))
+        .map(([, tests]) => mergeResults(tests))
         .sort((a, b) => (a.testType ?? '').localeCompare(b.testType ?? ''));
       for (const test of individualTests) {
         displayRows.push({

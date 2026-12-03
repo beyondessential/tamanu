@@ -513,6 +513,9 @@ patientRelations.get(
     lab_test_types.name AS test_type,
     lab_test_types.options AS test_options,
     lab_test_types.id AS test_type_id,
+    -- A test type shared by two panels on one request has a lab test per panel, both at the same
+    -- sample time, so results are kept apart by the panel they were ordered through.
+    lab_test_panel_requests.lab_test_panel_id AS panel_id,
     FIRST(lab_test_types.unit) AS unit,
     FIRST(lab_test_types.range_text) AS range_text,
     JSONB_BUILD_OBJECT(
@@ -550,11 +553,16 @@ patientRelations.get(
   ON
     lab_test_types.lab_test_category_id = reference_data.id
   LEFT JOIN
+    lab_test_panel_requests
+  ON
+    lab_test_panel_requests.id = lab_tests.lab_test_panel_request_id
+    AND lab_test_panel_requests.deleted_at IS NULL
+  LEFT JOIN
     edited_tests
   ON
     edited_tests.record_id = lab_tests.id::text
   WHERE
-  encounter_id IN (
+  lab_requests.encounter_id IN (
       SELECT id
       FROM
         encounters
@@ -572,9 +580,9 @@ patientRelations.get(
     END
   ${selectionClause}
   GROUP BY
-    test_category, test_type, test_options, test_type_id
+    test_category, test_type, test_options, test_type_id, panel_id
   ORDER BY
-    test_type ASC`,
+    test_type ASC, panel_id ASC NULLS FIRST`,
       {
         replacements,
         model: LabTest,
