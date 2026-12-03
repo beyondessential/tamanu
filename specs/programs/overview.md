@@ -9,7 +9,8 @@ Applies to programs, surveys, and form submissions.
 ## Selecting a form
 
 - Select form, opened from a patient's programs, has a program field and a form field listing the forms in the chosen program. Changing or clearing the program clears the forms selected.
-- Any number of the program's forms can be selected. The form field shows the form's name when one is selected and how many are selected when there are more, and clearing it removes every selection.
+- While the patient portal is enabled for the deployment, any number of the program's forms can be selected. Otherwise the form field takes one form.
+- Where several forms can be selected, the form field shows the form's name when one is selected and how many are selected when there are more, and clearing it removes every selection.
 - A form held back by an earlier requirement in its workflow is listed but can't be selected, and hovering it says why.
 - Begin survey opens the selected form for the user to fill in. It is available only when exactly one form is selected; with more, hovering it says only one form can be completed at a time.
 
