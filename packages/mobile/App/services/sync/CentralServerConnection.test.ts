@@ -9,6 +9,7 @@ import { CentralServerConnection, CentralWakingError } from './CentralServerConn
 import axios from 'axios';
 import { sleepAsync } from './utils';
 import { ERROR_TYPE } from '@tamanu/errors';
+import { getStorageEncryptionStatus } from '../securityInfo';
 
 jest.mock('~/infra/db', () => ({
   Database: {
@@ -33,6 +34,10 @@ jest.mock('uuid', () => ({
 
 jest.mock('/root/package.json', () => ({
   version: 'test-version',
+}));
+
+jest.mock('../securityInfo', () => ({
+  getStorageEncryptionStatus: jest.fn().mockResolvedValue({ status: 3, statusText: 'ACTIVE' }),
 }));
 
 const mockAxiosRequest = jest.fn();
@@ -267,6 +272,7 @@ describe('CentralServerConnection', () => {
           password: mockPassword,
           deviceId: 'mobile-test-device-id',
           scopes: ['sync_client'],
+          storageEncryption: 'ACTIVE',
         },
         {
           backoff: {
@@ -275,6 +281,19 @@ describe('CentralServerConnection', () => {
         },
       );
       expect(loginRes).toEqual(mockResponse);
+    });
+
+    it('sends no storage encryption status when the device could not be asked', async () => {
+      jest.mocked(getStorageEncryptionStatus).mockResolvedValueOnce(null);
+      const postSpy = jest.spyOn(centralServerConnection, 'post').mockResolvedValue({
+        token: 'test-token',
+        refreshToken: 'test-refresh-token',
+        user: { id: 'test-user-id' },
+      });
+
+      await centralServerConnection.login('test@testemail.com', 'test-password');
+
+      expect(postSpy.mock.calls[0][2]).toMatchObject({ storageEncryption: undefined });
     });
     it('should throw an error if token, refreshToken or user are not defined', async () => {
       const mockResponseMissingRefreshToken = {

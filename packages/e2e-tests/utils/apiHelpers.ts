@@ -640,3 +640,14 @@ export const createImagingRequestViaApi = async (
 
   return response.json();
 };
+
+export const getImagingRequestViaApi = async (api: APIRequestContext, imagingRequestId: string) => {
+  const url = constructFacilityUrl(
+    `/api/imagingRequest/${imagingRequestId}?facilityId=${testData.facilityId}`,
+  );
+  const response = await api.get(url);
+  if (!response.ok()) {
+    throw new Error(`Failed to get imaging request: ${response.status()} ${await response.text()}`);
+  }
+  return response.json();
+};
