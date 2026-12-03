@@ -201,6 +201,35 @@ export const differenceInMilliseconds = (a: number | string | Date, b: number | 
 /** The locale the runtime actually formats with when none is specified. */
 export const locale = Intl.DateTimeFormat().resolvedOptions().locale;
 
+const DATE_FNS_TOKENS: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {
+  day: 'dd',
+  month: 'MM',
+  year: 'yyyy',
+};
+
+/** date-fns pattern for a numeric date in the locale's field order: "dd/MM/yyyy", "MM/dd/yyyy" */
+export const getNumericDatePattern = (dateLocale?: string): string => {
+  try {
+    return new Intl.DateTimeFormat(dateLocale, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      calendar: 'gregory',
+      numberingSystem: 'latn',
+    })
+      .formatToParts(new Date(2000, 0, 1))
+      .map(
+        ({ type, value }) =>
+          DATE_FNS_TOKENS[type] ??
+          (/\p{L}/u.test(value) ? `'${value.replace(/'/g, "''")}'` : value),
+      )
+      .join('')
+      .replace(/\p{Cf}/gu, '');
+  } catch {
+    return 'dd/MM/yyyy';
+  }
+};
+
 export const isStartOfThisWeek = (date: Date | number) =>
   isSameDay(date, startOfWeek(new Date(), { weekStartsOn: 1 }));
 

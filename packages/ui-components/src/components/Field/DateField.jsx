@@ -11,7 +11,7 @@ import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { Box } from '@material-ui/core';
 import { addDays, format as dateFnsFormat, isValid, isSameDay, parse } from 'date-fns';
 
-import { parseDate } from '@tamanu/utils/dateTime';
+import { getNumericDatePattern, parseDate } from '@tamanu/utils/dateTime';
 import { TAMANU_COLORS } from '../../constants';
 import { DefaultIconButton } from '../Button';
 import { TextInput } from './TextField';
@@ -180,10 +180,10 @@ const TimezoneDay = React.memo(({ todayInTimezone, day, ...other }) => {
 });
 
 // What the user sees in the text field
-const DISPLAY_FORMATS = {
-  date: 'dd/MM/yyyy',
-  'datetime-local': 'dd/MM/yyyy hh:mm a',
-  time: 'hh:mm a',
+const getDisplayFormat = (type, locale) => {
+  if (type === 'time') return 'hh:mm a';
+  const datePattern = getNumericDatePattern(locale);
+  return type === 'datetime-local' ? `${datePattern} hh:mm a` : datePattern;
 };
 
 // What gets emitted via onChange (ISO 9075 compatible for DB storage)
@@ -312,7 +312,8 @@ export const DateInput = ({
     [handleSetToday],
   );
 
-  const displayFormat = DISPLAY_FORMATS[type] || format;
+  const locale = dateTime?.locale;
+  const displayFormat = useMemo(() => getDisplayFormat(type, locale), [type, locale]);
 
   // MUI pickers don't always fire onChange for manually typed text, so we
   // parse + commit on blur to ensure typed values are captured.
