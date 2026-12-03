@@ -220,9 +220,10 @@ describe('parseTypedDate', () => {
 
   it('rejects text in another field order', () => {
     expect(parseTypedDate('05-06-2024', 'dd/MM/yyyy', 'dd/MM/yyyy', reference)).toBeNull();
+    expect(parseTypedDate('05/06/2024', 'dd.MM.yyyy', 'dd.MM.yyyy', reference)).toBeNull();
   });
 
-  it('reads storage formats through the primary format and time fallbacks', () => {
+  it('reads storage formats through the primary format, time and ISO fallbacks', () => {
     expect(parseTypedDate('2024-05-06', 'yyyy-MM-dd', 'dd-MM-yyyy', reference)).toEqual(
       new Date(2024, 4, 6),
     );
@@ -231,6 +232,6 @@ describe('parseTypedDate', () => {
     );
     expect(
       parseTypedDate('2024-05-06 14:30:00', "yyyy-MM-dd'T'HH:mm", 'dd-MM-yyyy', reference),
-    ).toBeNull();
+    ).toEqual(new Date(2024, 4, 6, 14, 30));
   });
 });

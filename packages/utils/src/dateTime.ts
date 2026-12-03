@@ -231,7 +231,7 @@ export const getNumericDatePattern = (dateLocale?: string): string => {
   }
 };
 
-/** Parses text in `primaryFormat`, else as a date, date-time or time in `datePattern`'s field order */
+/** Parses text in `primaryFormat`, else as a date, date-time or time in `datePattern`'s field order, else as ISO */
 export const parseTypedDate = (
   value: string,
   primaryFormat: string | undefined,
@@ -251,7 +251,8 @@ export const parseTypedDate = (
     const date = parse(value, format, referenceDate);
     if (isValid(date)) return date;
   }
-  return null;
+  const iso = parseISO(value);
+  return isValid(iso) ? iso : null;
 };
 
 export const isStartOfThisWeek = (date: Date | number) =>
