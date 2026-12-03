@@ -1101,7 +1101,7 @@ describe('CentralSyncManager.updateLookupTable', () => {
               models,
               { Patient: models.Patient },
               previouslyUpToTick,
-              centralSyncManager.constructor.config,
+              await centralSyncManager.getConfig(),
               SYNC_TICK_FLAGS.LOOKUP_PENDING_UPDATE,
               { addInfo: async () => {}, set: () => {} },
             );

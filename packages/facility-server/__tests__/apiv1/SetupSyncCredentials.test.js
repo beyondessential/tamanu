@@ -5,13 +5,20 @@ import {
   FACT_FACILITY_IDS,
   FACT_SYNC_EMAIL,
   FACT_SYNC_PASSWORD,
+  FACT_SETTINGS_PSK,
 } from '@tamanu/constants';
+import { getSettingsPskKeyBuffer } from '@tamanu/shared/utils/crypto';
 
 // A central that accepts the administrator and mints a sync user, and accepts that sync user's
 // login unless the test says otherwise. Subclassed rather than replaced, so the test context's
 // own connection still builds.
 const MINTED_EMAIL = 'sync.minted@sync.tamanu';
-const central = vi.hoisted(() => ({ logins: [], provisions: 0, rejectsSyncUser: false }));
+const central = vi.hoisted(() => ({
+  logins: [],
+  provisions: 0,
+  rejectsSyncUser: false,
+  settingsPsk: undefined,
+}));
 vi.mock('@tamanu/api-client', async importOriginal => {
   const original = await importOriginal();
   class TamanuApi extends original.TamanuApi {
@@ -26,7 +33,11 @@ vi.mock('@tamanu/api-client', async importOriginal => {
     async post(endpoint) {
       if (endpoint === 'admin/syncCredentials') {
         central.provisions += 1;
-        return { email: MINTED_EMAIL, password: 'minted-password' };
+        return {
+          email: MINTED_EMAIL,
+          password: 'minted-password',
+          settingsPsk: central.settingsPsk,
+        };
       }
       throw new Error(`Unexpected request to ${endpoint}`);
     }
@@ -64,7 +75,10 @@ describe('setup wizard sync credentials', () => {
     for (const fact of [FACT_CENTRAL_HOST, FACT_SYNC_EMAIL, FACT_FACILITY_IDS]) {
       await models.LocalSystemFact.set(fact, null);
     }
-    await models.LocalSystemSecret.destroy({ where: { key: FACT_SYNC_PASSWORD }, force: true });
+    await models.LocalSystemSecret.destroy({
+      where: { key: [FACT_SYNC_PASSWORD, FACT_SETTINGS_PSK] },
+      force: true,
+    });
   };
 
   beforeAll(async () => {
@@ -82,6 +96,7 @@ describe('setup wizard sync credentials', () => {
     central.logins.length = 0;
     central.provisions = 0;
     central.rejectsSyncUser = false;
+    central.settingsPsk = undefined;
     await resetConfiguration();
   });
   afterAll(async () => {
@@ -98,6 +113,30 @@ describe('setup wizard sync credentials', () => {
       scopes: [DEVICE_SCOPES.SYNC_CLIENT],
     });
     expect(await models.LocalSystemFact.get(FACT_SYNC_EMAIL)).toBe(MINTED_EMAIL);
+  });
+
+  it('stores the settings PSK central sends and reads it without a restart', async () => {
+    const psk = 'ab'.repeat(32);
+    central.settingsPsk = psk;
+
+    expect(await submit()).toHaveSucceeded();
+
+    expect(await models.LocalSystemSecret.get(FACT_SETTINGS_PSK)).toBe(psk);
+    expect((await getSettingsPskKeyBuffer()).toString('hex')).toBe(psk);
+  });
+
+  it('completes without a settings PSK when central sends none', async () => {
+    expect(await submit()).toHaveSucceeded();
+
+    expect(await models.LocalSystemSecret.get(FACT_SETTINGS_PSK)).toBeNull();
+  });
+
+  it('completes without storing a malformed settings PSK from central', async () => {
+    central.settingsPsk = 'abc';
+
+    expect(await submit()).toHaveSucceeded();
+
+    expect(await models.LocalSystemSecret.get(FACT_SETTINGS_PSK)).toBeNull();
   });
 
   it('clears global settings the server added before it was set up', async () => {

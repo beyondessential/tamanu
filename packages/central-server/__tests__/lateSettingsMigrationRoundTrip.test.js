@@ -1,0 +1,106 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import config from 'config';
+import { cloneDeep } from 'es-toolkit/compat';
+import { FACT_CENTRAL_REMAINING_CONFIG_MIGRATED, SETTINGS_SCOPES } from '@tamanu/constants';
+import {
+  decryptSecret,
+  getConfigSecret,
+  SecretNotConfiguredError,
+} from '@tamanu/shared/utils/crypto';
+
+import { STEPS } from '../../upgrade/src/steps/1796251148476-migrateRemainingCentralConfigToSettings';
+import { createTestContext } from './utilities';
+
+const TEST_KEY_BUFFER = Buffer.alloc(32, 0xab);
+vi.mock('@tamanu/shared/utils/crypto', async () => {
+  const original = await vi.importActual('@tamanu/shared/utils/crypto');
+  return {
+    ...original,
+    getSettingsPskKeyBuffer: vi.fn(async () => Buffer.alloc(32, 0xab)),
+    getConfigSecret: vi.fn(),
+  };
+});
+
+const logStub = { info() {}, warn() {}, error() {}, debug() {} };
+
+describe('remaining central config->settings step against a real database', () => {
+  const CENTRAL = SETTINGS_SCOPES.CENTRAL;
+  const originalFijiVrs = cloneDeep(config.integrations.fijiVrs);
+  const originalSync = cloneDeep(config.sync);
+  const originalMailgun = cloneDeep(config.mailgun);
+  let ctx;
+  let models;
+
+  const runStep = () =>
+    STEPS[0].run({ toVersion: '2.71.0', log: logStub, models, serverType: 'central' });
+
+  beforeAll(async () => {
+    ctx = await createTestContext();
+    ({ models } = ctx.store);
+  });
+  afterAll(async () => ctx.close());
+  beforeEach(async () => {
+    await models.Setting.destroy({ where: {}, force: true });
+    getConfigSecret.mockReset();
+    getConfigSecret.mockImplementation(async name =>
+      Promise.reject(new SecretNotConfiguredError(name)),
+    );
+  });
+  afterEach(() => {
+    config.integrations.fijiVrs = cloneDeep(originalFijiVrs);
+    config.sync = cloneDeep(originalSync);
+    config.mailgun = cloneDeep(originalMailgun);
+  });
+
+  it('moves the Fiji VRS connection details into settings, the password encrypted', async () => {
+    config.integrations.fijiVrs = {
+      ...originalFijiVrs,
+      host: 'http://vrs.test:1234',
+      username: 'vrs-user',
+      password: 'vrs-password',
+    };
+
+    await runStep();
+
+    expect(await models.Setting.get('integrations.fijiVrs.host', null, CENTRAL)).toBe(
+      'http://vrs.test:1234',
+    );
+    expect(await models.Setting.get('integrations.fijiVrs.username', null, CENTRAL)).toBe(
+      'vrs-user',
+    );
+    const stored = await models.Setting.get('integrations.fijiVrs.password', null, CENTRAL);
+    expect(stored).not.toBe('vrs-password');
+    expect(await decryptSecret(TEST_KEY_BUFFER, stored)).toBe('vrs-password');
+    expect(await models.LocalSystemFact.get(FACT_CENTRAL_REMAINING_CONFIG_MIGRATED)).toBe('2.71.0');
+  });
+
+  it('moves central sync tuning into settings', async () => {
+    config.sync = { ...originalSync, maxConcurrentSessions: 7 };
+
+    await runStep();
+
+    expect(await models.Setting.get('sync.maxConcurrentSessions', null, CENTRAL)).toBe(7);
+    expect(await models.LocalSystemFact.get(FACT_CENTRAL_REMAINING_CONFIG_MIGRATED)).toBe('2.71.0');
+  });
+
+  it('moves a config secret the earlier copy missed into an encrypted setting', async () => {
+    config.mailgun = { ...originalMailgun, apiKey: 'mailgun-key' };
+
+    await runStep();
+
+    const stored = await models.Setting.get('mail.mailgun.apiKey', null, CENTRAL);
+    expect(stored).not.toBe('mailgun-key');
+    expect(await decryptSecret(TEST_KEY_BUFFER, stored)).toBe('mailgun-key');
+    expect(await models.LocalSystemFact.get(FACT_CENTRAL_REMAINING_CONFIG_MIGRATED)).toBe('2.71.0');
+  });
+
+  it('leaves a secret already set in settings alone', async () => {
+    config.mailgun = { ...originalMailgun, apiKey: 'mailgun-key' };
+    await models.Setting.setSecret('mail.mailgun.apiKey', 'operator-key', CENTRAL);
+
+    await runStep();
+
+    const stored = await models.Setting.get('mail.mailgun.apiKey', null, CENTRAL);
+    expect(await decryptSecret(TEST_KEY_BUFFER, stored)).toBe('operator-key');
+  });
+});

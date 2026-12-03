@@ -4,7 +4,7 @@ import JSON5 from 'json5';
 import { SETTINGS_SCOPES } from '@tamanu/constants';
 
 import { CONFIG_TO_SETTINGS, settingPathOf } from '../src/configToSettings';
-import { facilityDefaults, getScopedSchema } from '../src/schema';
+import { centralDefaults, facilityDefaults, getScopedSchema } from '../src/schema';
 import { getNodeAtPath, isSetting } from '../src/schema/utils';
 
 // A CONFIG_TO_SETTINGS subtree row only lifts config leaves that exist in the scoped
@@ -26,11 +26,6 @@ const CONFIG_FILES = {
 const NOT_SETTINGS = [
   'auth.secret', // AUTH_SECRET
   'auth.refreshToken.secret', // AUTH_REFRESH_TOKEN_SECRET
-  // Fiji VRS connection details: deployment wiring, not operator-tunable behaviour. Its
-  // flags and timings are settings (see the integrations.fijiVrs row).
-  'integrations.fijiVrs.host',
-  'integrations.fijiVrs.username',
-  'integrations.fijiVrs.password',
 ];
 
 const loadConfig = file => JSON5.parse(fs.readFileSync(new URL(file, import.meta.url), 'utf8'));
@@ -77,6 +72,22 @@ describe('facility sync timing defaults', () => {
     ];
     for (const key of keys) {
       expect(facilityDefaults.sync[key]).toEqual(configSync[key]);
+    }
+  });
+});
+
+describe('central sync defaults', () => {
+  it('match the central config defaults', () => {
+    const configSync = loadConfig(CONFIG_FILES[SETTINGS_SCOPES.CENTRAL][0]).sync;
+    const keys = [
+      'maxConcurrentSessions',
+      'maxRecordsPerSnapshotChunk',
+      'syncSessionTimeoutMs',
+      'snapshotTransactionTimeoutMs',
+      'lookupTable',
+    ];
+    for (const key of keys) {
+      expect(centralDefaults.sync[key]).toEqual(configSync[key]);
     }
   });
 });

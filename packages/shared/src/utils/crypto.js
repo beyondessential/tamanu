@@ -169,14 +169,6 @@ export function setSettingsPskSource(source) {
   settingsPskKeyBufferPromise = null;
 }
 
-/**
- * Forget the cached key so the next read looks the PSK up again. Used when the PSK is stored on a
- * server that is already running, which may have cached the key from config.
- */
-export function clearSettingsPskCache() {
-  settingsPskKeyBufferPromise = null;
-}
-
 // Local secrets store is the source of truth. The legacy crypto.settingsPsk config
 // value covers deployments that haven't converged yet, and goes away once the store
 // is guaranteed populated.
@@ -192,10 +184,16 @@ async function resolveSettingsPsk() {
   return fromConfig;
 }
 
-// The settings PSK key never changes at runtime so we decrypt it once and
-// reuse the buffer. A failed first read clears the cache so the next call
-// retries instead of permanently breaking secret access.
+// The key buffer is cached until storeSettingsPsk stores a PSK. A failed read
+// clears the cache so the next call retries instead of permanently breaking
+// secret access.
 let settingsPskKeyBufferPromise = null;
+
+const SETTINGS_PSK_HEX_LENGTH = KEY_LENGTH_BYTES * 2;
+
+const SETTINGS_PSK_PATTERN = new RegExp(`^[0-9a-f]{${SETTINGS_PSK_HEX_LENGTH}}$`, 'i');
+
+const isWellFormedSettingsPsk = psk => typeof psk === 'string' && SETTINGS_PSK_PATTERN.test(psk);
 
 export async function getSettingsPskKeyBuffer() {
   if (!settingsPskKeyBufferPromise) {
@@ -204,13 +202,9 @@ export async function getSettingsPskKeyBuffer() {
       // Check the format before using it. Buffer.from(x, 'hex') stops at the first invalid
       // character without throwing, so a bad PSK would give a short key and decryption would fail
       // later with nothing pointing at the PSK.
-      const expectedHexLength = KEY_LENGTH_BYTES * 2;
-      if (
-        typeof psk !== 'string' ||
-        !new RegExp(`^[0-9a-f]{${expectedHexLength}}$`, 'i').test(psk)
-      ) {
+      if (!isWellFormedSettingsPsk(psk)) {
         throw new Error(
-          `Settings PSK must be exactly ${expectedHexLength} hex characters ` +
+          `Settings PSK must be exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters ` +
             `(${KEY_LENGTH_BYTES} bytes for AES-${KEY_LENGTH}); the local secrets store ` +
             `may be unprovisioned or corrupt`,
         );
@@ -242,8 +236,32 @@ async function resolveOrGeneratePsk() {
  */
 export async function ensureSettingsPsk(localSystemSecret) {
   if (await localSystemSecret.get(FACT_SETTINGS_PSK)) return;
-  const psk = await resolveOrGeneratePsk();
+  // Only the legacy config value can be refused here, and generating a fresh key instead would
+  // leave secrets encrypted under the configured one unreadable.
+  if (!(await storeSettingsPsk(localSystemSecret, await resolveOrGeneratePsk()))) {
+    throw new Error(
+      `crypto.settingsPsk in config must decrypt to exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters`,
+    );
+  }
+}
+
+/**
+ * Stores the settings PSK unless one is already stored, and forgets the cached key so the next
+ * read looks it up again. The server may be running and have cached a key from the config fallback.
+ * A malformed PSK is refused, as once stored it would stay and break every secret read.
+ * Returns whether the PSK was accepted.
+ */
+export async function storeSettingsPsk(localSystemSecret, psk) {
+  if (!isWellFormedSettingsPsk(psk)) {
+    log.error('storeSettingsPsk: refused a malformed settings PSK', {
+      expectedHexLength: SETTINGS_PSK_HEX_LENGTH,
+      receivedLength: psk?.length,
+    });
+    return false;
+  }
   await localSystemSecret.setIfAbsent(FACT_SETTINGS_PSK, psk);
+  settingsPskKeyBufferPromise = null;
+  return true;
 }
 
 /** Reads and decrypts a secret stored in the settings table. */
@@ -422,10 +440,8 @@ export async function configSecretInitAction(stdout, stderr) {
   stderr.write('Keep this file secure and back it up safely.\n');
   stderr.write('You will need it to decrypt any secrets encrypted with it.\n\n');
 
-  const expectedHexLength = KEY_LENGTH_BYTES * 2;
-
   const settingsPsk = await read({
-    prompt: `Enter settings PSK as hex (${expectedHexLength} hex chars, leave empty to skip): `,
+    prompt: `Enter settings PSK as hex (${SETTINGS_PSK_HEX_LENGTH} hex chars, leave empty to skip): `,
     silent: true,
     replace: '*',
   });
@@ -436,9 +452,9 @@ export async function configSecretInitAction(stdout, stderr) {
       throw new Error('Settings PSK must be a hexadecimal string');
     }
 
-    if (settingsPsk.length !== expectedHexLength) {
+    if (settingsPsk.length !== SETTINGS_PSK_HEX_LENGTH) {
       throw new Error(
-        `Settings PSK must be exactly ${expectedHexLength} hex characters (${KEY_LENGTH_BYTES} bytes for AES-${KEY_LENGTH}), got ${settingsPsk.length}`,
+        `Settings PSK must be exactly ${SETTINGS_PSK_HEX_LENGTH} hex characters (${KEY_LENGTH_BYTES} bytes for AES-${KEY_LENGTH}), got ${settingsPsk.length}`,
       );
     }
 

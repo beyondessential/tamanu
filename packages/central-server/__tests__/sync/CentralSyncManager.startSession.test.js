@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FACT_CURRENT_SYNC_TICK, FACT_LOOKUP_UP_TO_TICK } from '@tamanu/constants/facts';
-import { SYSTEM_USER_UUID } from '@tamanu/constants';
+import { SETTINGS_SCOPES, SYSTEM_USER_UUID } from '@tamanu/constants';
 import { fakeUser } from '@tamanu/fake-data/fake';
 
 import {
@@ -57,6 +57,24 @@ describe('CentralSyncManager.startSession', () => {
   });
 
   afterAll(() => ctx.close());
+
+  it('reads the concurrent session limit from the central settings', async () => {
+    const centralSyncManager = await initializeCentralSyncManager();
+    centralSyncManager.constructor.restoreConfig();
+    await models.SyncSession.truncate({ force: true });
+    const { sessionId } = await centralSyncManager.startSession();
+    await waitForSession(centralSyncManager, sessionId);
+
+    try {
+      await models.Setting.set('sync.maxConcurrentSessions', 1, SETTINGS_SCOPES.CENTRAL);
+      expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(true);
+
+      await models.Setting.set('sync.maxConcurrentSessions', 2, SETTINGS_SCOPES.CENTRAL);
+      expect(await centralSyncManager.getIsSyncCapacityFull()).toBe(false);
+    } finally {
+      await models.Setting.destroy({ where: { key: 'sync.maxConcurrentSessions' }, force: true });
+    }
+  });
 
   it('creates a new session', async () => {
     const centralSyncManager = await initializeCentralSyncManager();
@@ -198,9 +216,9 @@ describe('CentralSyncManager.startSession', () => {
       return originalPrepareSession(session);
     };
 
-    vi
-      .spyOn(centralSyncManager, 'prepareSession')
-      .mockImplementation(fakeCentralSyncManagerPrepareSession);
+    vi.spyOn(centralSyncManager, 'prepareSession').mockImplementation(
+      fakeCentralSyncManagerPrepareSession,
+    );
 
     const { sessionId } = await centralSyncManager.startSession();
 

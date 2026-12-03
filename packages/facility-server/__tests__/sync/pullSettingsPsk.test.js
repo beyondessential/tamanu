@@ -70,6 +70,15 @@ describe('pullSettingsPsk', () => {
     expect(secretStore.has(FACT_SETTINGS_PSK)).toBe(false);
   });
 
+  it('stores nothing when central returns a malformed PSK', async () => {
+    const { args, secretStore, fetch } = makeArgs();
+    fetch.mockResolvedValue({ settingsPsk: 'abc' });
+
+    await pullSettingsPsk(args);
+
+    expect(secretStore.has(FACT_SETTINGS_PSK)).toBe(false);
+  });
+
   it('propagates a failed fetch for the caller to swallow', async () => {
     const { args, secretStore, fetch } = makeArgs();
     fetch.mockRejectedValue(new Error('central unreachable'));

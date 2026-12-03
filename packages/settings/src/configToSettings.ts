@@ -45,8 +45,7 @@ export const CONFIG_TO_SETTINGS: ConfigToSetting[] = [
   { config: 'integrations.ips', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'integrations.dhis2.username', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'integrations.dhis2.enabled', scope: SETTINGS_SCOPES.CENTRAL },
-  // Integration enable/behaviour flags. Subtree rows: the walk only lifts leaves that exist
-  // in the schema, so the Fiji VRS connection details (host, username, password) stay config.
+  // Subtree rows: the walk only lifts leaves that exist in the schema.
   { config: 'integrations.fijiVrs', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'integrations.fijiVps', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'integrations.fijiAspenMediciReport', scope: SETTINGS_SCOPES.CENTRAL },
@@ -115,6 +114,13 @@ export const CONFIG_TO_SETTINGS: ConfigToSetting[] = [
   { config: 'updateUrls', setting: 'metaServer.updateUrls', scope: SETTINGS_SCOPES.GLOBAL },
   { config: 'metaServer', scope: SETTINGS_SCOPES.GLOBAL },
   { config: 'sync.numberConcurrentPullSnapshots', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.maxConcurrentSessions', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.maxRecordsPerSnapshotChunk', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.syncSessionTimeoutMs', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.snapshotTransactionTimeoutMs', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.lookupTable.enabled', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.lookupTable.avoidRepull', scope: SETTINGS_SCOPES.CENTRAL },
+  { config: 'sync.lookupTable.perModelUpdateTimeoutMs', scope: SETTINGS_SCOPES.CENTRAL },
   { config: 'sync.schedule', scope: SETTINGS_SCOPES.FACILITY },
   { config: 'sync.jitterTime', scope: SETTINGS_SCOPES.FACILITY },
   { config: 'sync.timeout', scope: SETTINGS_SCOPES.FACILITY },
@@ -197,4 +203,9 @@ export const CONFIG_TO_SECRET_SETTINGS: ConfigToSecret[] = [
     encryptedInConfig: true,
   },
   { config: 'mailgun.apiKey', setting: 'mail.mailgun.apiKey', scope: SETTINGS_SCOPES.CENTRAL },
+  {
+    config: 'integrations.fijiVrs.password',
+    setting: 'integrations.fijiVrs.password',
+    scope: SETTINGS_SCOPES.CENTRAL,
+  },
 ];

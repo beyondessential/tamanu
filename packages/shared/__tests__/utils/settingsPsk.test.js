@@ -11,6 +11,7 @@ import {
   setSettingsPskSource,
   getSettingsPskKeyBuffer,
   ensureSettingsPsk,
+  storeSettingsPsk,
 } from '../../src/utils/crypto';
 
 const HEX = 'ab'.repeat(32); // 64 hex chars = 32 bytes
@@ -77,4 +78,27 @@ describe('ensureSettingsPsk', () => {
     await ensureSettingsPsk(store);
     expect(store.setIfAbsent).not.toHaveBeenCalled();
   });
+});
+
+describe('storeSettingsPsk', () => {
+  it('drops the cached key so the stored PSK is read next', async () => {
+    const stored = new Map();
+    const store = { setIfAbsent: vi.fn(async (key, value) => stored.set(key, value)) };
+    setSettingsPskSource(async () => stored.get(FACT_SETTINGS_PSK) ?? HEX);
+    await getSettingsPskKeyBuffer();
+
+    const other = 'cd'.repeat(32);
+    await storeSettingsPsk(store, other);
+
+    expect(await getSettingsPskKeyBuffer()).toEqual(Buffer.from(other, 'hex'));
+  });
+
+  it.each(['', 'abc', 'zz'.repeat(32), 'ab'.repeat(33)])(
+    'refuses the malformed PSK %j',
+    async psk => {
+      const store = { setIfAbsent: vi.fn() };
+      await storeSettingsPsk(store, psk);
+      expect(store.setIfAbsent).not.toHaveBeenCalled();
+    },
+  );
 });

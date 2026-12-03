@@ -1,6 +1,5 @@
 import { trace } from '@opentelemetry/api';
 import { Op, QueryTypes } from 'sequelize';
-import _config from 'config';
 import { isNil } from 'es-toolkit/compat';
 
 import { DEBUG_LOG_TYPES, SETTINGS_SCOPES, SYNC_DIRECTIONS } from '@tamanu/constants';
@@ -59,14 +58,14 @@ const CREATE_SESSION_ADVISORY_LOCK = stringToStableInteger('createSessionAdvisor
  */
 
 export class CentralSyncManager {
-  static config = _config;
+  static configOverride = null;
 
   static overrideConfig(override) {
-    this.config = override;
+    this.configOverride = override;
   }
 
   static restoreConfig() {
-    this.config = _config;
+    this.configOverride = null;
   }
 
   currentSyncTick;
@@ -85,6 +84,10 @@ export class CentralSyncManager {
   }
 
   close = () => clearInterval(this.purgeInterval);
+
+  async getConfig() {
+    return this.constructor.configOverride ?? { sync: await this.settings.get('sync') };
+  }
 
   /**
    * Attempt to take the create-session advisory lock.
@@ -118,14 +121,14 @@ export class CentralSyncManager {
   }
 
   async getIsSyncCapacityFull() {
-    const { maxConcurrentSessions } = this.constructor.config.sync;
+    const { sync } = await this.getConfig();
     const activeSyncs = await this.store.models.SyncSession.findAll({
       where: {
         completedAt: null,
         errors: null,
       },
     });
-    return activeSyncs.length >= maxConcurrentSessions;
+    return activeSyncs.length >= sync.maxConcurrentSessions;
   }
 
   async tickTockGlobalClock() {
@@ -175,7 +178,8 @@ export class CentralSyncManager {
 
     // ...but in unit tests, the tests interfere with each other if we leave prepares running
     // in the background! So, allow overriding the above behaviour.
-    if (this.constructor.config.sync.awaitPreparation) {
+    const { sync } = await this.getConfig();
+    if (sync.awaitPreparation) {
       await preparation;
     }
 
@@ -193,7 +197,8 @@ export class CentralSyncManager {
       // if the sync_lookup table is enabled, don't allow syncs until it has finished its first update run
       const syncLookupUpToTick =
         await this.store.models.LocalSystemFact.get(FACT_LOOKUP_UP_TO_TICK);
-      if (this.constructor.config.sync.lookupTable.enabled && isNil(syncLookupUpToTick)) {
+      const { sync } = await this.getConfig();
+      if (sync.lookupTable.enabled && isNil(syncLookupUpToTick)) {
         throw new Error('Sync lookup table has not yet built. Cannot initiate sync.');
       }
 
@@ -223,7 +228,9 @@ export class CentralSyncManager {
       throw new NotFoundError(`Sync session '${sessionId}' not found`);
     }
 
-    const { syncSessionTimeoutMs } = this.constructor.config.sync;
+    const {
+      sync: { syncSessionTimeoutMs },
+    } = await this.getConfig();
     if (
       syncSessionTimeoutMs &&
       !session.errors &&
@@ -321,6 +328,7 @@ export class CentralSyncManager {
 
   async updateLookupTable() {
     const { store } = this;
+    const config = await this.getConfig();
 
     const debugObject = await store.models.DebugLog.create({
       type: DEBUG_LOG_TYPES.SYNC_LOOKUP_UPDATE,
@@ -380,7 +388,7 @@ export class CentralSyncManager {
           this.store.models,
           getModelsForPull(this.store.models),
           previouslyUpToTick,
-          this.constructor.config,
+          config,
           syncLookupTick,
           debugObject,
         );
@@ -398,7 +406,7 @@ export class CentralSyncManager {
         await healFlaggedLookupRows(
           getModelsForPull(this.store.models),
           previouslyUpToTick,
-          this.constructor.config,
+          config,
           debugObject,
         );
 
@@ -451,6 +459,7 @@ export class CentralSyncManager {
     let transactionTimeout;
     try {
       const { models, sequelize } = this.store;
+      const config = await this.getConfig();
 
       const session = await this.connectToSession(sessionId);
 
@@ -483,7 +492,7 @@ export class CentralSyncManager {
         minSourceTick,
         maxSourceTick,
         tablesForFullResync,
-        useSyncLookup: this.constructor.config.sync.lookupTable.enabled,
+        useSyncLookup: config.sync.lookupTable.enabled,
       });
 
       const modelsToInclude = tablesToInclude
@@ -570,7 +579,7 @@ export class CentralSyncManager {
       // as the snapshot only contains read queries plus writes to the specific sync snapshot table
       // that it controls, there should be no concurrent update issues :)
       await repeatableReadTransaction(this.store.sequelize, async () => {
-        const { snapshotTransactionTimeoutMs } = this.constructor.config.sync;
+        const { snapshotTransactionTimeoutMs } = config.sync;
         if (snapshotTransactionTimeoutMs) {
           transactionTimeout = setTimeout(() => {
             throw new Error(`Snapshot for session ${sessionId} timed out`);
@@ -590,6 +599,7 @@ export class CentralSyncManager {
           // only the network scoping carries over; this snapshot is just for newly marked for
           // sync patients, so it deliberately drops the rest of the session config
           { sensitiveNetworkId },
+          config,
         );
 
         // get changes since the last successful sync for all other synced patients and independent
@@ -609,6 +619,7 @@ export class CentralSyncManager {
           facilityIds,
           deviceId,
           sessionConfig,
+          config,
         );
 
         // any tables for full resync from (used when mobile needs to wipe and resync tables as
@@ -625,6 +636,7 @@ export class CentralSyncManager {
             facilityIds,
             deviceId,
             sessionConfig,
+            config,
           );
         }
 

@@ -1,7 +1,8 @@
-import config from 'config';
 import express from 'express';
 import asyncHandler from 'express-async-handler';
-import { set } from 'es-toolkit/compat';
+import { omit, set } from 'es-toolkit/compat';
+import { log } from '@tamanu/shared/services/logging';
+import { getOptionalSettingSecret } from '@tamanu/shared/utils/crypto';
 
 import { buildErrorHandler } from '../../middleware/errorHandler';
 import { requireClientHeaders } from '../../middleware/requireClientHeaders';
@@ -37,15 +38,20 @@ export const routes = async ctx => {
   return router;
 };
 
+const getPassword = async settings => {
+  try {
+    return await getOptionalSettingSecret(settings, 'integrations.fijiVrs.password');
+  } catch (error) {
+    // An unreadable password fails VRS token requests; it must not stop the server booting.
+    log.error('fijiVrs: failed to read password', { error: error.message });
+    return undefined;
+  }
+};
+
 export const initAppContext = async ctx => {
-  // Behaviour knobs are settings; the connection details (host, username, password) are
-  // deployment wiring and stay in config.
-  const { host, username, password } = config.integrations.fijiVrs;
   const vrsConfig = {
-    host,
-    username,
-    password,
-    ...(await ctx.settings.get('integrations.fijiVrs')),
+    ...omit(await ctx.settings.get('integrations.fijiVrs'), ['password']),
+    password: await getPassword(ctx.settings),
   };
   const remote = new VRSRemote(ctx.store, vrsConfig);
   const actionHandler = new VRSActionHandler(ctx.store, remote, vrsConfig);

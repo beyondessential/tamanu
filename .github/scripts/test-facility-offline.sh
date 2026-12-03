@@ -9,6 +9,8 @@
 # (Commands will have different process group ids from the process for this shell script itself.)
 set -euxmo pipefail
 
+facility_sync_url='http://facility-test%40tamanu.io:facility-test@localhost:3000'
+
 # Create tamanu database and user for testing the facility server working offline
 test_facility_offline_setup_postgres() {
     createuser --superuser tamanu
@@ -79,17 +81,13 @@ EOF
 
 # Start the facility server, to initialise it.
 test_facility_offline_facility_start() {
-
+	export SYNC_URL="$facility_sync_url"
 	cat <<- EOF > packages/facility-server/config/local.json5
 	{
 	    "port": "4000",
 	    "serverFacilityIds": ["facility-test"],
-	    "sync": {
-	        "email": "facility-test@tamanu.io",
-	        "password": "facility-test",
-	        "enabled": true,
-	        "host": "http://localhost:3000"
-	    },
+	    // test.json5's sync credentials would otherwise be copied into facts on upgrade
+	    "sync": { "host": "", "email": "", "password": "" },
 	    "db": {
 	        "host": "localhost",
 	        "name": "facility",
@@ -117,26 +115,24 @@ test_facility_offline_stop_and_print() {
 }
 
 test_facility_offline_facility_start_again() {
+	export SYNC_URL="$facility_sync_url"
 	npm run --workspace @tamanu/facility-server start &
 	curl --retry 8 --retry-all-errors localhost:4000
 	kill -INT -$!
 }
 
-# A server whose very first boot is offline. Upgrading records the facilities the
-# config declares, so the boot check has them without asking central. Runs on its own
+# A server whose very first boot is offline. setupSync records the sync settings and
+# facilities, so the boot check has them without asking central. Runs on its own
 # database, since a server that has already booted against a live central holds the
 # same fact by another route and would pass either way.
 test_facility_offline_first_boot() {
+	export SYNC_URL="$facility_sync_url"
 	cat <<- EOF > packages/facility-server/config/local.json5
 	{
 	    "port": "4000",
 	    "serverFacilityIds": ["facility-test"],
-	    "sync": {
-	        "email": "facility-test@tamanu.io",
-	        "password": "facility-test",
-	        "enabled": true,
-	        "host": "http://localhost:3000"
-	    },
+	    // test.json5's sync credentials would otherwise be copied into facts on upgrade
+	    "sync": { "host": "", "email": "", "password": "" },
 	    "db": {
 	        "host": "localhost",
 	        "name": "facility_first_boot",
@@ -147,7 +143,8 @@ test_facility_offline_first_boot() {
 	}
 	EOF
 	npm run --workspace @tamanu/facility-server start upgrade
-	nohup npm run --workspace @tamanu/facility-server start > facility-first-boot.out 2>&1 &
+	npm run --workspace @tamanu/facility-server start setupSync
+	nohup env -u SYNC_URL npm run --workspace @tamanu/facility-server start > facility-first-boot.out 2>&1 &
 	local pid=$!
 	if ! curl --retry 8 --retry-all-errors localhost:4000; then
 		echo "=== facility-server failed its first boot offline, dumping logs ==="

@@ -307,8 +307,9 @@ describe('CentralSyncManager.getOutgoingChanges', () => {
 
     const centralSyncManager = await initializeCentralSyncManager({
       sync: {
+        // changelogRecords are asserted on the snapshot built from the models
         lookupTable: {
-          enabled: true,
+          enabled: false,
         },
         maxRecordsPerSnapshotChunk: DEFAULT_MAX_RECORDS_PER_SNAPSHOT_CHUNKS,
       },
@@ -394,8 +395,9 @@ describe('CentralSyncManager.getOutgoingChanges', () => {
 
     const centralSyncManager = await initializeCentralSyncManager({
       sync: {
+        // changelogRecords are asserted on the snapshot built from the models
         lookupTable: {
-          enabled: true,
+          enabled: false,
         },
         maxRecordsPerSnapshotChunk: DEFAULT_MAX_RECORDS_PER_SNAPSHOT_CHUNKS,
       },
