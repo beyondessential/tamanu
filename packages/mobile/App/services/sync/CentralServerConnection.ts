@@ -247,10 +247,6 @@ export class CentralServerConnection {
     }) as Promise<T>;
   }
 
-  async delete(path: string, query: Record<string, string | number>) {
-    return this.fetch(path, query, { method: 'DELETE' });
-  }
-
   async pollUntilTrue(endpoint: string): Promise<unknown> {
     // poll the provided endpoint until we get a valid response
     const waitTime = 1000; // retry once per second
