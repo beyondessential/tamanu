@@ -748,6 +748,31 @@
         <div class="group">
           <span class="required-tag">Required</span>
           <div class="upgrade-item">
+            <p class="name">Server encryption key</p>
+            <ul>
+              <li>
+                Make sure every server has its own encryption key configured before upgrading. A
+                server with no key, or using the development key that ships with Tamanu, will not
+                start, and the upgrade stops and says how to provide one.
+              </li>
+              <li>
+                Once a key is in place, the upgrade re-encrypts any secrets held under the
+                development key, and names any configuration values it cannot decrypt so they can be
+                re-encrypted.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Central authentication secrets</p>
+            <ul>
+              <li>
+                Confirm both of the central server's authentication secrets are set, each at least
+                16 characters and not a few characters repeated. Without them the central server
+                will not start.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
             <p class="name">Patient insurer</p>
             <ul>
               <li>
@@ -767,6 +792,45 @@
               </li>
               <li>
                 Insurer payments recorded before the upgrade are not matched to an insurance plan.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Form calculations</p>
+            <ul>
+              <li>
+                Calculated questions and results that use anything outside the supported set of
+                operations calculate no value after the upgrade. Review your forms' calculations,
+                and re-import any form whose import now fails.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Mobile sign-in</p>
+            <ul>
+              <li>
+                After upgrading, each user signs in to Tamanu Mobile online once before they can
+                sign in offline on that device.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Facility sync server</p>
+            <ul>
+              <li>
+                If anything outside a facility server's own host starts syncs on it, configure the
+                address its sync service listens on, as it otherwise accepts connections only from
+                the server itself.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Report authors</p>
+            <ul>
+              <li>
+                Creating or importing reports that read Tamanu's own tables, rather than the
+                reporting schema, needs permission to change the report schema. Give it to the roles
+                that maintain these reports.
               </li>
             </ul>
           </div>
@@ -894,6 +958,28 @@
               <li>
                 Allow extra time for the central server's upgrade, which adds an index to its change
                 log, usually its largest table.
+              </li>
+              <li>
+                After upgrading, confirm the central server and every facility server start, and
+                check the upgrade's output for configuration values it could not decrypt.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Form calculations</p>
+            <ul>
+              <li>
+                Open forms that use calculated questions, such as a BMI calculation, and confirm the
+                values still calculate.
+              </li>
+            </ul>
+          </div>
+          <div class="upgrade-item">
+            <p class="name">Mobile</p>
+            <ul>
+              <li>
+                Upgrade a Tamanu Mobile device, sign in online, then sign out and back in offline.
+                Record some data and sync, and confirm the records appear on Tamanu Desktop.
               </li>
             </ul>
           </div>
