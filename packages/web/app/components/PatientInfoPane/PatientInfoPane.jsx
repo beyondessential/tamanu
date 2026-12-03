@@ -261,8 +261,17 @@ const ListsSection = styled.div`
   flex: 1;
   gap: 16px;
   min-height: 0;
-  padding: 16px;
+  padding: 16px 12px 16px 16px;
   overflow: auto;
+  scrollbar-gutter: stable;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 2px;
+  }
 
   > * {
     flex-shrink: 0;
