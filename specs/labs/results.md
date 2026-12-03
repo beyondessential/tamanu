@@ -47,14 +47,15 @@ The patient's results table is filtered by a Test category field and a Test or p
 - With a test category picked and no tests or panels picked, the table shows the category's panels that the patient has a published lab request ordered under, and, as individual tests, the category's other tests the patient has results for that are not in any of those panels.
 - Once tests or panels are picked, the table shows only the picks, and a picked test category still scopes them.
 - Panels are listed first, alphabetically by name. Each panel is a shaded heading row with its tests indented beneath it, in the panel's configured order.
-- A panel shows every one of its tests the patient has results for, whether that test was ordered through the panel or on its own. With a test category picked, the table is scoped to that category throughout, so a panel shows only its tests in that category.
+- A panel shows every one of its tests the patient has results for, whether that test was ordered through the panel or on its own. A result ordered through a different panel shows under that panel, not this one. With a test category picked, the table is scoped to that category throughout, so a panel shows only its tests in that category.
 - Individual tests are listed after the panels, under a shaded "Individual tests" heading row, indented and alphabetical by name.
 - The heading rows show however few items there are: a single panel still sits under its heading, and individual tests still sit under "Individual tests" when there is no panel.
-- A test appears under every panel in the table that contains it.
-- A test picked on its own that is also in a picked panel shows only under the panel, regardless of which was picked first. It stays picked, and moves back under "Individual tests" if the panel is unpicked.
+- A test appears under every panel in the table that contains it and has a result for it to show.
+- A test picked on its own that is also in a picked panel shows only under the panel, regardless of which was picked first, unless it has a result ordered through a panel not in the table. It stays picked, and moves back under "Individual tests" if the panel is unpicked.
 - The "Individual tests" heading row shows only when at least one test sits under it.
 - The table lists each test with its unit and normal range, followed by one column per sample date.
 - A test with no result on a sample date shows "n/a" in that column.
+- Where one request holds a test under two panels, each panel shows its own result for that sample date, and anywhere both results fall in the same row, such as under "Individual tests", the cell shows both values.
 
 ## Displaying results in a lab request
 

@@ -507,6 +507,91 @@ patientRelations.get(
         ${cteSelectionClause}
       )
     GROUP BY record_id
+  ),
+  -- A request migrated from the single-panel structure holds one panel request and no per-test
+  -- attribution; its tests belong to that panel (as in the lab request's own results table).
+  inferred_panels AS (
+    SELECT
+      lab_test_panel_requests.lab_request_id,
+      MIN(lab_test_panel_requests.lab_test_panel_id) AS lab_test_panel_id
+    FROM lab_test_panel_requests
+    INNER JOIN lab_requests ON lab_requests.id = lab_test_panel_requests.lab_request_id
+    WHERE lab_requests.encounter_id IN (
+        SELECT id FROM encounters WHERE patient_id = :patientId AND deleted_at IS NULL
+      )
+      AND lab_requests.deleted_at IS NULL
+      AND lab_test_panel_requests.deleted_at IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM lab_tests
+        WHERE lab_tests.lab_request_id = lab_test_panel_requests.lab_request_id
+          AND lab_tests.lab_test_panel_request_id IS NOT NULL
+          AND lab_tests.deleted_at IS NULL
+      )
+    GROUP BY lab_test_panel_requests.lab_request_id
+    HAVING COUNT(*) = 1
+  ),
+  -- One request can hold the same test type under two panels, so a sample time can carry several
+  -- results for a test type. Keep each, tagged with the panel it was ordered under (null when it
+  -- was ordered on its own), for the frontend to place under the right panel.
+  results_by_sample_time AS (
+    SELECT
+      lab_tests.lab_test_type_id,
+      lab_requests.sample_time,
+      JSONB_AGG(
+        JSONB_BUILD_OBJECT(
+          'result', lab_tests.result,
+          'id', lab_tests.id,
+          'panelId', COALESCE(attributed_panels.lab_test_panel_id, inferred_panels.lab_test_panel_id),
+          'isEdited', COALESCE(edited_tests.is_edited, FALSE),
+          'referenceRangeMin', lab_tests.reference_range_min,
+          'referenceRangeMax', lab_tests.reference_range_max,
+          'referenceRangeText', lab_tests.reference_range_text
+        )
+        ORDER BY COALESCE(attributed_panels.lab_test_panel_id, inferred_panels.lab_test_panel_id) NULLS FIRST, lab_tests.id
+      ) AS results
+    FROM
+      lab_tests
+    INNER JOIN
+      lab_requests
+    ON
+      lab_tests.lab_request_id = lab_requests.id
+    INNER JOIN
+      lab_test_types
+    ON
+      lab_tests.lab_test_type_id = lab_test_types.id
+    LEFT JOIN
+      lab_test_panel_requests AS attributed_panels
+    ON
+      attributed_panels.id = lab_tests.lab_test_panel_request_id
+      AND attributed_panels.deleted_at IS NULL
+    LEFT JOIN
+      inferred_panels
+    ON
+      inferred_panels.lab_request_id = lab_tests.lab_request_id
+    LEFT JOIN
+      edited_tests
+    ON
+      edited_tests.record_id = lab_tests.id::text
+    WHERE
+    lab_requests.encounter_id IN (
+        SELECT id
+        FROM
+          encounters
+        WHERE
+          patient_id = :patientId
+          AND deleted_at IS NULL
+      )
+    AND lab_requests.status = :status
+    AND lab_requests.sample_time IS NOT NULL
+    AND lab_requests.deleted_at IS NULL
+    AND lab_tests.deleted_at IS NULL
+    AND CASE WHEN :canListSensitive IS TRUE
+      THEN TRUE
+      ELSE lab_test_types.is_sensitive IS FALSE
+      END
+    ${selectionClause}
+    GROUP BY
+      lab_tests.lab_test_type_id, lab_requests.sample_time
   )
   SELECT
     reference_data.name AS test_category,
@@ -526,51 +611,18 @@ patientRelations.get(
       )
     ) AS normal_ranges,
     JSONB_OBJECT_AGG(
-      lab_requests.sample_time, JSONB_BUILD_OBJECT(
-        'result', lab_tests.result,
-        'id', lab_tests.id,
-        'isEdited', COALESCE(edited_tests.is_edited, FALSE),
-        'referenceRangeMin', lab_tests.reference_range_min,
-        'referenceRangeMax', lab_tests.reference_range_max,
-        'referenceRangeText', lab_tests.reference_range_text
-      )
+      results_by_sample_time.sample_time, results_by_sample_time.results
     ) AS results
   FROM
-    lab_tests
-  INNER JOIN
-    lab_requests
-  ON
-    lab_tests.lab_request_id = lab_requests.id
+    results_by_sample_time
   INNER JOIN
     lab_test_types
   ON
-    lab_tests.lab_test_type_id = lab_test_types.id
+    results_by_sample_time.lab_test_type_id = lab_test_types.id
   INNER JOIN
     reference_data
   ON
     lab_test_types.lab_test_category_id = reference_data.id
-  LEFT JOIN
-    edited_tests
-  ON
-    edited_tests.record_id = lab_tests.id::text
-  WHERE
-  encounter_id IN (
-      SELECT id
-      FROM
-        encounters
-      WHERE
-        patient_id = :patientId
-        AND deleted_at IS NULL
-    )
-  AND lab_requests.status = :status
-  AND lab_requests.sample_time IS NOT NULL
-  AND lab_requests.deleted_at IS NULL
-  AND lab_tests.deleted_at IS NULL
-  AND CASE WHEN :canListSensitive IS TRUE
-    THEN TRUE
-    ELSE lab_test_types.is_sensitive IS FALSE
-    END
-  ${selectionClause}
   GROUP BY
     test_category, test_type, test_options, test_type_id
   ORDER BY
@@ -586,12 +638,26 @@ patientRelations.get(
     const formattedData = results.map(x => renameObjectKeys(x.forResponse()));
 
     // Group metadata for the picked panels: each panel, A–Z, with its member tests (in configured
-    // order) that the patient actually has results for. The frontend renders a heading row per
-    // group and the "Individual tests" group from the testIds it picked.
-    const presentTypeIds = new Set(formattedData.map(row => row.testTypeId));
+    // order) that have a result the panel shows: one ordered through that panel, or on its own.
+    // The frontend renders a heading row per group and the "Individual tests" group from the
+    // testIds it picked.
+    const panelIdsByTypeId = new Map(
+      formattedData.map(row => [
+        row.testTypeId,
+        new Set(
+          Object.values(row.results)
+            .flat()
+            .map(result => result.panelId),
+        ),
+      ]),
+    );
+    const panelShowsResults = (panelId, testTypeId) => {
+      const resultPanelIds = panelIdsByTypeId.get(testTypeId);
+      return Boolean(resultPanelIds?.has(panelId) || resultPanelIds?.has(null));
+    };
     const groupsById = new Map();
     for (const member of panelMembers) {
-      if (!presentTypeIds.has(member.test_type_id)) continue;
+      if (!panelShowsResults(member.panel_id, member.test_type_id)) continue;
       if (!groupsById.has(member.panel_id)) {
         groupsById.set(member.panel_id, {
           id: member.panel_id,

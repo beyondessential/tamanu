@@ -927,7 +927,7 @@ describe('Patient relations', () => {
       expect(response).toHaveSucceeded();
       expect(response.body.count).toEqual(labTestTypes.length);
       response.body.data.forEach(testResults => {
-        Object.values(testResults.results).forEach(res =>
+        Object.values(testResults.results).flat().forEach(res =>
           expect(publishedLabTests).toContain(res.id),
         );
       });
@@ -940,7 +940,7 @@ describe('Patient relations', () => {
       expect(response).toHaveSucceeded();
       expect(response.body.count).toEqual(labTestTypes.length);
       response.body.data.forEach(testResults => {
-        Object.values(testResults.results).forEach(res =>
+        Object.values(testResults.results).flat().forEach(res =>
           expect(unpublishedLabTests).toContain(res.id),
         );
       });
@@ -1275,6 +1275,144 @@ describe('Patient relations', () => {
       );
     });
 
+    describe('a test type shared by two panels on one request', () => {
+      const createPanel = async (categoryId, testTypeIds) => {
+        const panel = await models.LabTestPanel.create({ ...fake(models.LabTestPanel), categoryId });
+        await Promise.all(
+          testTypeIds.map((labTestTypeId, order) =>
+            models.LabTestPanelLabTestTypes.create({
+              labTestPanelId: panel.id,
+              labTestTypeId,
+              order,
+            }),
+          ),
+        );
+        return panel;
+      };
+
+      const setUp = async () => {
+        const encounter = await models.Encounter.create({
+          ...(await createDummyEncounter(models)),
+          patientId: labTestsPatient.id,
+        });
+        const category = await randomReferenceData(models, 'labTestCategory');
+        const [sharedType, otherType] = await createLabTestTypes(models, category.id);
+        const firstPanel = await createPanel(category.id, [sharedType.id, otherType.id]);
+        const secondPanel = await createPanel(category.id, [sharedType.id]);
+        const labRequest = await models.LabRequest.createWithTests(
+          await randomLabRequest(models, {
+            patientId: labTestsPatient.id,
+            encounterId: encounter.id,
+            categoryId: category.id,
+            labTestTypeIds: [],
+            panels: [
+              { labTestPanelId: firstPanel.id, labTestTypeIds: [sharedType.id, otherType.id] },
+              { labTestPanelId: secondPanel.id, labTestTypeIds: [sharedType.id] },
+            ],
+            status: LAB_REQUEST_STATUSES.PUBLISHED,
+            sampleTime: randomDate(),
+          }),
+        );
+        const panelRequests = await models.LabTestPanelRequest.findAll({
+          where: { labRequestId: labRequest.id },
+        });
+        const panelIdByPanelRequestId = new Map(
+          panelRequests.map(panelRequest => [panelRequest.id, panelRequest.labTestPanelId]),
+        );
+        const sharedTests = await models.LabTest.findAll({
+          where: { labRequestId: labRequest.id, labTestTypeId: sharedType.id },
+        });
+        const resultByPanelId = {};
+        for (const [index, test] of sharedTests.entries()) {
+          const result = `${(index + 1) * 11}`;
+          await test.update({ result });
+          resultByPanelId[panelIdByPanelRequestId.get(test.labTestPanelRequestId)] = result;
+        }
+        return { category, sharedType, firstPanel, secondPanel, resultByPanelId };
+      };
+
+      it('returns both results at the sample time, each tagged with its panel', async () => {
+        const { sharedType, firstPanel, secondPanel, resultByPanelId } = await setUp();
+
+        const response = await app
+          .get(`/api/patient/${labTestsPatient.id}/labTestResults`)
+          .query({ panelIds: [firstPanel.id, secondPanel.id] });
+        expect(response).toHaveSucceeded();
+
+        const sharedRow = response.body.data.find(row => row.testTypeId === sharedType.id);
+        const resultsAtSampleTime = Object.values(sharedRow.results);
+        expect(resultsAtSampleTime).toHaveLength(1);
+        expect(
+          Object.fromEntries(resultsAtSampleTime[0].map(result => [result.panelId, result.result])),
+        ).toEqual(resultByPanelId);
+        expect(resultByPanelId[firstPanel.id]).not.toEqual(resultByPanelId[secondPanel.id]);
+      });
+
+      it('lists the shared test under both panels', async () => {
+        const { category, sharedType, firstPanel, secondPanel } = await setUp();
+
+        const response = await app.get(
+          `/api/patient/${labTestsPatient.id}/labTestResults?categoryId=${category.id}`,
+        );
+        expect(response).toHaveSucceeded();
+
+        for (const panel of [firstPanel, secondPanel]) {
+          const group = response.body.groups.find(({ id }) => id === panel.id);
+          expect(group.testTypeIds).toContain(sharedType.id);
+        }
+      });
+
+      it('leaves a panel out of the groups when its member has results only through another panel', async () => {
+        const { sharedType, firstPanel } = await setUp();
+        const unorderedPanel = await createPanel(sharedType.labTestCategoryId, [sharedType.id]);
+
+        const response = await app
+          .get(`/api/patient/${labTestsPatient.id}/labTestResults`)
+          .query({ panelIds: [firstPanel.id, unorderedPanel.id] });
+        expect(response).toHaveSucceeded();
+
+        expect(response.body.groups.map(({ id }) => id)).toEqual([firstPanel.id]);
+      });
+    });
+
+    it('attributes the tests of a historical single-panel request to that panel', async () => {
+      const encounter = await models.Encounter.create({
+        ...(await createDummyEncounter(models)),
+        patientId: labTestsPatient.id,
+      });
+      const category = await randomReferenceData(models, 'labTestCategory');
+      const [testType] = await createLabTestTypes(models, category.id);
+      const panel = await models.LabTestPanel.create({
+        ...fake(models.LabTestPanel),
+        categoryId: category.id,
+      });
+      const labRequest = await models.LabRequest.create(
+        await randomLabRequest(models, {
+          patientId: labTestsPatient.id,
+          encounterId: encounter.id,
+          labTestCategoryId: category.id,
+          status: LAB_REQUEST_STATUSES.PUBLISHED,
+          sampleTime: randomDate(),
+        }),
+      );
+      await models.LabTestPanelRequest.create({
+        encounterId: encounter.id,
+        labTestPanelId: panel.id,
+        labRequestId: labRequest.id,
+      });
+      await models.LabTest.create({ labRequestId: labRequest.id, labTestTypeId: testType.id });
+
+      const response = await app
+        .get(`/api/patient/${labTestsPatient.id}/labTestResults`)
+        .query({ testIds: [testType.id] });
+      expect(response).toHaveSucceeded();
+
+      const [row] = response.body.data;
+      expect(Object.values(row.results).flat()).toEqual([
+        expect.objectContaining({ panelId: panel.id }),
+      ]);
+    });
+
     it('excludes results from a soft-deleted encounter', async () => {
       const encounter = await models.Encounter.create({
         ...(await createDummyEncounter(models)),
@@ -1330,7 +1468,7 @@ describe('Patient relations', () => {
       expect(response).toHaveSucceeded();
       const test = response.body.data.find(row => row.testTypeId === testType.id);
       expect(test).toBeDefined();
-      expect(Object.values(test.results).some(cell => cell.isEdited === true)).toBe(true);
+      expect(Object.values(test.results).flat().some(cell => cell.isEdited === true)).toBe(true);
     });
 
     it('does not mark a result as edited when its result and secondary result were each filled once', async () => {
@@ -1360,7 +1498,7 @@ describe('Patient relations', () => {
       expect(response).toHaveSucceeded();
       const test = response.body.data.find(row => row.testTypeId === testType.id);
       expect(test).toBeDefined();
-      expect(Object.values(test.results).every(cell => cell.isEdited === false)).toBe(true);
+      expect(Object.values(test.results).flat().every(cell => cell.isEdited === false)).toBe(true);
     });
 
     it('returns results for a large selection of test ids, past the qs array limit', async () => {

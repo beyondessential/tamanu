@@ -16,6 +16,7 @@ import { BodyText } from '../../components';
 import { DateHeadCell, RangeValidatedCell } from '../../components/FormattedTableCell';
 import { Table } from '../../components/Table';
 import { Colors } from '../../constants/styles';
+import { useExport } from '../../contexts/ExportContext';
 import { LabTestResultModal } from './LabTestResultModal';
 
 const INDIVIDUAL_GROUP_ID = '__individual__';
@@ -97,6 +98,39 @@ const StyledButton = styled(Button)`
   }
 `;
 
+const filterResultsByPanel = (resultsBySampleTime = {}, panelId) =>
+  Object.fromEntries(
+    Object.entries(resultsBySampleTime)
+      .map(([sampleTime, results]) => [
+        sampleTime,
+        results.filter(result => result.panelId == null || result.panelId === panelId),
+      ])
+      .filter(([, results]) => results.length > 0),
+  );
+
+const ResultStackContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+`;
+
+// The export reads a cell's text without layout, so stacked values need a visible separator there.
+const ResultStack = ({ children }) => {
+  const { isExporting } = useExport();
+  const items = React.Children.toArray(children);
+  if (!isExporting) return <ResultStackContainer>{items}</ResultStackContainer>;
+  return (
+    <span>
+      {items.map((item, index) => (
+        <React.Fragment key={item.key}>
+          {index > 0 && ', '}
+          {item}
+        </React.Fragment>
+      ))}
+    </span>
+  );
+};
+
 const ResultsExportButton = ({ onClick }) => (
   <OutlinedButton
     onClick={onClick}
@@ -119,24 +153,30 @@ export const PatientLabTestsTable = React.memo(
       }
     };
     const showEditedEntryLegend = labTests.some(test =>
-      Object.values(test.results ?? {}).some(result => result.isEdited === true),
+      Object.values(test.results ?? {})
+        .flat()
+        .some(result => result.isEdited === true),
     );
 
     // Panels first (the backend returns them A–Z), each with its member tests in configured order;
-    // then every other displayed test, A–Z, under an "Individual tests" heading. A test that sits
-    // under a panel is not repeated as an individual test (R11).
+    // then every other displayed test, A–Z, under an "Individual tests" heading. Under a panel, a
+    // test shows the results ordered through that panel or on its own, not those ordered through
+    // another panel. A test sits under "Individual tests" only while it has a result no panel shows.
     const { rows, hasRows } = useMemo(() => {
       const byTypeId = new Map(labTests.map(test => [test.testTypeId, test]));
       const displayRows = [];
-      const groupedTypeIds = new Set();
+      const panelIdsByTypeId = new Map();
 
       for (const group of groups) {
         for (const testTypeId of group.testTypeIds) {
           const test = byTypeId.get(testTypeId);
           if (!test) continue;
-          groupedTypeIds.add(testTypeId);
+          const results = filterResultsByPanel(test.results, group.id);
+          if (!panelIdsByTypeId.has(testTypeId)) panelIdsByTypeId.set(testTypeId, new Set());
+          panelIdsByTypeId.get(testTypeId).add(group.id);
           displayRows.push({
             ...test,
+            results,
             rowKey: `${group.id}:${testTypeId}`,
             groupId: group.id,
             groupName: group.name,
@@ -145,8 +185,15 @@ export const PatientLabTestsTable = React.memo(
         }
       }
 
+      const hasResultNoPanelShows = test => {
+        const shownPanelIds = panelIdsByTypeId.get(test.testTypeId);
+        if (!shownPanelIds) return true;
+        return Object.values(test.results ?? {})
+          .flat()
+          .some(result => result.panelId != null && !shownPanelIds.has(result.panelId));
+      };
       const individualTests = labTests
-        .filter(test => !groupedTypeIds.has(test.testTypeId))
+        .filter(hasResultNoPanelShows)
         .sort((a, b) => (a.testType ?? '').localeCompare(b.testType ?? ''));
       for (const test of individualTests) {
         displayRows.push({
@@ -186,7 +233,7 @@ export const PatientLabTestsTable = React.memo(
 
     const allDates = isLoading
       ? []
-      : Object.keys(Object.assign({}, ...labTests.map(test => test.results ?? {})));
+      : [...new Set(rows.flatMap(row => Object.keys(row.results ?? {})))];
 
     const columns = [
       {
@@ -240,42 +287,49 @@ export const PatientLabTestsTable = React.memo(
           sortable: false,
           key: date,
           accessor: row => {
-            const cellData = row.results[date];
-            if (cellData) {
-              const isEdited = cellData.isEdited === true;
+            const cellResults = row.results[date];
+            if (cellResults?.length) {
               return (
-                <StyledButton
-                  onClick={() => openModal(cellData.id)}
-                  data-testid={`styledbutton-d5us-${index}`}
-                >
-                  {row.testOptions ? (
-                    <>
-                      <TranslatedOption
-                        value={cellData.result}
-                        referenceDataId={row.testTypeId}
-                        referenceDataCategory="labTestType"
-                      />
-                      {isEdited && '*'}
-                    </>
-                  ) : (
-                    <RangeValidatedCell
-                      value={cellData.result}
-                      config={{ unit: row.unit, rounding: null }}
-                      validationCriteria={getLabTestValidationCriteriaFromNormalRanges({
-                        normalRanges: row.normalRanges,
-                        rangeText: row.rangeText,
-                        labTest: {
-                          referenceRangeMin: cellData.referenceRangeMin,
-                          referenceRangeMax: cellData.referenceRangeMax,
-                          referenceRangeText: cellData.referenceRangeText,
-                        },
-                        sex: patient?.sex,
-                      })}
-                      isEdited={isEdited}
-                      data-testid={`rangevalidatedcell-ebuf-${index}`}
-                    />
-                  )}
-                </StyledButton>
+                <ResultStack>
+                  {cellResults.map(cellData => {
+                    const isEdited = cellData.isEdited === true;
+                    return (
+                      <StyledButton
+                        key={cellData.id}
+                        onClick={() => openModal(cellData.id)}
+                        data-testid={`styledbutton-d5us-${index}`}
+                      >
+                        {row.testOptions ? (
+                          <>
+                            <TranslatedOption
+                              value={cellData.result}
+                              referenceDataId={row.testTypeId}
+                              referenceDataCategory="labTestType"
+                            />
+                            {isEdited && '*'}
+                          </>
+                        ) : (
+                          <RangeValidatedCell
+                            value={cellData.result}
+                            config={{ unit: row.unit, rounding: null }}
+                            validationCriteria={getLabTestValidationCriteriaFromNormalRanges({
+                              normalRanges: row.normalRanges,
+                              rangeText: row.rangeText,
+                              labTest: {
+                                referenceRangeMin: cellData.referenceRangeMin,
+                                referenceRangeMax: cellData.referenceRangeMax,
+                                referenceRangeText: cellData.referenceRangeText,
+                              },
+                              sex: patient?.sex,
+                            })}
+                            isEdited={isEdited}
+                            data-testid={`rangevalidatedcell-ebuf-${index}`}
+                          />
+                        )}
+                      </StyledButton>
+                    );
+                  })}
+                </ResultStack>
               );
             }
 

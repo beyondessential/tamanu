@@ -185,3 +185,59 @@ describe('PatientLabTestsTable grouping', () => {
     expect(getRowGroupHeader(data[2], data[1]).props.fallback).toBe('Individual tests');
   });
 });
+
+describe('PatientLabTestsTable with a test type shared by two panels', () => {
+  const sampleTime = '2026-12-01 09:00:00';
+  const earlierSampleTime = '2026-11-01 09:00:00';
+  const result = (id, value, panelId) => ({ id, result: value, panelId, isEdited: false });
+  const sharedTest = {
+    ...makeTest('bun', 'BUN'),
+    results: {
+      [sampleTime]: [result('lt-bmp', '11', 'bmp'), result('lt-hd', '22', 'hd')],
+      [earlierSampleTime]: [result('lt-loose', '15', null)],
+    },
+  };
+  const panelGroups = [
+    { id: 'bmp', name: 'Basic metabolic panel', testTypeIds: ['bun'] },
+    { id: 'hd', name: 'Hemodialysis post', testTypeIds: ['bun'] },
+  ];
+  const resultIdsByRow = () =>
+    Object.fromEntries(
+      capturedTableProps.data.map(row => [
+        row.rowKey,
+        Object.values(row.results)
+          .flat()
+          .map(({ id }) => id)
+          .sort(),
+      ]),
+    );
+
+  it("shows each panel its own result and the individually ordered one, not the other panel's", () => {
+    renderTable({ sex: 'male' }, [sharedTest], { groups: panelGroups });
+
+    expect(resultIdsByRow()).toEqual({
+      'bmp:bun': ['lt-bmp', 'lt-loose'],
+      'hd:bun': ['lt-hd', 'lt-loose'],
+    });
+  });
+
+  it('shows the test as individual when a result was ordered through a panel not in the table', () => {
+    renderTable({ sex: 'male' }, [sharedTest], { groups: [panelGroups[0]] });
+
+    expect(resultIdsByRow()).toEqual({
+      'bmp:bun': ['lt-bmp', 'lt-loose'],
+      '__individual__:bun': ['lt-bmp', 'lt-hd', 'lt-loose'],
+    });
+  });
+
+  it('stacks both results in one cell under "Individual tests"', () => {
+    renderTable({ sex: 'male' }, [sharedTest], { groups: [] });
+    const dateColumn = capturedTableProps.columns.find(column => column.key === sampleTime);
+    const [individualRow] = capturedTableProps.data;
+
+    const { container } = renderElementWithTranslatedText(dateColumn.accessor(individualRow));
+
+    expect(container.textContent).toContain('11');
+    expect(container.textContent).toContain('22');
+  });
+});
