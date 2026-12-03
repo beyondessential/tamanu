@@ -283,10 +283,8 @@
           Tamanu&nbsp;v2.69 also carries the work of v2.68, which was not released separately. It
           introduces syndromic surveillance with a new 'Diagnosis' tab on encounters, a redesigned
           Patient Portal where patients keep their own details up to date, receipt printing for
-          invoices, and a 'Recently discharged patients' view. It also tightens security across the
-          servers, which changes what each server needs configured before it will start. Custom
-          reports that read insurer payments, the patient's insurer or the sensitive datasets need
-          updating.
+          invoices, and a 'Recently discharged patients' view. Custom reports that read insurer
+          payments, the patient's insurer or the sensitive datasets need updating.
         </p>
       </div>
 
@@ -449,13 +447,6 @@
               answers before moving on, and warn before discarding unsubmitted answers.
             </li>
           </ul>
-          <p class="label">Security considerations</p>
-          <p>
-            A patient can only view and edit their own record, and the server enforces the same
-            rules as the portal, refusing changes to hidden fields and to anything outside the
-            editable details. A form can only be opened by the patient it was sent to while it is
-            outstanding, and its response is always recorded against that patient.
-          </p>
           <div class="docs">
             <p class="label">Supporting documentation</p>
             <ul>
@@ -568,8 +559,7 @@
               <strong>Experimental AI</strong> - AI features that send patient data to an external
               model are grouped under 'Experimental AI' in settings, where only full administrators
               can change them. The AI form builder has its own switch and model. Existing AI
-              settings are carried across. AI summaries leave out sensitive lab tests and sensitive
-              medications, whoever generates them.
+              settings are carried across.
             </li>
             <li>
               <strong>Setting up a facility server</strong> - A new facility server shows its
@@ -587,51 +577,6 @@
               records get identifiers that are the same on every server, so an integration sees one
               identifier for a record wherever it reads it. Resources that already exist keep their
               identifiers.
-            </li>
-          </ul>
-        </div>
-        <div class="group">
-          <p class="platform">Security hardening</p>
-          <ul>
-            <li>
-              <strong>Server encryption key</strong> - Each server must have its own encryption key.
-              A deployment refuses the development key that ships with Tamanu and does not start
-              without a key of its own. The upgrade re-encrypts secrets held under the development
-              key once the server has its own.
-            </li>
-            <li>
-              <strong>Central authentication secrets</strong> - The central server does not start
-              unless both its authentication secrets are set, each at least 16 characters and not a
-              few characters repeated.
-            </li>
-            <li>
-              <strong>Live updates</strong> - Connections that carry live updates to Tamanu Desktop
-              and Tamanu Mobile need a valid sign-in and end when it expires, and updates reach only
-              the users and facilities they concern.
-            </li>
-            <li>
-              <strong>Facility sync server</strong> - A facility server's internal sync service
-              accepts connections only from the server itself, unless configured otherwise.
-            </li>
-            <li>
-              <strong>Reports</strong> - A report's query is checked when a version is saved,
-              without running it, and must be a single statement. Creating or importing a report
-              that reads Tamanu's own tables, rather than the reporting schema, needs permission to
-              change the report schema.
-            </li>
-            <li>
-              <strong>Form calculations</strong> - Calculated questions and results use a fixed set
-              of arithmetic, comparisons, conditions and maths functions. Importing a form rejects a
-              calculation outside that set and names the part it does not support.
-            </li>
-            <li>
-              <strong>Uploads</strong> - Uploaded files are limited to 50 MB, and attachments to
-              their existing smaller limit.
-            </li>
-            <li>
-              <strong>Mobile sign-in</strong> - Tamanu Mobile keeps each user's permissions
-              separately, so offline sign-in uses the permissions from that user's own last online
-              sign-in.
             </li>
           </ul>
         </div>
@@ -841,31 +786,6 @@
         <div class="group">
           <span class="required-tag">Required</span>
           <div class="upgrade-item">
-            <p class="name">Server encryption key</p>
-            <ul>
-              <li>
-                Make sure every server has its own encryption key configured before upgrading. A
-                server with no key, or using the development key that ships with Tamanu, will not
-                start, and the upgrade stops and says how to provide one.
-              </li>
-              <li>
-                Once a key is in place, the upgrade re-encrypts any secrets held under the
-                development key, and names any configuration values it cannot decrypt so they can be
-                re-encrypted.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Central authentication secrets</p>
-            <ul>
-              <li>
-                Confirm both of the central server's authentication secrets are set, each at least
-                16 characters and not a few characters repeated. Without them the central server
-                will not start.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
             <p class="name">Patient insurer</p>
             <ul>
               <li>
@@ -885,45 +805,6 @@
               </li>
               <li>
                 Insurer payments recorded before the upgrade are not matched to an insurance plan.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Form calculations</p>
-            <ul>
-              <li>
-                Calculated questions and results that use anything outside the supported set of
-                operations calculate no value after the upgrade. Review your forms' calculations,
-                and re-import any form whose import now fails.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Mobile sign-in</p>
-            <ul>
-              <li>
-                After upgrading, each user signs in to Tamanu Mobile online once before they can
-                sign in offline on that device.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Facility sync server</p>
-            <ul>
-              <li>
-                If anything outside a facility server's own host starts syncs on it, configure the
-                address its sync service listens on, as it otherwise accepts connections only from
-                the server itself.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Report authors</p>
-            <ul>
-              <li>
-                Creating or importing reports that read Tamanu's own tables, rather than the
-                reporting schema, needs permission to change the report schema. Give it to the roles
-                that maintain these reports.
               </li>
             </ul>
           </div>
@@ -1051,28 +932,6 @@
               <li>
                 Allow extra time for the central server's upgrade, which adds an index to its change
                 log, usually its largest table.
-              </li>
-              <li>
-                After upgrading, confirm the central server and every facility server start, and
-                check the upgrade's output for configuration values it could not decrypt.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Form calculations</p>
-            <ul>
-              <li>
-                Open forms that use calculated questions, such as a BMI calculation, and confirm the
-                values still calculate.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Mobile</p>
-            <ul>
-              <li>
-                Upgrade a Tamanu Mobile device, sign in online, then sign out and back in offline.
-                Record some data and sync, and confirm the records appear on Tamanu Desktop.
               </li>
             </ul>
           </div>
