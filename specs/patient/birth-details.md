@@ -22,6 +22,7 @@ The details of a newborn's birth, recorded when a birth is registered and held o
 - [ ] Head circumference is optional unless an administrator makes it mandatory
 - [ ] A recorded head circumference is saved with the patient's birth details and shown when the patient's details are opened
 - [ ] A recorded head circumference syncs with the rest of the patient's birth details, so it is available at every facility the patient's record reaches
+- [ ] The birth notification keeps its own fixed selection of birth details, which does not include head circumference
 
 ## Configuration
 
