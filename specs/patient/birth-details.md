@@ -28,3 +28,5 @@ The details of a newborn's birth, recorded when a birth is registered and held o
 - [ ] An administrator can hide any birth details field, which then does not appear on the register birth modal or the patient's details
 - [ ] An administrator can make any birth details field mandatory, which requires it to be filled in before a birth can be registered
 - [ ] Each field's label is translatable
+
+
