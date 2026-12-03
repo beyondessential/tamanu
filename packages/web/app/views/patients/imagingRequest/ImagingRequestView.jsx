@@ -1,5 +1,5 @@
 import { pick } from 'es-toolkit/compat';
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import styled from 'styled-components';
 import * as yup from 'yup';
@@ -276,6 +276,17 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
   const isCancelled = imagingRequest.status === IMAGING_REQUEST_STATUS_TYPES.CANCELLED;
   const getCanAddResult = values => values.status === IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
 
+  // Stable between renders: enableReinitialize resets the form whenever these change
+  const initialValues = useMemo(
+    () => ({
+      ...imagingRequest,
+      newResult: {
+        completedAt: getCurrentDateTime(),
+      },
+    }),
+    [imagingRequest, getCurrentDateTime],
+  );
+
   return (
     <Form
       // Only submit specific fields for update
@@ -296,12 +307,7 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
       enableReinitialize
       initialStatus={{}}
       formType={FORM_TYPES.EDIT_FORM}
-      initialValues={{
-        ...imagingRequest,
-        newResult: {
-          completedAt: getCurrentDateTime(),
-        },
-      }}
+      initialValues={initialValues}
       validationSchema={yup.object().shape({
         status: yup
           .string()
@@ -317,7 +323,11 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
           const isBeingCompleted =
             value === IMAGING_REQUEST_STATUS_TYPES.COMPLETED &&
             values.status !== IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
-          if (isBeingCompleted && !values.newResult.completedById) {
+          if (!isBeingCompleted) return;
+
+          setFieldValue('newResult.completedAt', getCurrentDateTime());
+          // Only when empty, so a clinician already chosen is never overwritten
+          if (!values.newResult.completedById) {
             setFieldValue('newResult.completedById', currentUser.id);
           }
         };
