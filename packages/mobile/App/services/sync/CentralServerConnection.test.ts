@@ -90,6 +90,27 @@ describe('CentralServerConnection', () => {
         { method: 'DELETE', ...retryThroughNetworkDrops },
       );
     });
+
+    it('counts the session as ended when a retry finds an earlier attempt already ended it', async () => {
+      mockAxiosRequest.mockRejectedValueOnce(networkError()).mockRejectedValueOnce({
+        response: { status: 410, data: { status: 410, type: ERROR_TYPE.GONE, title: 'Gone' } },
+      });
+      await expect(centralServerConnection.endSyncSession(mockSessionId)).resolves.toBeUndefined();
+      expect(mockAxiosRequest).toHaveBeenCalledTimes(2);
+    });
+
+    it('still fails when central rejects ending the session for another reason', async () => {
+      mockAxiosRequest.mockRejectedValueOnce({
+        response: {
+          status: 404,
+          data: { status: 404, type: ERROR_TYPE.NOT_FOUND, title: 'Not found' },
+        },
+      });
+      await expect(centralServerConnection.endSyncSession(mockSessionId)).rejects.toMatchObject({
+        type: ERROR_TYPE.NOT_FOUND,
+      });
+      expect(mockAxiosRequest).toHaveBeenCalledTimes(1);
+    });
   });
   describe('startSyncSession', () => {
     it('should call post with correct parameters', async () => {

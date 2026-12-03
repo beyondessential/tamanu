@@ -310,13 +310,27 @@ export class CentralServerConnection {
     return { sessionId, startedAtTick };
   }
 
-  async endSyncSession(sessionId: string) {
-    return this.fetch(
-      `sync/${sessionId}`,
-      {},
-      // safe to repeat: central rejects ending a session that has already ended
-      { method: 'DELETE', backoff: this.retryThroughNetworkDrops },
-    );
+  async endSyncSession(sessionId: string): Promise<void> {
+    try {
+      // safe to repeat: ending a session twice changes nothing on central, which answers the
+      // repeat with 410 Gone
+      await this.fetch(
+        `sync/${sessionId}`,
+        {},
+        { method: 'DELETE', backoff: this.retryThroughNetworkDrops },
+      );
+    } catch (error) {
+      // An earlier attempt ended the session but its response was lost. Central only answers Gone
+      // for a session that ended cleanly, which only this request does: one that ended with an
+      // error is reported as that error instead
+      if (error instanceof Problem && error.type === ERROR_TYPE.GONE) {
+        console.warn(
+          `CentralServerConnection.endSyncSession(): Session ${sessionId} had already ended`,
+        );
+        return;
+      }
+      throw error;
+    }
   }
 
   async markSessionErrored(sessionId: string, error: string): Promise<unknown> {
