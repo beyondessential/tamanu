@@ -70,7 +70,7 @@ const diagnoseProblem = (err: AxiosError, isLogin: boolean): Error => {
     return new CentralWakingError();
   }
 
-  const problem = Problem.fromJSON(err.response.data || {});
+  const problem = Problem.fromJSON(err.response.data ?? {});
 
   if (!problem) {
     // React Native's XHR has no statusText, so describe the failure from axios instead
