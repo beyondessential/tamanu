@@ -18,7 +18,7 @@ The details of a newborn's birth, recorded when a birth is registered and held o
 ## Head circumference
 
 - [ ] Head circumference (cm) is the newborn's head circumference in centimetres, entered as a number
-- [ ] Any positive number is accepted 0 to 99, decimals included
+- [ ] Any positive number is accepted from 0, decimals included
 - [ ] Head circumference is optional unless an administrator makes it mandatory
 - [ ] A recorded head circumference is saved with the patient's birth details and shown when the patient's details are opened
 - [ ] A recorded head circumference syncs with the rest of the patient's birth details, so it is available at every facility the patient's record reaches
