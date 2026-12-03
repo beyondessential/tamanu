@@ -18,9 +18,6 @@ Applies to the check the mobile app runs on the device it is installed on, the s
 - Every other status fails the check: unsupported, inactive, activating, and active with a default key (`ENCRYPTION_STATUS_ACTIVE_DEFAULT_KEY`). So does a status the app cannot read.
 - A device whose storage fails the check is accepted when the `security.mobile.allowUnencryptedStorage` setting is on. It is off by default.
 
-> [!NOTE]
-> A default key is not protected by anything the user knows, so storage encrypted with one is treated the same as unencrypted storage.
-
 ## Screen lock
 
 - A device passes when it has a [screen lock](#borrowed-terms) set with a PIN, pattern or password.
@@ -34,7 +31,7 @@ Applies to the check the mobile app runs on the device it is installed on, the s
 
 ## The Security check screen
 
-- While a device fails either check, the Security check screen is shown in place of every other screen in the app.
+- While a signed-in user's device fails either check, the Security check screen is shown in place of every other screen in the app.
 - The screen tells staff the device does not meet the system's security requirements and to contact their administrator.
 - The screen lists each check the device fails: "Storage is not encrypted" and "No passcode is set".
 - Retry security check runs both checks again, against the settings already on the device.

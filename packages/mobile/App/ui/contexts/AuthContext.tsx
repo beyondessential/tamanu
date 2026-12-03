@@ -150,8 +150,8 @@ const Provider = ({
   // Sign out UI while preserving sync service
   const signOutClient = (signedOutFromInactivity: boolean): void => {
     setSignedInStatus(false);
-    const currentRoute = navRef.current?.getCurrentRoute().name;
-    if (!signUpRoutes.has(currentRoute)) {
+    const currentRoute = navRef.current?.getCurrentRoute()?.name;
+    if (currentRoute && !signUpRoutes.has(currentRoute)) {
       navRef.current?.reset({
         index: 0,
         routes: [
