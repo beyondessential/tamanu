@@ -91,8 +91,10 @@ vi.mock('@tamanu/ui-components', async importOriginal => {
   };
 });
 
+// features.preAdmission is a boolean, off unless a test turns it on
 const settingsMock = settings => ({
-  getSetting: () => ({ ...defaultSettings, ...settings }),
+  getSetting: key =>
+    key === 'features.preAdmission' ? false : { ...defaultSettings, ...settings },
 });
 
 const authMock = {
@@ -213,6 +215,29 @@ describe('useFacilitySidebar', () => {
         ability: { can: (action, subject) => !(action === 'run' && subject === 'Kiosk') },
       });
       expect(useFacilityAdminItem().children.map(child => child.key)).not.toContain('kiosk');
+    });
+  });
+
+  describe('pre-admissions', () => {
+    const settingsWithPreAdmission = isEnabled => ({
+      getSetting: key => (key === 'features.preAdmission' ? isEnabled : defaultSettings),
+    });
+    const usePatientChildKeys = () =>
+      useFacilitySidebar()
+        .find(item => item.key === 'patients')
+        .children.map(child => child.key);
+
+    it('offers pre-admissions after outpatients where the feature is on', () => {
+      vi.mocked(useSettings).mockReturnValue(settingsWithPreAdmission(true));
+      vi.mocked(useAuth).mockReturnValue(authMock);
+      const keys = usePatientChildKeys();
+      expect(keys.indexOf('patientsPreAdmissions')).toBe(keys.indexOf('patientsOutpatients') + 1);
+    });
+
+    it('leaves pre-admissions out where the feature is off', () => {
+      vi.mocked(useSettings).mockReturnValue(settingsWithPreAdmission(false));
+      vi.mocked(useAuth).mockReturnValue(authMock);
+      expect(usePatientChildKeys()).not.toContain('patientsPreAdmissions');
     });
   });
 });

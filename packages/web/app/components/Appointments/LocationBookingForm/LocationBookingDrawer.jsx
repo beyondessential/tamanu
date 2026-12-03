@@ -200,6 +200,7 @@ export const LocationBookingDrawer = ({ open, onClose, initialValues }) => {
         ENCOUNTER_TYPES.EMERGENCY,
         ENCOUNTER_TYPES.IMAGING,
         ENCOUNTER_TYPES.OBSERVATION,
+        ENCOUNTER_TYPES.PRE_ADMISSION,
         ENCOUNTER_TYPES.TRIAGE,
       ],
       after: toDateTimeString(sub(parseDate(getCurrentDateTime()), { months: 6 })),

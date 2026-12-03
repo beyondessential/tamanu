@@ -25,6 +25,7 @@
         desktopCharting: { enabled: true },
         enableTasking: true,
         invoicing: { enabled: true },
+        preAdmission: true,
       },
       patientSummary: { enabled: true },
       encounterSummary: { enabled: true },

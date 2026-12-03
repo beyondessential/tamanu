@@ -37,6 +37,7 @@ import { useSettings } from '../../../contexts/Settings';
 import { ENCOUNTER_TYPE_LABELS, ENCOUNTER_TYPES } from '@tamanu/constants';
 import { useFormikContext } from 'formik';
 import { ENCOUNTER_OPTIONS_BY_VALUE } from '../../../constants';
+import { foreignKey } from '../../../utils/validation';
 
 const PATIENT_MOVE_ACTIONS = {
   PLAN: 'plan',
@@ -86,7 +87,7 @@ const EncounterTypeLabel = styled.b`
   border-bottom: 2px solid ${({ $underlineColor }) => $underlineColor};
 `;
 
-const MoveLocationField = ({ name }) => {
+const MoveLocationField = ({ name, isRequired = false }) => {
   const { values, setFieldValue } = useFormikContext();
   const handleGroupChange = groupValue => {
     setFieldValue('locationGroupId', groupValue);
@@ -98,20 +99,30 @@ const MoveLocationField = ({ name }) => {
       groupValue={values.locationGroupId}
       onGroupChange={handleGroupChange}
       hideLocationGroupError
+      required={isRequired}
+      // Area and location must be chosen, not filled in for the user
+      autofill={!isRequired}
     />
   );
 };
 
-const BasicMoveFields = () => (
+const BasicMoveFields = ({ isRequired }) => (
   <>
     <SectionDescription>
-      <TranslatedText
-        stringId="patient.encounter.movePatient.location.description"
-        fallback="Select new patient location."
-      />
+      {isRequired ? (
+        <TranslatedText
+          stringId="patient.encounter.movePatient.location.confirmDescription"
+          fallback="Confirm or select the patient location below."
+        />
+      ) : (
+        <TranslatedText
+          stringId="patient.encounter.movePatient.location.description"
+          fallback="Select new patient location."
+        />
+      )}
     </SectionDescription>
     <StyledFormGrid columns={2} data-testid="formgrid-wyqp">
-      <MoveLocationField name="locationId" />
+      <MoveLocationField name="locationId" isRequired={isRequired} />
     </StyledFormGrid>
   </>
 );
@@ -225,13 +236,23 @@ const EncounterChangeText = ({ newEncounterType }) => {
   );
 };
 
-const getFormProps = ({
+const requiredLocationSchemas = () => ({
+  locationGroupId: foreignKey().translatedLabel(
+    <TranslatedText stringId="general.localisedField.locationGroupId.label" fallback="Area" />,
+  ),
+  locationId: foreignKey().translatedLabel(
+    <TranslatedText stringId="general.localisedField.locationId.label" fallback="Location" />,
+  ),
+});
+
+export const getFormProps = ({
   encounter,
   enablePatientMoveActions,
   isAdmittingToHospital,
   getCurrentDateTime,
   getLocalisedSchema,
 }) => {
+  const isPreAdmission = encounter.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
   const validationObject = {
     examinerId: yup.string().required(),
     departmentId: yup.string().required(),
@@ -250,7 +271,22 @@ const getFormProps = ({
       then: schema => schema.required(),
       otherwise: schema => schema.nullable(),
     });
-  if (enablePatientMoveActions) {
+  if (isPreAdmission) {
+    // The pre-admission's location is a hidden placeholder, so nothing is prefilled and the
+    // patient must be given a real area and location from the moment of admission.
+    Object.assign(validationObject, requiredLocationSchemas());
+    validationObject.submittedTime = yup
+      .string()
+      .required()
+      .translatedLabel(
+        <TranslatedText
+          stringId="encounter.modal.movePatient.timeOfTransfer.label"
+          fallback="Time of transfer"
+        />,
+      );
+    initialValues.submittedTime = getCurrentDateTime();
+    initialValues.dietIds = JSON.stringify(encounter.diets?.map(diet => diet.id) ?? []);
+  } else if (enablePatientMoveActions) {
     validationObject.action = yup
       .string()
       .oneOf([PATIENT_MOVE_ACTIONS.PLAN, PATIENT_MOVE_ACTIONS.FINALISE])
@@ -381,7 +417,10 @@ export const MoveModal = React.memo(({ open, onClose, encounter, newEncounterTyp
     baseQueryParameters: { filterByFacility: true },
   });
 
-  const enablePatientMoveActions = getSetting('features.patientPlannedMove');
+  const isPreAdmission = encounter.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION;
+  // A pre-admission is moved to a real location at once, never planned
+  const enablePatientMoveActions =
+    Boolean(getSetting('features.patientPlannedMove')) && !isPreAdmission;
   const isAdmittingToHospital = newEncounterType === ENCOUNTER_TYPES.ADMISSION;
   const onSubmit = async values => {
     const { locationId, plannedLocationId, action, ...rest } = values;
@@ -447,6 +486,23 @@ export const MoveModal = React.memo(({ open, onClose, encounter, newEncounterTyp
                   encounterType={encounter.encounterType}
                   newEncounterType={newEncounterType}
                 />
+                {isPreAdmission && (
+                  <StyledFormGrid columns={2} data-testid="formgrid-time-of-transfer">
+                    <Field
+                      name="submittedTime"
+                      component={DateTimeField}
+                      label={
+                        <TranslatedText
+                          stringId="encounter.modal.movePatient.timeOfTransfer.label"
+                          fallback="Time of transfer"
+                        />
+                      }
+                      required
+                      saveDateAsString
+                      data-testid="field-time-of-transfer"
+                    />
+                  </StyledFormGrid>
+                )}
                 <StyledFormSeparatorLine />
               </>
             )}
@@ -492,12 +548,23 @@ export const MoveModal = React.memo(({ open, onClose, encounter, newEncounterTyp
             </StyledFormGrid>
             <StyledFormSeparatorLine />
             <SectionHeading>
-              <TranslatedText
-                stringId="patient.encounter.modal.movePatient.section.basic.heading"
-                fallback="Move location"
-              />
+              {isPreAdmission ? (
+                <TranslatedText
+                  stringId="patient.encounter.modal.movePatient.section.confirmLocation.heading"
+                  fallback="Location"
+                />
+              ) : (
+                <TranslatedText
+                  stringId="patient.encounter.modal.movePatient.section.basic.heading"
+                  fallback="Move location"
+                />
+              )}
             </SectionHeading>
-            {enablePatientMoveActions ? <PlannedMoveFields /> : <BasicMoveFields />}
+            {enablePatientMoveActions ? (
+              <PlannedMoveFields />
+            ) : (
+              <BasicMoveFields isRequired={isPreAdmission} />
+            )}
             {isAdmittingToHospital && <HospitalAdmissionFields />}
             <ModalFormActionRow
               onConfirm={submitForm}

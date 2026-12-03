@@ -6,6 +6,7 @@ import {
   PatientListingView,
   TriageListingView,
 } from '../views';
+import { PreAdmissionsView } from '../views/patients/PatientListingView';
 import { PatientRoutes } from './PatientRoutes';
 
 const CategoryComponent = () => {
@@ -20,6 +21,8 @@ const CategoryComponent = () => {
       return <AdmittedPatientsView />;
     case 'outpatient':
       return <OutpatientsView />;
+    case 'pre-admission':
+      return <PreAdmissionsView />;
     default:
       return <Navigate to="/patients/all" replace />;
   }

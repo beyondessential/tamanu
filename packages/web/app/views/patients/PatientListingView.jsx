@@ -8,6 +8,7 @@ import {
   ContentPane,
   PageContainer,
   PatientSearchBar,
+  PreAdmissionSearchBar,
   SearchTableTitle,
   SearchTableWithPermissionCheck,
   TopBar,
@@ -29,11 +30,14 @@ import {
   lastName,
   locationGroup,
   markedForSync,
+  outstandingPortalForms,
+  plannedAdmissionDate,
   sex,
   status,
   village,
 } from './columns';
 import { useAuth } from '../../contexts/Auth';
+import { useSettings } from '../../contexts/Settings';
 import { PatientSearchKeys, usePatientSearch } from '../../contexts/PatientSearch';
 import { TranslatedText } from '../../components/Translation/TranslatedText';
 
@@ -89,7 +93,26 @@ const INPATIENT_COLUMNS = [
   { ...diet, sortable: false },
 ];
 
-const PatientTable = ({ columns, fetchOptions, searchParameters, pageSizePreferenceKey }) => {
+const PRE_ADMISSION_COLUMNS = [
+  displayId,
+  firstName,
+  lastName,
+  dateOfBirth,
+  { ...sex, sortable: true },
+  { ...plannedAdmissionDate, sortable: true },
+  { ...department, sortable: true },
+  { ...clinician, sortable: true },
+];
+
+const PRE_ADMISSION_INITIAL_SORT = { order: 'asc', orderBy: 'plannedAdmissionDate' };
+
+const PatientTable = ({
+  columns,
+  fetchOptions,
+  searchParameters,
+  pageSizePreferenceKey,
+  initialSort,
+}) => {
   const { navigateToPatient } = usePatientNavigation();
   const { facilityId } = useAuth();
   const fetchOptionsWithSearchParameters = {
@@ -118,6 +141,7 @@ const PatientTable = ({ columns, fetchOptions, searchParameters, pageSizePrefere
       fetchOptions={fetchOptionsWithSearchParameters}
       endpoint={PATIENT_SEARCH_ENDPOINT}
       pageSizePreferenceKey={pageSizePreferenceKey}
+      initialSort={initialSort}
       data-testid="searchtablewithpermissioncheck-qyht"
     />
   );
@@ -309,6 +333,39 @@ export const OutpatientsView = () => {
           columns={OUTPATIENT_COLUMNS}
           pageSizePreferenceKey={TABLE_PAGE_SIZE_PREFERENCE_KEYS.OUTPATIENTS}
           data-testid="patienttable-18bx"
+        />
+      </ContentPane>
+    </PageContainer>
+  );
+};
+
+export const PreAdmissionsView = () => {
+  const { searchParameters, setSearchParameters } = usePatientSearch(
+    PatientSearchKeys.PreAdmissionsView,
+  );
+  const { facilityId } = useAuth();
+  const { getSetting } = useSettings();
+  const columns = getSetting('features.patientPortal')
+    ? [...PRE_ADMISSION_COLUMNS, outstandingPortalForms]
+    : PRE_ADMISSION_COLUMNS;
+
+  return (
+    <PageContainer>
+      <TopBar
+        title={<TranslatedText stringId="patientList.preAdmission.title" fallback="Pre-admissions" />}
+      />
+      <RecentlyViewedPatientsList encounterType={ENCOUNTER_TYPES.PRE_ADMISSION} />
+      <ContentPane>
+        <SearchTableTitle>
+          <TranslatedText stringId="patientList.search.title" fallback="Patient search" />
+        </SearchTableTitle>
+        <PreAdmissionSearchBar onSearch={setSearchParameters} searchParameters={searchParameters} />
+        <PatientTable
+          fetchOptions={{ preAdmission: 1 }}
+          searchParameters={{ facilityId, ...searchParameters }}
+          columns={columns}
+          initialSort={PRE_ADMISSION_INITIAL_SORT}
+          pageSizePreferenceKey={TABLE_PAGE_SIZE_PREFERENCE_KEYS.PRE_ADMISSIONS}
         />
       </ContentPane>
     </PageContainer>

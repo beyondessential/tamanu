@@ -1,5 +1,8 @@
-import { DataTypes } from 'sequelize';
+import { DataTypes, type CreateOptions } from 'sequelize';
 import {
+  getPreAdmissionLocationCode,
+  getPreAdmissionLocationId,
+  PRE_ADMISSION_LOCATION_NAME,
   SENSITIVE_NETWORK_IS_FIXED_MESSAGE,
   SYNC_DIRECTIONS,
   VISIBILITY_STATUSES,
@@ -54,6 +57,31 @@ export class Facility extends Model {
         ],
       },
     );
+
+    // Every facility gets a hidden placeholder location to hold its pre-admissions. Incoming sync
+    // writes with hooks off, so facility servers receive it by sync instead of creating their own.
+    // Raw and idempotent so a repeat or a race is a no-op. It runs in the create's own transaction,
+    // which findOrCreate and an explicitly passed transaction hold outside CLS.
+    // spec: specs/encounters/pre-admission.md
+    this.addHook('afterCreate', async (facility: Facility, options: CreateOptions) => {
+      await facility.sequelize!.query(
+        `
+          INSERT INTO locations (id, code, name, facility_id, location_group_id, max_occupancy, visibility_status)
+          VALUES (:id, :code, :name, :facilityId, NULL, NULL, :visibilityStatus)
+          ON CONFLICT (id) DO NOTHING
+        `,
+        {
+          replacements: {
+            id: getPreAdmissionLocationId(facility.id),
+            code: getPreAdmissionLocationCode(facility.id),
+            name: PRE_ADMISSION_LOCATION_NAME,
+            facilityId: facility.id,
+            visibilityStatus: VISIBILITY_STATUSES.SYSTEM,
+          },
+          transaction: options.transaction,
+        },
+      );
+    });
 
     // Incoming sync writes with hooks off, so a facility server still applies whatever central sends.
     // spec: specs/sync/sensitive-networks.md

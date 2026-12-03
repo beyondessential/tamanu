@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { NOTE_TYPES } from '@tamanu/constants/notes';
+import { ENCOUNTER_TYPES } from '@tamanu/constants/encounters';
 import { LAB_REQUEST_STATUSES } from '@tamanu/constants/labs';
 import { IMAGING_REQUEST_STATUS_TYPES } from '@tamanu/constants/statuses';
 import { DIAGNOSIS_CERTAINTIES_TO_HIDE } from '@tamanu/constants/diagnoses';
@@ -35,13 +36,16 @@ import { useAuth } from '../../../contexts/Auth';
 
 // Support both old format ("Changed location from X to Y") and new bullet-prefixed format
 // ("• Changed location from 'X' to 'Y'"). Also handle "encounter type" vs "type".
-const locationNoteMatcher = /Changed location from (?<from>.*?) to (?<to>.*?)\s*$/;
-const encounterTypeNoteMatcher = /Changed (?:encounter )?type from (?<from>.*?) to (?<to>.*?)\s*$/;
+// Anchored at the start of the line, so text inside another note (such as a cancellation reason)
+// cannot pass for a change.
+export const locationNoteMatcher = /^Changed location from (?<from>.*?) to (?<to>.*?)\s*$/;
+export const encounterTypeNoteMatcher =
+  /^Changed (?:encounter )?type from (?<from>.*?) to (?<to>.*?)\s*$/;
 
 // Since 2.49+, multiple changes in a single encounter update are combined into one system note
 // with bullet-prefixed lines. This helper expands combined notes into individual entries so each
 // matching line becomes its own note object (preserving the parent note's date).
-const expandCombinedNotes = (systemNotes, matcher) => {
+export const expandCombinedNotes = (systemNotes, matcher) => {
   const expanded = [];
   for (const note of systemNotes) {
     const lines = note.content.split('\n');
@@ -88,7 +92,13 @@ const extractUpdateHistoryFromNoteData = (notes, encounterData, matcher) => {
 
 // These two functions both take the generated object based on the matcher from the above function and alters the data names to be relevant to the table.
 // It will either loop through the generic history and rename the keys to relevant ones or it will just grab the current encounter details if there is no note history
-const extractEncounterTypeHistory = (notes, encounterData) => {
+// The system note carries the type capitalised by the server, which flattens camelCase keys
+// (e.g. 'Preadmission'), so match case-insensitively back to the real key the printout looks up.
+const toEncounterTypeKey = parsedType =>
+  Object.values(ENCOUNTER_TYPES).find(type => type.toLowerCase() === parsedType?.toLowerCase()) ??
+  parsedType;
+
+export const extractEncounterTypeHistory = (notes, encounterData) => {
   const history = extractUpdateHistoryFromNoteData(notes, encounterData, encounterTypeNoteMatcher);
   if (!history) {
     return [
@@ -100,12 +110,12 @@ const extractEncounterTypeHistory = (notes, encounterData) => {
   }
 
   return history.map(({ to: newEncounterType, ...rest }) => ({
-    newEncounterType,
+    newEncounterType: toEncounterTypeKey(newEncounterType),
     ...rest,
   }));
 };
 
-const extractLocationHistory = (notes, encounterData) => {
+export const extractLocationHistory = (notes, encounterData) => {
   const history = extractUpdateHistoryFromNoteData(notes, encounterData, locationNoteMatcher);
   if (!history) {
     return [
@@ -121,7 +131,7 @@ const extractLocationHistory = (notes, encounterData) => {
     const locationArr = location.to?.split(/,\s+/);
     const hasLocationGroup = locationArr.length > 1;
     return {
-      newLocationGroup: hasLocationGroup && locationArr[0],
+      newLocationGroup: hasLocationGroup ? locationArr[0] : null,
       newLocation: hasLocationGroup ? locationArr[1] : locationArr[0],
       date: location.date,
     };

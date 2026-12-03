@@ -7,6 +7,7 @@ import {
   DRUG_UNIT_VALUES,
   MANAGEABLE_REFERENCE_DATA_TYPES,
   MEDICATION_DURATION_UNITS,
+  OTHER_REFERENCE_TYPES,
   REFERENCE_DATA_RELATION_TYPES,
   REFERENCE_TYPE_VALUES,
   REFERENCE_TYPES,
@@ -16,6 +17,8 @@ import {
   SAFE_ID_REGEX,
   SUGGESTER_ENDPOINTS,
   TASK_FREQUENCY_UNIT,
+  VISIBILITY_STATUSES,
+  isPreAdmissionLocationCode,
 } from '@tamanu/constants';
 import { DatabaseDuplicateError, InvalidOperationError } from '@tamanu/errors';
 import { getTemplateDoseLimitError, validateDrugLimits } from '@tamanu/shared/utils/medication';
@@ -341,6 +344,33 @@ export const assertValidEnumValues = (columns, data) => {
         `Invalid ${col.key} "${value}". Must be one of: ${col.enumValues.join(', ')}.`,
       );
     }
+  }
+};
+
+// 'system' is reserved for records the system creates, so it can never be written from here.
+export const assertNotSystemStatus = data => {
+  if (data.visibilityStatus === VISIBILITY_STATUSES.SYSTEM) {
+    throw new InvalidOperationError('Cannot set visibilityStatus to "system"');
+  }
+};
+
+// A facility's pre-admission placeholder location is created with this code, which is unique. Only
+// refused when the code is being set or changed (`existing` is the stored record on update), so an
+// existing location that already has one can still be edited.
+export const assertNotReservedLocationCode = (referenceDataType, data, existing = {}) => {
+  if (
+    referenceDataType === OTHER_REFERENCE_TYPES.LOCATION &&
+    isPreAdmissionLocationCode(data.code) &&
+    data.code !== existing.code
+  ) {
+    throw new InvalidOperationError('Cannot use a code reserved for system-managed locations');
+  }
+};
+
+// System-managed records are invisible to the Manage tab: refuse as if they did not exist.
+export const assertNotSystemRecord = record => {
+  if (record.visibilityStatus === VISIBILITY_STATUSES.SYSTEM) {
+    throw new InvalidOperationError(`Record with id "${record.id}" not found`);
   }
 };
 

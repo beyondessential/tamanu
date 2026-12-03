@@ -19,6 +19,7 @@ import {
   DRUG_ROUTE_VALUES,
   EDUCATIONAL_ATTAINMENT_TYPES,
   ENCOUNTER_TYPE_VALUES,
+  ENCOUNTER_TYPES,
   ICAO_DOCUMENT_TYPES,
   IMAGING_REQUEST_STATUS_TYPES,
   INJECTION_SITE_VALUES,
@@ -109,6 +110,12 @@ import {
   TASK_NOTES,
   VACCINES,
 } from './names.js';
+
+// A real pre-admission always sits on its facility's placeholder location with a planned admission
+// date, so random encounters never pick it. Ask for it explicitly with `encounterType`.
+const RANDOM_ENCOUNTER_TYPE_VALUES = ENCOUNTER_TYPE_VALUES.filter(
+  encounterType => encounterType !== ENCOUNTER_TYPES.PRE_ADMISSION,
+);
 
 // This file is most commonly used within tests, but also outside them. Under the test suite
 // TAMANU_TEST_SEED is set for the whole run and printed at startup (see scripts/testSeed.mjs),
@@ -272,7 +279,7 @@ export function fakeEncounter(prefix: string = 'test-') {
     deviceId: null,
     surveyResponses: [],
     administeredVaccines: [],
-    encounterType: chance.pickone(ENCOUNTER_TYPE_VALUES),
+    encounterType: chance.pickone(RANDOM_ENCOUNTER_TYPE_VALUES),
     startDate: formatISO9075(startDate),
     endDate: formatISO9075(endDate),
     id: `${prefix}encounter_${id}`,
@@ -763,7 +770,7 @@ const MODEL_SPECIFIC_OVERRIDES = {
     facilityTown: null,
   }),
   EncounterHistory: () => ({
-    encounterType: chance.pickone(ENCOUNTER_TYPE_VALUES),
+    encounterType: chance.pickone(RANDOM_ENCOUNTER_TYPE_VALUES),
   }),
   EncounterPausePrescription: () => {
     const pauseTimeUnit = chance.pickone([
@@ -951,10 +958,11 @@ const MODEL_SPECIFIC_OVERRIDES = {
     options: null,
   }),
   Encounter: () => ({
-    encounterType: chance.pickone(ENCOUNTER_TYPE_VALUES),
+    encounterType: chance.pickone(RANDOM_ENCOUNTER_TYPE_VALUES),
     reasonForEncounter: chance.pickone(ENCOUNTER_REASONS),
     plannedLocationStartTime: null,
     estimatedEndDate: null,
+    plannedAdmissionDate: null,
   }),
   Note: () => ({
     // This is a hack because the type of Note.id is UUID, whereas tests might create ids of the form:

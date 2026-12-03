@@ -52,6 +52,10 @@ describe('Recently discharged patients', () => {
         departmentId: department.id,
         examinerId: discharger.id,
         ...overrides,
+        // Model validation requires a planned admission date on a pre-admission
+        ...(overrides.encounterType === ENCOUNTER_TYPES.PRE_ADMISSION && {
+          plannedAdmissionDate: hoursAgo(hoursSinceDischarge + 2),
+        }),
       }),
     );
     await models.Discharge.create({ encounterId: encounter.id, dischargerId });
