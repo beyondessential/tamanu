@@ -45,7 +45,7 @@ Applies to emailing an invoice to a patient, from the encounter's invoicing tab 
 - The invoice is attached as a PDF in the [print layout](printing.md#print-layout-setting) of the facility it is emailed from, A4 or receipt, so the attachment matches what that facility prints.
 - The attached invoice shows the invoice as it stands when **Send** is clicked.
 - The email's subject and body are set in the global settings **Templates → Invoice email** (`templates.invoiceEmail.subject` and `templates.invoiceEmail.body`).
-- The subject defaults to "Invoice [".
+- The subject defaults to "Invoice [Invoice reference]".
 - The body defaults to "Your invoice is attached to this email." followed by a blank line and "Do not respond to this email."
 
 > [!NOTE]
