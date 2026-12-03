@@ -4,11 +4,21 @@ id: FSRCH
 
 # FHIR search
 
-Applies to searching materialised FHIR resources through the FHIR API with chained search parameters, and the parameters a chain can pass through.
+Applies to searching materialised FHIR resources through the FHIR API by the resources they reference, directly or with chained search parameters, and the parameters a chain can pass through.
 
 ## Borrowed terms
 
+- [Reference parameters](https://hl7.org/fhir/R4B/search.html#reference): FHIR search parameters that match resources by the resource a reference element points at.
 - [Chained parameters](https://hl7.org/fhir/R4B/search.html#chaining): a FHIR search that filters resources by the properties of a resource they reference, written as a reference parameter followed by `.` and a search parameter of the referenced resource, as in `encounter.status=finished`.
+
+## Reference parameters
+
+- A reference search parameter matches resources whose reference points at the resource named in the search value.
+- The value is written as `Type/id`, as a bare id, or as a URL ending in `Type/id`, which is matched by the type and id it ends with.
+- A bare id matches a reference of any type the parameter can point at with that id. A type modifier narrows it to one type, as in `subject:Patient=<id>`.
+- A value or type modifier naming a type the parameter cannot point at is refused as an unsupported parameter, as is any other modifier on a reference parameter.
+- A reference that does not resolve to a materialised resource matches no search value.
+- Comma-separated values match any of them, and repeating the parameter requires every repetition to match.
 
 ## Chained search
 
@@ -32,7 +42,7 @@ Applies to searching materialised FHIR resources through the FHIR API with chain
 
 ## Encounter search parameters
 
-- An Encounter's organisation is searched with the FHIR standard `service-provider` parameter, which matches the Organization for the facility of the encounter's current location.
+- An Encounter's organisation is searched and included with the FHIR standard `service-provider` parameter, which matches the Organization for the facility of the encounter's current location.
 
 ## Finding a facility's ServiceRequests
 

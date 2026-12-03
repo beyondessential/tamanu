@@ -1,0 +1,25 @@
+# Plan: chained FHIR search and reference parameters
+
+Builds the [FHIR search](../../../specs/fhir/search.md) spec (FSRCH) in the shared FHIR search route (`packages/shared/src/routes/fhir/search/`).
+
+## Design notes
+
+- **References are stored** as `{ type: 'Encounter', reference: 'Encounter/<id>' }` when resolved, and with an `upstream://…` type and the upstream id when not. Matching compares the `reference` string with `Type/id`, so unresolved references never match.
+- **Direct reference search** is a new `REFERENCE` case in `typedMatch`: one candidate `Type/id` uses equality, several (a bare id on a multi-type parameter) use an anchored regex over the alternatives.
+- **Chains are resolved at parse time.** `parseRequest` splits a chained name on `.`, walks each link (type modifier, else the parameter's single reference type), finds the target among the searchable resources, checks read permission on it (403), and loads its parameters to validate the last link. The query map keeps the raw name as its key, with the resolved chain on each entry.
+- **Chains become nested subqueries**, built inside out: the last parameter's where clause on the last resource, wrapped in that resource's `resolved` filter and permission filter (`applyPermissionsFilterToSearchQuery`), turned into SQL with `prepareQuery`, then matched by the previous link as `reference IN (SELECT 'Type/' || id …)`. A non-array path uses `col ->> 'reference'`, so an expression index can serve it; an array path uses `EXISTS` over `jsonb_path_query`.
+- **Building the where clause becomes async**, since `prepareQuery` is. `buildSearchQuery` has one caller.
+- **Indexes** on `fhir.service_requests ((encounter ->> 'reference'))` and `fhir.encounters ((service_provider ->> 'reference'))` serve the facility lookup this card exists for.
+- **Rename** Encounter's `serviceProvider` parameter to `service-provider`, which also changes `_include=Organization:serviceProvider`. Breaking for clients on the old name; flag in the PR for release notes.
+
+## Checklist
+
+- [x] Spec direct reference search in FSRCH
+- [ ] Direct reference matching in `where.js`, with type modifier and value-type validation
+- [ ] Chain parsing in `search.js`: links, type modifiers, target lookup, permission check, final-parameter validation
+- [ ] Shared read-permission check exported from `fhirPermissions.js`
+- [ ] Chain where-clause generation with nested subqueries and the target's permission filter
+- [ ] Rename Encounter `serviceProvider` to `service-provider` and update tests using it
+- [ ] Migration adding the two expression indexes
+- [ ] Integration tests in central-server for direct references, chains, permissions and errors
+- [ ] Lint and run the FHIR materialised test suites
