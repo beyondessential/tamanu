@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { disableHardcodedPermissionsForSuite } from '@tamanu/shared/test-helpers';
 import { fake } from '@tamanu/fake-data/fake';
+import { SYNC_TICK_FLAGS } from '@tamanu/database/sync';
 
 import config from 'config';
 import { GENERIC_SURVEY_EXPORT_REPORT_ID, REPORT_DB_CONNECTIONS } from '@tamanu/constants';
@@ -96,6 +97,36 @@ describe('Reports', () => {
       });
       const report = await def.dataGenerator({ ...ctx, facilityId }, {});
       expect(report).toEqual([['id'], [facilityId]]);
+    });
+
+    it('should run a report pulled from central', async () => {
+      const { models } = ctx;
+      const pulled = { updatedAtSyncTick: SYNC_TICK_FLAGS.INCOMING_FROM_CENTRAL_SERVER };
+      const definition = await models.ReportDefinition.create({
+        ...fake(models.ReportDefinition),
+        dbSchema: REPORT_DB_CONNECTIONS.RAW,
+        ...pulled,
+      });
+      const pulledVersion = await models.ReportDefinitionVersion.create({
+        reportDefinitionId: definition.id,
+        versionNumber: 1,
+        status: 'published',
+        userId: user.id,
+        queryOptions: JSON.stringify({
+          parameters: [{ parameterField: 'DummyField', name: 'userId' }],
+          defaultDateRange: 'allTime',
+        }),
+        query: 'SELECT id FROM users WHERE id = :userId',
+        ...pulled,
+      });
+      await pulledVersion.reload();
+      expect(Number(pulledVersion.updatedAtSyncTick)).toBe(SYNC_TICK_FLAGS.LAST_UPDATED_ELSEWHERE);
+
+      const response = await adminApp
+        .post(`/api/reports/${pulledVersion.id}`)
+        .send({ parameters: { userId: user.id } });
+      expect(response).toHaveSucceeded();
+      expect(response.body).toEqual([['id'], [user.id]]);
     });
 
     it('should refuse to run a report when the reporting connections are unavailable', async () => {
