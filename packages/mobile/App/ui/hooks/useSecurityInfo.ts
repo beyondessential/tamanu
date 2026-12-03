@@ -1,11 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { NativeModules } from 'react-native';
 import { SETTING_KEYS } from '@tamanu/constants';
-import {
-  type SecurityInfoModule,
-  type StorageEncryptionStatus,
-  ENCRYPTION_STATUS,
-} from '~/types/SecurityInfo';
+import { type StorageEncryptionStatus, ENCRYPTION_STATUS } from '~/types/SecurityInfo';
+import { checkIsDeviceSecure, getStorageEncryptionStatus } from '~/services/securityInfo';
 import { useSettings } from '~/ui/contexts/SettingsContext';
 import { useTranslation, type GetTranslationFunction } from '~/ui/contexts/TranslationContext';
 import { useAuth } from '~/ui/contexts/AuthContext';
@@ -16,35 +12,12 @@ interface SecurityComplianceProperties {
   isPasscodeCompliant: boolean;
 }
 
-const SecurityInfoNativeModule: SecurityInfoModule = NativeModules.SecurityInfo;
-
-async function getStorageEncryptionStatus(): Promise<StorageEncryptionStatus> {
-  try {
-    return await SecurityInfoNativeModule.getStorageEncryptionStatus();
-  } catch (error) {
-    console.warn('Failed to get storage encryption status:', error);
-    return {
-      status: 6,
-      statusText: 'UNKNOWN',
-    };
-  }
-}
-
-async function checkIsDeviceSecure(): Promise<boolean> {
-  try {
-    return await SecurityInfoNativeModule.isDeviceSecure();
-  } catch (error) {
-    console.warn('Failed to check device security:', error);
-    return false;
-  }
-}
-
 // Statuses 0, 1, 2 are not encrypted, 4 is encrypted but less secure
 // so we're only going to trust status 3 and 5.
-function checkIsStorageEncrypted(status: StorageEncryptionStatus): boolean {
+function checkIsStorageEncrypted(status: StorageEncryptionStatus | null): boolean {
   return (
-    status.status === ENCRYPTION_STATUS.ACTIVE ||
-    status.status === ENCRYPTION_STATUS.ACTIVE_PER_USER
+    status?.status === ENCRYPTION_STATUS.ACTIVE ||
+    status?.status === ENCRYPTION_STATUS.ACTIVE_PER_USER
   );
 }
 
