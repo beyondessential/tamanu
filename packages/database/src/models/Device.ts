@@ -7,6 +7,7 @@ import {
   SYNC_DIRECTIONS,
   USER_KINDS,
   type DeviceScope,
+  type StorageEncryptionStatusText,
 } from '@tamanu/constants';
 import {
   AuthPermissionError,
@@ -29,6 +30,7 @@ export class Device extends Model {
   declare registeredById: string;
   declare scopes: DeviceScope[];
   declare name?: string;
+  declare storageEncryption?: StorageEncryptionStatusText;
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   static initModel({ primaryKey, ...options }: InitOptions) {
@@ -51,6 +53,9 @@ export class Device extends Model {
           defaultValue: [],
         },
         name: {
+          type: DataTypes.TEXT,
+        },
+        storageEncryption: {
           type: DataTypes.TEXT,
         },
       },
