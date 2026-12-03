@@ -58,7 +58,7 @@ export class CentralWakingError extends Error {
 const diagnoseProblem = (err: AxiosError, isLogin: boolean): Error => {
   if (!err.response) {
     if (NO_RESPONSE_ERROR_CODES.has(err.code)) {
-      return new RemoteUnreachableError(err.message).withCause(err);
+      return new RemoteUnreachableError(err.message);
     }
     // the request never went out (e.g. it was cancelled or couldn't be built), so retrying won't help
     return err;
@@ -75,7 +75,7 @@ const diagnoseProblem = (err: AxiosError, isLogin: boolean): Error => {
   if (!problem) {
     // React Native's XHR has no statusText, so describe the failure from axios instead
     if (GATEWAY_ERROR_STATUSES.has(err.response.status)) {
-      return new RemoteUnreachableError(err.message).withCause(err);
+      return new RemoteUnreachableError(err.message);
     }
     return new Problem(ERROR_TYPE.UNKNOWN, err.message, err.response.status);
   }
