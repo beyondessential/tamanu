@@ -236,7 +236,7 @@ export const PatientRoutes = () => {
       <EncounterProvider>
         <PatientSearchParametersProvider>
           <NoteModal />
-          <TwoColumnDisplay>
+          <TwoColumnDisplay width="330px">
             <PatientInfoPane />
             {/* Using contain:size along with overflow: auto here allows sticky navigation section
     to have correct scrollable behavior in relation to the patient info pane and switch components */}
