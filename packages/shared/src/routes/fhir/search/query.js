@@ -8,8 +8,9 @@ import { generateOrderClause } from './order';
  * @param {*} query The request query Map (normalised)
  * @param {*} parameters The search parameters for the resource
  * @param {*} FhirResource The resource model
+ * @param {{ ability }} options The client's ability, for the permission filters of chained resources
  */
-export function buildSearchQuery(query, parameters, FhirResource) {
+export async function buildSearchQuery(query, parameters, FhirResource, { ability }) {
   const sql = {
     limit: parameters.get('_count').parameterSchema.getDefault(),
   };
@@ -34,7 +35,7 @@ export function buildSearchQuery(query, parameters, FhirResource) {
 
   // TODO: support _summary and _elements
 
-  sql.where = generateWhereClause(query, parameters, FhirResource);
+  sql.where = await generateWhereClause(query, parameters, FhirResource, { ability });
 
   return sql;
 }

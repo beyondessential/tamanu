@@ -15,11 +15,16 @@ Builds the [FHIR search](../../../specs/fhir/search.md) spec (FSRCH) in the shar
 ## Checklist
 
 - [x] Spec direct reference search in FSRCH
-- [ ] Direct reference matching in `where.js`, with type modifier and value-type validation
-- [ ] Chain parsing in `search.js`: links, type modifiers, target lookup, permission check, final-parameter validation
-- [ ] Shared read-permission check exported from `fhirPermissions.js`
-- [ ] Chain where-clause generation with nested subqueries and the target's permission filter
-- [ ] Rename Encounter `serviceProvider` to `service-provider` and update tests using it
-- [ ] Migration adding the two expression indexes
-- [ ] Integration tests in central-server for direct references, chains, permissions and errors
-- [ ] Lint and run the FHIR materialised test suites
+- [x] Direct reference matching in `where.js`, with type modifier and value-type validation
+- [x] Chain parsing in `search.js`: links, type modifiers, target lookup, permission check, final-parameter validation
+- [x] Shared read-permission check exported from `fhirPermissions.js`
+- [x] Chain where-clause generation with nested subqueries and the target's permission filter
+- [x] Rename Encounter `serviceProvider` to `service-provider` and update tests using it
+- [x] Migration adding the two expression indexes
+- [x] Integration tests in central-server for direct references, chains, permissions and errors
+- [x] Lint and run the FHIR materialised test suites
+
+## Notes from the build
+
+- Tests ran against a throwaway local Postgres 18: the new suite, all of `__tests__/hl7fhir` in central-server and facility-server's `FhirAuth` pass.
+- The planner's use of the two new indexes was not checked against realistic volume; the queries' `column ->> 'reference'` expression matches the index expression exactly.

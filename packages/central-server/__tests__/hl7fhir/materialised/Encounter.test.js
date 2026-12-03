@@ -390,7 +390,7 @@ describe(`Materialised FHIR - Encounter`, () => {
           },
         });
         const response = await app.get(
-          `/api/integration/${INTEGRATION_ROUTE}/Encounter?_include=Organization:serviceProvider`,
+          `/api/integration/${INTEGRATION_ROUTE}/Encounter?_include=Organization:service-provider`,
         );
 
         expect(response.body.total).toBe(12);

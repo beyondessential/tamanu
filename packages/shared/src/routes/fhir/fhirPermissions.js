@@ -26,21 +26,23 @@ function hasAnyServiceRequestReadPermission(ability) {
   );
 }
 
+export function assertCanReadFhirResource(ability, FhirResource) {
+  if (FhirResource.fhirName === 'ServiceRequest') {
+    if (!hasAnyServiceRequestReadPermission(ability)) {
+      throw new FhirForbiddenError('No permission to read ServiceRequest');
+    }
+    return;
+  }
+
+  const noun = getPermissionNoun(FhirResource.fhirName);
+  if (!noun || !ability.can('read', noun)) {
+    throw new FhirForbiddenError(`No permission to read ${FhirResource.fhirName}`);
+  }
+}
+
 export function checkFhirReadPermission(FhirResource) {
   return asyncHandler(async (req, _res, next) => {
-    const { ability } = req;
-
-    if (FhirResource.fhirName === 'ServiceRequest') {
-      if (!hasAnyServiceRequestReadPermission(ability)) {
-        throw new FhirForbiddenError('No permission to read ServiceRequest');
-      }
-    } else {
-      const noun = getPermissionNoun(FhirResource.fhirName);
-      if (!noun || !ability.can('read', noun)) {
-        throw new FhirForbiddenError(`No permission to read ${FhirResource.fhirName}`);
-      }
-    }
-
+    assertCanReadFhirResource(req.ability, FhirResource);
     next();
   });
 }
