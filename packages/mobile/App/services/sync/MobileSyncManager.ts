@@ -63,7 +63,7 @@ export interface MobileSyncSettings {
   maxRecordsPerUpdateBatch: number;
   useUnsafeSchemaForInitialSync: boolean;
   dynamicLimiter: DynamicLimiterSettings;
-  maxUnreachableDuration: number;
+  maxUnreachableDuration?: number;
 }
 
 export interface PullParams {
