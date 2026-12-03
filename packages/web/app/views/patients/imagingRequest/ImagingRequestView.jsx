@@ -1,5 +1,5 @@
 import { pick } from 'es-toolkit/compat';
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router';
 import styled from 'styled-components';
@@ -44,7 +44,7 @@ import { shouldSubmitImagingResult } from '../../../utils/shouldSubmitImagingRes
 import { CancelModalButton } from './CancelModalButton';
 import { PrintModalButton } from './PrintModalButton';
 
-const ImagingRequestSection = ({ currentStatus, imagingRequest }) => {
+const ImagingRequestSection = ({ currentStatus, imagingRequest, onStatusChange }) => {
   const { getLocalisation } = useLocalisation();
   const { getSetting } = useSettings();
   const { getTranslation } = useTranslation();
@@ -105,6 +105,7 @@ const ImagingRequestSection = ({ currentStatus, imagingRequest }) => {
           disabled={isCancelled}
           isClearable={false}
           required
+          onChange={onStatusChange}
           data-testid="field-mfc2"
         />
       </NoteModalActionBlocker>
@@ -274,6 +275,17 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
   const isCancelled = imagingRequest.status === IMAGING_REQUEST_STATUS_TYPES.CANCELLED;
   const getCanAddResult = values => values.status === IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
 
+  // Stable between renders: enableReinitialize resets the form whenever these change
+  const initialValues = useMemo(
+    () => ({
+      ...imagingRequest,
+      newResult: {
+        completedAt: getCurrentDateTime(),
+      },
+    }),
+    [imagingRequest, getCurrentDateTime],
+  );
+
   return (
     <Form
       // Only submit specific fields for update
@@ -291,25 +303,29 @@ const ImagingRequestInfoPane = React.memo(({ imagingRequest, onSubmit }) => {
       enableReinitialize
       initialStatus={{}}
       formType={FORM_TYPES.EDIT_FORM}
-      initialValues={{
-        ...imagingRequest,
-        newResult: {
-          completedAt: getCurrentDateTime(),
-        },
-      }}
+      initialValues={initialValues}
       validationSchema={yup.object().shape({
         status: yup
           .string()
           .required()
           .translatedLabel(<TranslatedText stringId="general.status.label" fallback="Status" />),
       })}
-      render={({ values }) => {
+      render={({ values, setFieldValue }) => {
         const canAddResult = getCanAddResult(values);
+        const onStatusChange = ({ target: { value } }) => {
+          const isBeingCompleted =
+            value === IMAGING_REQUEST_STATUS_TYPES.COMPLETED &&
+            values.status !== IMAGING_REQUEST_STATUS_TYPES.COMPLETED;
+          if (isBeingCompleted) {
+            setFieldValue('newResult.completedAt', getCurrentDateTime());
+          }
+        };
         return (
           <>
             <ImagingRequestSection
               currentStatus={values.status}
               imagingRequest={imagingRequest}
+              onStatusChange={onStatusChange}
               data-testid="imagingrequestsection-dv93"
             />
             <ImagingResultsSection
