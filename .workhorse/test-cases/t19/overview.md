@@ -17,14 +17,13 @@ Automated in `packages/central-server/__tests__/hl7fhir/materialised/chainedSear
 
 ## Encounter parameters
 
-- [x] Search Encounters with `service-provider=Organization/<id>` and get that facility's encounters (verifies spec: FSRCH)
-- [x] Search Encounters with `serviceProvider=` and get a not-supported OperationOutcome (verifies spec: FSRCH)
-- [x] `_include=Organization:service-provider` on Encounter includes the facility's Organization (`Encounter.test.js`, verifies spec: FSRCH)
+- [x] Search Encounters with `serviceProvider=Organization/<id>` and get that facility's encounters (verifies spec: FSRCH)
+- [x] `_include=Organization:serviceProvider` on Encounter includes the facility's Organization (`Encounter.test.js`, verifies spec: FSRCH)
 
 ## Chained parameters
 
-- [x] Search ServiceRequests with `encounter.service-provider.identifier=<facility code>` and get only that facility's requests (verifies spec: FSRCH)
-- [x] Chain ending on a reference, `encounter.service-provider=Organization/<id>`, and get that facility's requests (verifies spec: FSRCH)
+- [x] Search ServiceRequests with `encounter.serviceProvider.identifier=<facility code>` and get only that facility's requests (verifies spec: FSRCH)
+- [x] Chain ending on a reference, `encounter.serviceProvider=Organization/<id>`, and get that facility's requests (verifies spec: FSRCH)
 - [x] Chain with type modifiers on each link and get the same result as without (verifies spec: FSRCH)
 - [x] Chain with two comma-separated facility codes and get both facilities' requests (verifies spec: FSRCH)
 - [x] Repeat the chained parameter with two different facility codes and get an empty bundle (verifies spec: FSRCH)

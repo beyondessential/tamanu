@@ -168,26 +168,19 @@ describe('Materialised FHIR - reference and chained search', () => {
       expect(response).toHaveRequestError(501);
     });
 
-    it("searches an Encounter's organisation with service-provider", async () => {
-      const response = await app.get(
-        `/api/integration/${INTEGRATION_ROUTE}/Encounter?service-provider=Organization/${facilityB.fhirOrganization.id}`,
-      );
-      expect(response).toHaveSucceeded();
-      expect(matchedIds(response)).toEqual([facilityB.fhirEncounter.id]);
-    });
-
-    it('no longer accepts serviceProvider', async () => {
+    it("searches an Encounter's organisation with serviceProvider", async () => {
       const response = await app.get(
         `/api/integration/${INTEGRATION_ROUTE}/Encounter?serviceProvider=Organization/${facilityB.fhirOrganization.id}`,
       );
-      expect(response).toHaveRequestError(501);
+      expect(response).toHaveSucceeded();
+      expect(matchedIds(response)).toEqual([facilityB.fhirEncounter.id]);
     });
   });
 
   describe('chained parameters', () => {
     it("finds a facility's ServiceRequests by facility code", async () => {
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}`,
       );
       expect(response).toHaveSucceeded();
       expect(matchedIds(response)).toEqual([facilityA.fhirServiceRequest.id]);
@@ -195,7 +188,7 @@ describe('Materialised FHIR - reference and chained search', () => {
 
     it('chains into a reference parameter', async () => {
       const response = await searchServiceRequests(
-        `encounter.service-provider=Organization/${facilityB.fhirOrganization.id}`,
+        `encounter.serviceProvider=Organization/${facilityB.fhirOrganization.id}`,
       );
       expect(response).toHaveSucceeded();
       expect(matchedIds(response)).toEqual([facilityB.fhirServiceRequest.id]);
@@ -203,7 +196,7 @@ describe('Materialised FHIR - reference and chained search', () => {
 
     it('accepts a type modifier on a link', async () => {
       const response = await searchServiceRequests(
-        `encounter:Encounter.service-provider:Organization.identifier=${facilityB.facility.code}`,
+        `encounter:Encounter.serviceProvider:Organization.identifier=${facilityB.facility.code}`,
       );
       expect(response).toHaveSucceeded();
       expect(matchedIds(response)).toEqual([facilityB.fhirServiceRequest.id]);
@@ -211,7 +204,7 @@ describe('Materialised FHIR - reference and chained search', () => {
 
     it('matches any of comma-separated values', async () => {
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code},${facilityB.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code},${facilityB.facility.code}`,
       );
       expect(response).toHaveSucceeded();
       expect(matchedIds(response)).toEqual(
@@ -221,7 +214,7 @@ describe('Materialised FHIR - reference and chained search', () => {
 
     it('requires every repetition to match', async () => {
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}&encounter.service-provider.identifier=${facilityB.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}&encounter.serviceProvider.identifier=${facilityB.facility.code}`,
       );
       expect(response).toHaveSucceeded();
       expect(response.body.total).toBe(0);
@@ -229,7 +222,7 @@ describe('Materialised FHIR - reference and chained search', () => {
 
     it('combines with unchained parameters', async () => {
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}&_id=${facilityB.fhirServiceRequest.id}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}&_id=${facilityB.fhirServiceRequest.id}`,
       );
       expect(response).toHaveSucceeded();
       expect(response.body.total).toBe(0);
@@ -276,7 +269,7 @@ describe('Materialised FHIR - reference and chained search', () => {
       });
 
       const beforeMove = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}`,
       );
       expect(matchedIds(beforeMove)).toContain(fhirServiceRequest.id);
 
@@ -284,10 +277,10 @@ describe('Materialised FHIR - reference and chained search', () => {
       await FhirEncounter.materialiseFromUpstream(encounter.id);
 
       const atOldFacility = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}`,
       );
       const atNewFacility = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityB.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityB.facility.code}`,
       );
       expect(matchedIds(atOldFacility)).not.toContain(fhirServiceRequest.id);
       expect(matchedIds(atNewFacility)).toContain(fhirServiceRequest.id);
@@ -310,7 +303,7 @@ describe('Materialised FHIR - reference and chained search', () => {
       await materialiseImagingRequestAt(resources, { encounter, locationGroup });
 
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facility.code}`,
+        `encounter.serviceProvider.identifier=${facility.code}`,
       );
       expect(response).toHaveSucceeded();
       expect(response.body.total).toBe(0);
@@ -323,7 +316,7 @@ describe('Materialised FHIR - reference and chained search', () => {
     it('refuses a chain through a resource type the client cannot read', async () => {
       const agent = await ctx.baseApp.asNewRole(SERVICE_REQUEST_READ);
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}`,
         agent,
       );
       expect(response).toBeForbidden();
@@ -336,7 +329,7 @@ describe('Materialised FHIR - reference and chained search', () => {
         ['read', 'FhirEncounter'],
       ]);
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}`,
         agent,
       );
       expect(response).toBeForbidden();
@@ -350,7 +343,7 @@ describe('Materialised FHIR - reference and chained search', () => {
         ['read', 'FhirOrganization'],
       ]);
       const response = await searchServiceRequests(
-        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+        `encounter.serviceProvider.identifier=${facilityA.facility.code}`,
         agent,
       );
       expect(response).toHaveSucceeded();

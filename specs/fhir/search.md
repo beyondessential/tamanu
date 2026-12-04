@@ -23,7 +23,7 @@ Applies to searching materialised FHIR resources through the FHIR API by the res
 ## Chained search
 
 - Every reference search parameter can be chained into the search parameters of the resource type it references.
-- A chain can pass through any number of references, as in `encounter.service-provider.identifier=<code>`.
+- A chain can pass through any number of references, as in `encounter.serviceProvider.identifier=<code>`.
 - A resource matches when the resource its reference points to matches the rest of the chain.
 - A resource whose reference does not resolve to a materialised resource does not match a chained parameter on that reference.
 - Where a reference parameter can point at more than one resource type, the chain names the type with a type modifier, as in `subject:Patient.family=Smith`. A type modifier is accepted on a reference parameter with a single type too.
@@ -42,11 +42,14 @@ Applies to searching materialised FHIR resources through the FHIR API by the res
 
 ## Encounter search parameters
 
-- An Encounter's organisation is searched and included with the FHIR standard `service-provider` parameter, which matches the Organization for the facility of the encounter's current location.
+- An Encounter's organisation is searched and included with the `serviceProvider` parameter, which matches the Organization for the facility of the encounter's current location.
+
+> [!NOTE]
+> The FHIR standard names this parameter `service-provider`. Integrations already search and include on `serviceProvider`, so a move to the standard names would be made across every FHIR resource at once rather than for one parameter.
 
 ## Finding a facility's ServiceRequests
 
-- An integration serving one facility finds that facility's ServiceRequests with `encounter.service-provider.identifier=<facility code>`.
+- An integration serving one facility finds that facility's ServiceRequests with `encounter.serviceProvider.identifier=<facility code>`.
 - A ServiceRequest belongs to the facility of its encounter's current location, so a request follows its encounter when the patient moves to another facility.
 
 > [!NOTE]

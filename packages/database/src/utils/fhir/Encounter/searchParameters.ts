@@ -29,7 +29,7 @@ export const searchParameters = {
     path: [['subject']],
     referenceTypes: ['Patient'],
   },
-  'service-provider': {
+  serviceProvider: {
     type: FHIR_SEARCH_PARAMETERS.REFERENCE,
     path: [['serviceProvider']],
     referenceTypes: ['Organization'],

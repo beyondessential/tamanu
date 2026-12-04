@@ -35,7 +35,7 @@ function targetTypeOfLink(def, param, typeModifier, Resource) {
 }
 
 /**
- * Resolve a chained parameter name, such as `encounter.service-provider.identifier`,
+ * Resolve a chained parameter name, such as `encounter.serviceProvider.identifier`,
  * into the reference links it passes through and the parameter it ends on.
  *
  * Throws Unsupported for a link that cannot be chained, and a forbidden error

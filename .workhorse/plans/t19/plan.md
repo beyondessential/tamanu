@@ -10,7 +10,7 @@ Builds the [FHIR search](../../../specs/fhir/search.md) spec (FSRCH) in the shar
 - **Chains become nested subqueries**, built inside out: the last parameter's where clause on the last resource, wrapped in that resource's `resolved` filter and permission filter (`applyPermissionsFilterToSearchQuery`), turned into SQL with `prepareQuery`, then matched by the previous link as `reference IN (SELECT 'Type/' || id …)`. A non-array path uses `col ->> 'reference'`, so an expression index can serve it; an array path uses `EXISTS` over `jsonb_path_query`.
 - **Building the where clause becomes async**, since `prepareQuery` is. `buildSearchQuery` has one caller.
 - **Indexes** on `fhir.service_requests ((encounter ->> 'reference'))` and `fhir.encounters ((service_provider ->> 'reference'))` serve the facility lookup this card exists for.
-- **Rename** Encounter's `serviceProvider` parameter to `service-provider`, which also changes `_include=Organization:serviceProvider`. Breaking for clients on the old name; flag in the PR for release notes.
+- **Encounter keeps its `serviceProvider` parameter name**, so the facility chain is `encounter.serviceProvider.identifier=<code>`. A rename to the standard `service-provider` was built and rolled back: existing clients may use the old name, and a move to standard names would be made across all FHIR resources at once.
 
 ## Checklist
 
@@ -19,7 +19,6 @@ Builds the [FHIR search](../../../specs/fhir/search.md) spec (FSRCH) in the shar
 - [x] Chain parsing in `search.js`: links, type modifiers, target lookup, permission check, final-parameter validation
 - [x] Shared read-permission check exported from `fhirPermissions.js`
 - [x] Chain where-clause generation with nested subqueries and the target's permission filter
-- [x] Rename Encounter `serviceProvider` to `service-provider` and update tests using it
 - [x] Migration adding the two expression indexes
 - [x] Integration tests in central-server for direct references, chains, permissions and errors
 - [x] Lint and run the FHIR materialised test suites

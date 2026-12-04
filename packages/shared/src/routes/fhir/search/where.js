@@ -183,7 +183,7 @@ export function singleMatch(path, paramQuery, paramDef, Model) {
 // Token and reference values are JSON strings, so an exact match on one is the same as
 // the column containing it. Unlike the comparison above, containment has a selectivity
 // estimate, so the planner can tell one matching identifier from half the table. Without
-// it, a chained search such as encounter.service-provider.identifier=<code> overestimates
+// it, a chained search such as encounter.serviceProvider.identifier=<code> overestimates
 // every level of the chain and scans each table in full rather than using its indexes.
 function isExactStringMatch(paramDef, op, val) {
   return (

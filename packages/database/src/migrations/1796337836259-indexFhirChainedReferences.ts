@@ -3,7 +3,7 @@ import { QueryInterface } from 'sequelize';
 // Chained FHIR search matches a reference column against the references of the
 // resources the rest of the chain finds, as `column ->> 'reference' IN (...)`.
 // These serve the chain integrations use to find a facility's ServiceRequests,
-// `encounter.service-provider.identifier=<facility code>`, so it can start from
+// `encounter.serviceProvider.identifier=<facility code>`, so it can start from
 // the facility's encounters rather than scanning every ServiceRequest. FHIR tables
 // are not sync-tracked, so no sync_lookup rebuild is needed.
 const INDEXES = [
