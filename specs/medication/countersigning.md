@@ -41,7 +41,7 @@ Applies to drugs that need a second user to countersign each dose recorded as gi
 - The counter-signer confirms who they are through the same sign-in their account requires to log in to Tamanu, with the same checks, entering it themselves at the workstation where they witness the dose.
 - For a counter-signer who signs in with a password, the dialog shows a required Counter-signer password field.
 - A counter-signer whose sign-in asks for something else, such as a passkey, confirms that way instead, and countersigning needs no change of its own when a sign-in method is added.
-- A failed verification shows the same message sign-in shows for it, "Invalid credentials" for a wrong password, above the fields, keeps the dialog open with the counter-signer still chosen, and can be retried.
+- A failed verification shows the same message sign-in shows for it above the fields, such as invalid credentials with the attempts left before lockout for a wrong password, keeps the dialog open with the counter-signer still chosen, and can be retried.
 - A failed countersign attempt counts as a failed sign-in attempt for the counter-signer, towards the same lockout.
 - A counter-signer who is locked out of signing in cannot countersign until the lockout ends, and is shown the message sign-in shows them.
 - The browser does not offer to save the counter-signer's password, or fill the field from the logged-in user's saved passwords.
