@@ -185,3 +185,49 @@ describe('PatientLabTestsTable grouping', () => {
     expect(getRowGroupHeader(data[2], data[1]).props.fallback).toBe('Individual tests');
   });
 });
+
+describe('PatientLabTestsTable with a test type shared by two panels', () => {
+  const sampleTime = '2026-12-01 09:00:00';
+  const panelRow = (panelId, id, result) => ({
+    ...makeTest('bun', 'BUN'),
+    panelId,
+    results: { [sampleTime]: { id, result, isEdited: false } },
+  });
+  const labTests = [
+    {
+      ...makeTest('bun', 'BUN'),
+      panelId: null,
+      results: { '2026-11-01 09:00:00': { id: 'lt-loose', result: '15', isEdited: false } },
+    },
+    panelRow('bmp', 'lt-bmp', '11'),
+    panelRow('hd', 'lt-hd', '22'),
+  ];
+  const groups = [
+    { id: 'bmp', name: 'Basic metabolic panel', testTypeIds: ['bun'] },
+    { id: 'hd', name: 'Hemodialysis post', testTypeIds: ['bun'] },
+  ];
+  const resultIdsByRow = () =>
+    Object.fromEntries(
+      capturedTableProps.data.map(row => [
+        row.rowKey,
+        Object.values(row.results)
+          .map(({ id }) => id)
+          .sort(),
+      ]),
+    );
+
+  it("shows each panel its own result and untagged ones, not the other panel's", () => {
+    renderTable({ sex: 'male' }, labTests, { groups });
+
+    expect(resultIdsByRow()).toEqual({
+      'bmp:bun': ['lt-bmp', 'lt-loose'],
+      'hd:bun': ['lt-hd', 'lt-loose'],
+    });
+  });
+
+  it('shows the test as individual when its results came through a panel not in the table', () => {
+    renderTable({ sex: 'male' }, [panelRow('hd', 'lt-hd', '22')], { groups: [groups[0]] });
+
+    expect(resultIdsByRow()).toEqual({ '__individual__:bun': ['lt-hd'] });
+  });
+});
