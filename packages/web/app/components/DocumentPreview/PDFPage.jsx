@@ -27,7 +27,21 @@ export function PDFPage({ page, parentRef }) {
       canvasContext: canvas.getContext('2d'),
       viewport,
     };
-    page.render(renderContext);
+    const renderTask = page.render(renderContext);
+    let isCancelled = false;
+    renderTask.promise.catch(error => {
+      // Cancelling (below) rejects the render; only a render we still care about should surface
+      if (!isCancelled) {
+        throw error;
+      }
+    });
+
+    // pdf.js cannot draw two renders onto one canvas. Without cancelling, a re-render resizes the
+    // canvas mid-draw, which drops pdf.js's y-flip transform and leaves the page upside down.
+    return () => {
+      isCancelled = true;
+      renderTask.cancel();
+    };
   }, [page, parentRef]);
 
   return <Page ref={canvasRef} data-testid="page-jwi7" />;
