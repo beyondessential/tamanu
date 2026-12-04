@@ -7,7 +7,7 @@ import { CentralServerConnection } from '../sync/CentralServerConnection';
 /**
  * Socket messages travel on a connection that does not wake a sleeping central server, so a
  * message that needs central to act on it is preceded by an ordinary HTTP request, which does.
- * A failure is logged and swallowed: socket.io buffers the message and delivers it on reconnect.
+ * A failure is logged and swallowed: the message is still sent, in case central answers after all.
  *
  * One attempt each at the login and the request that follows it, both bounded by the sync
  * timeout, because an unreachable central must not hold the caller on a long retry. Logging in

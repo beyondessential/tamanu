@@ -14,27 +14,19 @@ const MAX_RETRY_DELAY_MS = 60_000;
 /**
  * socket.io retries a connection by itself only after a transport failure. When the server refuses
  * the handshake or ends the connection, as a server requiring an access token does when the token
- * is missing or expires, the client has to reconnect on its own. This does so, refreshing the
- * credentials first, with one retry pending at a time and a delay that grows while retries fail.
+ * is missing or expires, the client has to reconnect on its own. This does so, with one retry
+ * pending at a time and a delay that grows while retries fail.
  *
  * Returns a function that stops retrying. A disconnection the client makes itself is not retried.
  */
-export const keepSocketConnected = (
-  socket: ReconnectableSocket,
-  { refreshCredentials }: { refreshCredentials?: () => Promise<unknown> } = {},
-): (() => void) => {
+export const keepSocketConnected = (socket: ReconnectableSocket): (() => void) => {
   let delay = FIRST_RETRY_DELAY_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isStopped = false;
 
-  const retry = async () => {
+  const retry = () => {
     timer = undefined;
-    try {
-      await refreshCredentials?.();
-    } catch {
-      // The handshake is refused for want of a valid token, which schedules the next retry
-    }
-    if (!isStopped && !socket.active) socket.connect();
+    if (!socket.active) socket.connect();
   };
 
   const scheduleRetry = () => {
