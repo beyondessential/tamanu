@@ -282,9 +282,8 @@
         <p class="lede">
           Tamanu&nbsp;v2.69 also carries the work of v2.68, which was not released separately. It
           introduces syndromic surveillance with a new 'Diagnosis' tab on encounters, a redesigned
-          Patient Portal where patients keep their own details up to date, receipt printing for
-          invoices, and a 'Recently discharged patients' view. Custom reports that read insurer
-          payments, the patient's insurer or the sensitive datasets need updating.
+          Patient Portal where patients keep their own details up to date, and a 'Recently
+          discharged patients' view.
         </p>
       </div>
 
@@ -538,12 +537,6 @@
               setup wizard no longer logs the administrator in.
             </li>
             <li>
-              <strong>Browser performance telemetry</strong> - Tamanu can measure how long pages and
-              requests take in the browser, on Tamanu Desktop, the admin panel and Patient Portal,
-              and keep the measurements on the server for analysis. It is off by default, and kept
-              for a month once turned on.
-            </li>
-            <li>
               <strong>FHIR resource identifiers</strong> - FHIR resources created from Tamanu
               records get identifiers that are the same on every server, so an integration sees one
               identifier for a record wherever it reads it. Resources that already exist keep their
@@ -571,46 +564,21 @@
               patient's check-in options update straight away.
             </li>
             <li>
-              <strong>Labs and imaging</strong> - Clearing 'Collected by', 'Specimen type' or 'Site'
-              when editing a sample saves the cleared value. A printout of a request that is
-              verified but not published no longer names the verifier as 'Published by'. 'View image
-              (external link)' shows again on imaging requests with results in an external imaging
-              system.
-            </li>
-            <li>
-              <strong>Medications</strong> - 'Finalise all &amp; print' no longer prints
-              prescriptions that failed to save.
+              <strong>Labs and imaging</strong> - A printout of a request that is verified but not
+              published no longer names the verifier as 'Published by'.
             </li>
             <li>
               <strong>Invoicing</strong> - An insured invoice that the patient has paid their share
               of in full shows as 'Paid' rather than 'Partial'. Printed invoices follow the
               deployment's translations.
             </li>
-            <li><strong>Vaccinations</strong> - The COVID-19 vaccine certificate opens again.</li>
-            <li>
-              <strong>Program registries</strong> - The 'Currently in' filter combines with the
-              other filters.
-            </li>
             <li>
               <strong>Charts and forms</strong> - Long checkbox labels wrap rather than running into
               the next question.
             </li>
             <li>
-              <strong>Dashboard</strong> - The tasks count loads at sites with many medication
-              tasks, where it could time out.
-            </li>
-            <li>
               <strong>Notes</strong> - Logging out through inactivity with a note open no longer
               blocks the sidebar after logging back in.
-            </li>
-            <li>
-              <strong>Tooltips</strong> - Long tooltips, such as a long list of facilities, no
-              longer flicker.
-            </li>
-            <li>
-              <strong>AI form builder</strong> - Form previews are checked against the same rules as
-              saving, and corrected before they are shown, so saving a preview no longer fails
-              unexpectedly.
             </li>
           </ul>
         </div>
@@ -748,31 +716,6 @@
         <div class="group">
           <span class="required-tag">Required</span>
           <div class="upgrade-item">
-            <p class="name">Server encryption key</p>
-            <ul>
-              <li>
-                Make sure every server has its own encryption key configured before upgrading. A
-                server with no key, or using the development key that ships with Tamanu, will not
-                start, and the upgrade stops and says how to provide one.
-              </li>
-              <li>
-                Once a key is in place, the upgrade re-encrypts any secrets held under the
-                development key, and names any configuration values it cannot decrypt so they can be
-                re-encrypted.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Central authentication secrets</p>
-            <ul>
-              <li>
-                Confirm both of the central server's authentication secrets are set, each at least
-                16 characters and not a few characters repeated. Without them the central server
-                will not start.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
             <p class="name">Patient insurer</p>
             <ul>
               <li>
@@ -811,16 +754,6 @@
               <li>
                 After upgrading, each user signs in to Tamanu Mobile online once before they can
                 sign in offline on that device.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Facility sync server</p>
-            <ul>
-              <li>
-                If anything outside a facility server's own host starts syncs on it, configure the
-                address its sync service listens on, as it otherwise accepts connections only from
-                the server itself.
               </li>
             </ul>
           </div>
@@ -877,16 +810,6 @@
                 Custom reports that use them will fail after the upgrade. Update them using the
                 reporting schema changes section.
               </li>
-              <li>
-                Deployments with sensitive facilities: list every sensitive network in the
-                deployment's reporting configuration and generate its models. Then import each
-                network's sensitive reports, give roles permission to run them, and retire the old
-                'Sensitive' reports.
-              </li>
-              <li>
-                In those deployments, standard reports and dashboards no longer include sensitive
-                facilities' data, so their figures may drop.
-              </li>
             </ul>
           </div>
         </div>
@@ -920,28 +843,10 @@
             </ul>
           </div>
           <div class="upgrade-item">
-            <p class="name">Experimental AI</p>
-            <ul>
-              <li>
-                Check that AI features you use are still turned on under 'Experimental AI' and the
-                AI form builder's own settings.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
             <p class="name">Program registries</p>
             <ul>
               <li>
                 Decide whether any registry should require a related condition at registration.
-              </li>
-            </ul>
-          </div>
-          <div class="upgrade-item">
-            <p class="name">Browser performance telemetry</p>
-            <ul>
-              <li>
-                Telemetry is off by default. Turn it on if you want to collect page and request
-                timings for your deployment.
               </li>
             </ul>
           </div>
@@ -952,19 +857,6 @@
         <h2>Upgrade steps and recommended testing</h2>
         <div class="group">
           <span class="required-tag">Required</span>
-          <div class="upgrade-item">
-            <p class="name">Upgrade window</p>
-            <ul>
-              <li>
-                Allow extra time for the central server's upgrade, which adds an index to its change
-                log, usually its largest table.
-              </li>
-              <li>
-                After upgrading, confirm the central server and every facility server start, and
-                check the upgrade's output for configuration values it could not decrypt.
-              </li>
-            </ul>
-          </div>
           <div class="upgrade-item">
             <p class="name">Form calculations</p>
             <ul>
