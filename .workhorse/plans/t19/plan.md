@@ -27,4 +27,5 @@ Builds the [FHIR search](../../../specs/fhir/search.md) spec (FSRCH) in the shar
 ## Notes from the build
 
 - Tests ran against a throwaway local Postgres 18: the new suite, all of `__tests__/hl7fhir` in central-server and facility-server's `FhirAuth` pass.
-- The planner's use of the two new indexes was not checked against realistic volume; the queries' `column ->> 'reference'` expression matches the index expression exactly.
+- On synthetic volume (200 Organizations, 200k Encounters, 400k ServiceRequests) the facility chain first ignored both indexes and took about 400 ms: the planner could not estimate the Organization identifier match (`'code' = ANY(SELECT jsonb_path_query …)`) and guessed half the table, so every level above it hash-joined over full scans.
+- **Fix:** `singleMatch` adds a containment condition (`"identifier" @> '[{"value":"code"}]'`) beside exact token and reference matches on JSONB paths. Containment has a selectivity estimate, so the planner sees one Organization and walks both indexes, about 45 ms. Every token and reference path was audited against its stored shape, since containment does not unwrap arrays the way lax JSON paths do; all match.

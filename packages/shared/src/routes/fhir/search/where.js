@@ -169,12 +169,39 @@ export function singleMatch(path, paramQuery, paramDef, Model) {
           // actual comparison
           Sequelize.where(Sequelize.literal(escaped), converseOp, selector),
           Sequelize.literal(optimisingCondition),
+          ...(isExactStringMatch(paramDef, op, val)
+            ? [Sequelize.literal(containmentCondition(entirePath, val, Model))]
+            : []),
         ],
       };
     });
 
     return matches.length === 1 ? matches[0] : { [Op.and]: matches };
   });
+}
+
+// Token and reference values are JSON strings, so an exact match on one is the same as
+// the column containing it. Unlike the comparison above, containment has a selectivity
+// estimate, so the planner can tell one matching identifier from half the table. Without
+// it, a chained search such as encounter.service-provider.identifier=<code> overestimates
+// every level of the chain and scans each table in full rather than using its indexes.
+function isExactStringMatch(paramDef, op, val) {
+  return (
+    [FHIR_SEARCH_PARAMETERS.TOKEN, FHIR_SEARCH_PARAMETERS.REFERENCE].includes(paramDef.type) &&
+    op === Op.eq &&
+    typeof val === 'string'
+  );
+}
+
+// path: ['identifier', '[]', 'value'], val: 'A1'
+// sql: "identifier" @> '[{"value":"A1"}]'::jsonb
+function containmentCondition(entirePath, val, Model) {
+  const [column, ...steps] = entirePath;
+  const document = steps.reduceRight(
+    (inner, step) => (step === '[]' ? [inner] : { [step]: inner }),
+    val,
+  );
+  return `"${column}" @> ${Model.sequelize.escape(JSON.stringify(document))}::jsonb`;
 }
 function typedMatch(value, query, def) {
   switch (def.type) {
