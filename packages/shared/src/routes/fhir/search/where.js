@@ -10,30 +10,93 @@ import {
 } from '@tamanu/constants';
 import { Invalid, getResultParameterNames, Unsupported } from '../../../utils/fhir';
 
+import { FhirReference } from '../../../services/fhirTypes/reference';
+import { prepareQuery } from '../../../tasks/fhir/prepareQuery';
 import { findField } from './common';
 import { getJsonbPath, getJsonbQueryFn } from './jsonb';
 
-export function generateWhereClause(query, parameters, FhirResource) {
+export async function generateWhereClause(query, parameters, FhirResource, { ability }) {
   const andWhere = [];
   const resultParamNames = getResultParameterNames();
   for (const [name, paramQueries] of query.entries()) {
     if (resultParamNames.includes(name)) continue;
 
-    const def = parameters.get(name);
-    if (def.path.length === 0) continue;
-
     for (const paramQuery of paramQueries) {
-      const alternates = def.path.flatMap(([field, ...path]) => {
-        const resolvedPath = [findField(FhirResource, field).field, ...path];
-        return singleMatch(resolvedPath, paramQuery, def, FhirResource);
-      });
+      if (paramQuery.chain) {
+        andWhere.push(await chainedMatch(paramQuery, ability));
+        continue;
+      }
 
-      andWhere.push({ [Op.or]: alternates });
+      const def = parameters.get(name);
+      if (def.path.length === 0) continue;
+
+      andWhere.push(parameterMatch(def, paramQuery, FhirResource));
     }
   }
 
   // Filter to ensure all returned resources have been fully resolved
   return { resolved: true, [Op.and]: andWhere };
+}
+
+function parameterMatch(def, paramQuery, FhirResource) {
+  const alternates = def.path.flatMap(([field, ...path]) => {
+    const resolvedPath = [findField(FhirResource, field).field, ...path];
+    return singleMatch(resolvedPath, paramQuery, def, FhirResource);
+  });
+
+  return { [Op.or]: alternates };
+}
+
+// spec: FSRCH#chained-search
+// Built inside out: the last parameter's match on the last resource becomes a subquery
+// of the references to it, which the link before matches against, and so on.
+async function chainedMatch(paramQuery, ability) {
+  const { links, def, Resource } = paramQuery.chain;
+
+  let match = parameterMatch(def, paramQuery, Resource);
+  for (const link of links.toReversed()) {
+    const referencesSql = await referencesToMatchingResourcesSql(link.Target, match, ability);
+    match = referenceInSubquery(link.def, link.Resource, referencesSql);
+  }
+
+  return match;
+}
+
+// spec: FSRCH#permissions-on-a-chain
+async function referencesToMatchingResourcesSql(Target, match, ability) {
+  const targetQuery = Target.applyPermissionsFilterToSearchQuery(
+    { where: { resolved: true, [Op.and]: [match] } },
+    ability,
+  );
+  const sql = await prepareQuery(Target, {
+    ...targetQuery,
+    attributes: [[Sequelize.literal(`'${Target.fhirName}/' || "id"`), 'reference']],
+  });
+  return sql.replace(/;\s*$/, '');
+}
+
+function referenceInSubquery(def, Resource, referencesSql) {
+  const alternates = def.path.map(([field, ...path]) => {
+    const column = findField(Resource, field).field;
+
+    if (path.length === 0) {
+      // the plain form lets an expression index on the column's reference serve it
+      return Sequelize.literal(`"${column}" ->> 'reference' IN (${referencesSql})`);
+    }
+
+    if (!path.includes('[]')) {
+      return Sequelize.literal(
+        `"${column}" #>> '{${[...path, 'reference'].join(',')}}' IN (${referencesSql})`,
+      );
+    }
+
+    const jsonbPath = getJsonbPath([column, ...path, 'reference']);
+    return Sequelize.literal(
+      `EXISTS (SELECT 1 FROM jsonb_path_query("${column}", '${jsonbPath}') AS chained_reference(value) WHERE chained_reference.value #>> '{}' IN (${referencesSql}))`,
+    );
+  });
+
+  return { [Op.or]: alternates };
 }
 
 // The converse of each operator: the one that expresses the same predicate with
@@ -106,12 +169,39 @@ export function singleMatch(path, paramQuery, paramDef, Model) {
           // actual comparison
           Sequelize.where(Sequelize.literal(escaped), converseOp, selector),
           Sequelize.literal(optimisingCondition),
+          ...(isExactStringMatch(paramDef, op, val)
+            ? [Sequelize.literal(containmentCondition(entirePath, val, Model))]
+            : []),
         ],
       };
     });
 
     return matches.length === 1 ? matches[0] : { [Op.and]: matches };
   });
+}
+
+// Token and reference values are JSON strings, so an exact match on one is the same as
+// the column containing it. Unlike the comparison above, containment has a selectivity
+// estimate, so the planner can tell one matching identifier from half the table. Without
+// it, a chained search such as encounter.serviceProvider.identifier=<code> overestimates
+// every level of the chain and scans each table in full rather than using its indexes.
+function isExactStringMatch(paramDef, op, val) {
+  return (
+    [FHIR_SEARCH_PARAMETERS.TOKEN, FHIR_SEARCH_PARAMETERS.REFERENCE].includes(paramDef.type) &&
+    op === Op.eq &&
+    typeof val === 'string'
+  );
+}
+
+// path: ['identifier', '[]', 'value'], val: 'A1'
+// sql: "identifier" @> '[{"value":"A1"}]'::jsonb
+function containmentCondition(entirePath, val, Model) {
+  const [column, ...steps] = entirePath;
+  const document = steps.reduceRight(
+    (inner, step) => (step === '[]' ? [inner] : { [step]: inner }),
+    val,
+  );
+  return `"${column}" @> ${Model.sequelize.escape(JSON.stringify(document))}::jsonb`;
 }
 function typedMatch(value, query, def) {
   switch (def.type) {
@@ -221,8 +311,60 @@ function typedMatch(value, query, def) {
           throw new Unsupported(`unsupported search token type ${def.tokenType}`);
       }
     }
+    case FHIR_SEARCH_PARAMETERS.REFERENCE: {
+      const candidates = referenceCandidates(value, query.modifier, def);
+      if (candidates.length === 1) {
+        return [{ op: Op.eq, val: candidates[0], extraPath: ['reference'] }];
+      }
+      return [
+        {
+          op: Op.regexp,
+          val: `^(${candidates.map(candidate => escapeRegExp(candidate)).join('|')})$`,
+          extraPath: ['reference'],
+        },
+      ];
+    }
     default:
       throw new Unsupported(`unsupported search type ${def.type}`);
+  }
+}
+
+// spec: FSRCH#reference-parameters
+// The `Type/id` strings a reference search value can match, which is how resolved
+// references are stored. Unresolved references are stored otherwise, so never match.
+function referenceCandidates(value, modifier, def) {
+  const referenceTypes = def.referenceTypes ?? [];
+  if (modifier && !referenceTypes.includes(modifier)) {
+    throw new Unsupported(`unsupported reference modifier: ${modifier}`);
+  }
+
+  const { type, id } = value.url ? referenceFromUrl(value.url) : value;
+  if (!id) {
+    throw new Invalid('reference searches require an id');
+  }
+  if (type && modifier && type !== modifier) {
+    throw new Invalid(`reference type ${type} does not match the :${modifier} modifier`);
+  }
+
+  const types = type ? [type] : modifier ? [modifier] : referenceTypes;
+  for (const candidateType of types) {
+    if (!referenceTypes.includes(candidateType)) {
+      throw new Unsupported(`reference cannot point at ${candidateType}`);
+    }
+  }
+
+  return types.map(candidateType => `${candidateType}/${id}`);
+}
+
+function referenceFromUrl(url) {
+  try {
+    const { resourceType, id } = FhirReference.parse(new URL(String(url)).pathname);
+    if (!resourceType) {
+      throw new Error('no resource type');
+    }
+    return { type: resourceType, id };
+  } catch (err) {
+    throw new Invalid(`reference URL must end in a resource type and id: ${url}`);
   }
 }
 function prefixToOp(prefix) {
