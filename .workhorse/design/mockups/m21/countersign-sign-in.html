@@ -1,0 +1,262 @@
+<!-- spec: medication/countersigning.md -->
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countersign dialog verifying through sign-in</title>
+<style>
+@font-face { font-family: Roboto; font-style: normal; font-display: swap; font-weight: 400; src: url("../../assets/3e253b66056519aa065b00a453bac37ac5ed8f3e6fe7b542e93a9dcdcc11d0bc.woff2") format("woff2"), url("../../assets/1570f866bf6eae82041e407280894a86ad2b8b275e01908ae156914dc693a4ed.woff") format("woff"); }
+@font-face { font-family: Roboto; font-style: normal; font-display: swap; font-weight: 500; src: url("../../assets/5a8c1e7681318caa29e9f44e8a6e271f6a4067a2703e9916dfd4fe9099241db7.woff2") format("woff2"), url("../../assets/3bfe46bb1ca35b205306c5ec664e99e4a816f48a417b6b42e77a1f43f0bc4e7a.woff") format("woff"); }
+
+* { box-sizing: border-box; }
+html { -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0;
+  font-family: 'Roboto', 'Helvetica', 'Arial', sans-serif;
+  color: #444444; /* darkestText */
+  background: #ffffff; /* white */
+}
+
+/* Board of states */
+.board { max-width: 1320px; margin: 0 auto; padding: 32px 24px 64px; }
+.board h1 { font-size: 20px; font-weight: 500; line-height: 28px; margin: 0 0 24px; }
+.group { margin-bottom: 40px; }
+.group h2 {
+  font-size: 14px; font-weight: 500; line-height: 18px; color: #666666; /* darkText */
+  margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid #ebebeb; /* softOutline */
+}
+.row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.state { display: flex; flex-direction: column; gap: 8px; }
+.state-label { font-size: 11px; line-height: 15px; color: #888888; /* midText */ }
+
+/* Backdrop behind each dialog */
+.stage { background: rgba(68, 68, 68, 0.28); padding: 24px; border-radius: 4px; }
+
+/* Modal (BaseModal, sm) */
+.modal {
+  width: 600px; background: #ffffff; border-radius: 3px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); overflow: hidden;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 14px 14px 32px; border-bottom: 1px solid #ebebeb; /* softOutline */
+}
+.modal-title { font-size: 18px; font-weight: 500; line-height: 24px; color: #444444; }
+.modal-close {
+  width: 32px; height: 32px; border: none; background: none; color: #444444;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; padding: 0;
+}
+.modal-body { background: #f3f5f7; /* background */ padding: 32px 64px 40px; }
+.modal-footer {
+  background: #f3f5f7; /* background */ border-top: 1px solid #dedede; /* outline */
+  padding: 18px 32px; display: flex; justify-content: flex-end; gap: 16px;
+}
+
+.intro { font-size: 14px; line-height: 18px; color: #444444; margin: 0 0 24px; }
+
+/* Error notice, as the sign-in screen's error */
+.notice {
+  background: #fff0ee; /* lightAlert */ border: 1px solid #f76853; /* alert */
+  border-radius: 3px; padding: 14px 16px; margin: 0 0 24px;
+  font-size: 14px; line-height: 18px; color: #444444;
+}
+.notice p { margin: 0; }
+.notice p + p { margin-top: 12px; }
+
+/* Fields */
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 20px; }
+.field:last-child { margin-bottom: 0; }
+.label { font-size: 14px; font-weight: 500; line-height: 18px; color: #666666; /* darkText */ }
+.label .req { color: #f76853; /* alert */ margin-left: 2px; }
+.input {
+  height: 44px; border: 1px solid #dedede; /* outline */ border-radius: 3px; background: #ffffff;
+  padding: 0 12px 0 15px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 15px; color: #444444;
+}
+.input.placeholder { color: #b8b8b8; /* softText */ }
+.input.dots { letter-spacing: 2px; }
+.input.disabled { background: #f3f5f7; /* background */ color: #b8b8b8; }
+.chev { width: 20px; height: 20px; color: #444444; flex: none; }
+
+/* Link button beneath a field */
+.link {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 12px;
+  background: none; border: none; padding: 0; font: 500 14px/18px Roboto, sans-serif;
+  color: #326699; /* primary */ cursor: pointer;
+}
+.link svg { width: 16px; height: 16px; }
+
+/* Buttons */
+.btn {
+  font: 500 14px/16px Roboto, sans-serif; padding: 11px 18px 12px; min-width: 100px;
+  border-radius: 3px; border: 1px solid transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn svg { width: 18px; height: 18px; }
+.btn-outlined { background: #ffffff; color: #326699; border-color: #326699; /* primary */ }
+.btn-primary { background: #326699; color: #ffffff; border-color: #326699; /* primary */ }
+.btn-primary.disabled { background: #c2d2e1; border-color: #c2d2e1; /* primary30 */ }
+</style>
+</head>
+<body>
+<div class="board">
+  <h1>Countersign medication administration</h1>
+
+  <!-- Password sign-in -->
+  <section class="group">
+    <h2>Counter-signer who signs in with a password</h2>
+    <div class="row">
+
+      <div class="state">
+        <span class="state-label">Ready to confirm</span>
+        <div class="stage">
+          <div class="modal">
+            <div class="modal-header">
+              <span class="modal-title">Countersign medication administration</span>
+              <button class="modal-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="modal-body">
+              <p class="intro">This medication requires countersigning. The counter-signer is required to enter their Tamanu login credentials in order to record the medication as given.</p>
+              <div class="field">
+                <span class="label">Counter-signer<span class="req">*</span></span>
+                <div class="input">Jane Smith <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="field">
+                <span class="label">Counter-signer password<span class="req">*</span></span>
+                <div class="input dots">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outlined">Cancel</button>
+              <button class="btn btn-primary">Confirm</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="state">
+        <span class="state-label">Wrong password, counting towards Jane's sign-in lockout</span>
+        <div class="stage">
+          <div class="modal">
+            <div class="modal-header">
+              <span class="modal-title">Countersign medication administration</span>
+              <button class="modal-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="modal-body">
+              <p class="intro">This medication requires countersigning. The counter-signer is required to enter their Tamanu login credentials in order to record the medication as given.</p>
+              <div class="notice" role="alert">
+                <p>Invalid credentials, please try again.</p>
+                <p>You have 3 more log in attempt(s) before you are locked out for 10 minute(s).</p>
+              </div>
+              <div class="field">
+                <span class="label">Counter-signer<span class="req">*</span></span>
+                <div class="input">Jane Smith <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="field">
+                <span class="label">Counter-signer password<span class="req">*</span></span>
+                <div class="input dots">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outlined">Cancel</button>
+              <button class="btn btn-primary">Confirm</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="state">
+        <span class="state-label">Counter-signer locked out of signing in</span>
+        <div class="stage">
+          <div class="modal">
+            <div class="modal-header">
+              <span class="modal-title">Countersign medication administration</span>
+              <button class="modal-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="modal-body">
+              <p class="intro">This medication requires countersigning. The counter-signer is required to enter their Tamanu login credentials in order to record the medication as given.</p>
+              <div class="notice" role="alert">
+                <p>You have been locked out due to too many log in attempts. Please try again in 10 minute(s).</p>
+              </div>
+              <div class="field">
+                <span class="label">Counter-signer<span class="req">*</span></span>
+                <div class="input">Jane Smith <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="field">
+                <span class="label">Counter-signer password<span class="req">*</span></span>
+                <div class="input placeholder">Enter your password</div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outlined">Cancel</button>
+              <button class="btn btn-primary">Confirm</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Passkey sign-in, two options -->
+  <section class="group">
+    <h2>Once passkey sign-in ships: two options</h2>
+    <div class="row">
+
+      <div class="state">
+        <span class="state-label">Option A: the dialog follows the chosen counter-signer. Ana Fifita must use a passkey</span>
+        <div class="stage">
+          <div class="modal">
+            <div class="modal-header">
+              <span class="modal-title">Countersign medication administration</span>
+              <button class="modal-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="modal-body">
+              <p class="intro">This medication requires countersigning. The counter-signer is required to enter their Tamanu login credentials in order to record the medication as given.</p>
+              <div class="field">
+                <span class="label">Counter-signer<span class="req">*</span></span>
+                <div class="input">Ana Fifita <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outlined">Cancel</button>
+              <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4"/><path d="M11 12l8 8M16 17l2-2M18 19l2-2"/></svg>Confirm with passkey</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="state">
+        <span class="state-label">Option B: both ways always offered, as on the sign-in screen</span>
+        <div class="stage">
+          <div class="modal">
+            <div class="modal-header">
+              <span class="modal-title">Countersign medication administration</span>
+              <button class="modal-close" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="modal-body">
+              <p class="intro">This medication requires countersigning. The counter-signer is required to enter their Tamanu login credentials in order to record the medication as given.</p>
+              <div class="field">
+                <span class="label">Counter-signer<span class="req">*</span></span>
+                <div class="input">Ana Fifita <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="field">
+                <span class="label">Counter-signer password<span class="req">*</span></span>
+                <div class="input placeholder">Enter your password</div>
+                <div><button class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4"/><path d="M11 12l8 8M16 17l2-2M18 19l2-2"/></svg>Countersign with passkey</button></div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outlined">Cancel</button>
+              <button class="btn btn-primary">Confirm</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+</body>
+</html>
