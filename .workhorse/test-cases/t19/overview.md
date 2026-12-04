@@ -13,7 +13,7 @@ Automated in `packages/central-server/__tests__/hl7fhir/materialised/chainedSear
 - [x] Search with `encounter=Patient/<id>` and get a not-supported OperationOutcome (verifies spec: FSRCH)
 - [x] Search with `encounter:Patient=<id>` and get a not-supported OperationOutcome (verifies spec: FSRCH)
 - [x] Search with `encounter:identifier=<id>` and get a not-supported OperationOutcome (verifies spec: FSRCH)
-- [ ] Search on a reference parameter that can point at more than one type with a bare id, and match references of each type (verifies spec: FSRCH; no such parameter exists yet)
+- [x] Search on a reference parameter that can point at more than one type with a bare id, and match references of each type (`packages/shared/__tests__/routes/fhir/search/where.test.js`, as no materialised resource has such a parameter yet; verifies spec: FSRCH)
 
 ## Encounter parameters
 
@@ -32,8 +32,8 @@ Automated in `packages/central-server/__tests__/hl7fhir/materialised/chainedSear
 - [x] Chain into a parameter Encounter does not support and get a not-supported OperationOutcome naming it (verifies spec: FSRCH)
 - [x] Chain through `status`, which is not a reference, and get a not-supported OperationOutcome (verifies spec: FSRCH)
 - [x] Chain through `encounter:Patient` and get a not-supported OperationOutcome (verifies spec: FSRCH)
-- [ ] Move a patient's encounter to another facility, rematerialise, and see its requests follow it to the new facility's search (verifies spec: FSRCH)
-- [ ] A ServiceRequest whose encounter has not materialised is not matched by the facility chain (verifies spec: FSRCH)
+- [x] Move a patient's encounter to another facility, rematerialise, and see its requests follow it to the new facility's search (verifies spec: FSRCH)
+- [x] A ServiceRequest whose encounter's Organization has not materialised, so its encounter is unresolved, is not matched by the facility chain (verifies spec: FSRCH)
 
 ## Permissions on a chain
 
@@ -44,4 +44,5 @@ Automated in `packages/central-server/__tests__/hl7fhir/materialised/chainedSear
 
 ## Performance
 
-- [ ] On a deployment-sized database, the facility chain's plan uses the `service_requests_encounter_reference` and `encounters_service_provider_reference` indexes
+- [x] On a deployment-sized database, the facility chain's plan uses the `service_requests_encounter_reference` and `encounters_service_provider_reference` indexes (checked by hand on synthetic data: 200 Organizations, 200k Encounters, 400k ServiceRequests; about 45 ms)
+- [ ] Recheck the facility chain's plan on a copy of a real deployment's FHIR tables

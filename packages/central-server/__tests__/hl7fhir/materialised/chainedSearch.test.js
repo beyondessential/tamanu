@@ -12,12 +12,14 @@ const INTEGRATION_ROUTE = 'fhir/mat';
 describe('Materialised FHIR - reference and chained search', () => {
   let ctx;
   let app;
+  let resources;
   let facilityA;
   let facilityB;
 
   const searchServiceRequests = async (query, agent = app) =>
     agent.get(`/api/integration/${INTEGRATION_ROUTE}/ServiceRequest?${query}`);
-  const matchedIds = response => response.body.entry.map(({ resource }) => resource.id).sort();
+  const matchedIds = response =>
+    (response.body.entry ?? []).map(({ resource }) => resource.id).sort();
 
   async function materialiseImagingRequestAt(resources, { encounter, locationGroup }) {
     const { ImagingRequest, FhirServiceRequest } = ctx.store.models;
@@ -49,7 +51,7 @@ describe('Materialised FHIR - reference and chained search', () => {
       LocationGroup,
     } = ctx.store.models;
 
-    const resources = await fakeResourcesOfFhirServiceRequest(ctx.store.models);
+    resources = await fakeResourcesOfFhirServiceRequest(ctx.store.models);
     await FhirPractitioner.materialiseFromUpstream(resources.practitioner.id);
 
     const facilityBRecord = await Facility.create(fake(Facility));
@@ -71,10 +73,16 @@ describe('Materialised FHIR - reference and chained search', () => {
 
     facilityA = {
       facility: resources.facility,
+      location: resources.location,
       encounter: resources.encounter,
       locationGroup: resources.locationGroup,
     };
-    facilityB = { facility: facilityBRecord, encounter: encounterB, locationGroup: locationGroupB };
+    facilityB = {
+      facility: facilityBRecord,
+      location: locationB,
+      encounter: encounterB,
+      locationGroup: locationGroupB,
+    };
 
     for (const facility of [facilityA, facilityB]) {
       facility.fhirOrganization = await FhirOrganization.materialiseFromUpstream(
@@ -241,6 +249,71 @@ describe('Materialised FHIR - reference and chained search', () => {
     it('refuses a type the link cannot point at', async () => {
       const response = await searchServiceRequests('encounter:Patient.family=Smith');
       expect(response).toHaveRequestError(501);
+    });
+  });
+
+  describe("following the encounter's facility", () => {
+    async function encounterAt(location) {
+      const { Encounter } = ctx.store.models;
+      return Encounter.create(
+        fake(Encounter, {
+          patientId: resources.patient.id,
+          locationId: location.id,
+          departmentId: resources.department.id,
+          examinerId: resources.practitioner.id,
+          encounterType: 'admission',
+        }),
+      );
+    }
+
+    it('moves a request to the facility its encounter moves to', async () => {
+      const { FhirEncounter } = ctx.store.models;
+      const encounter = await encounterAt(facilityA.location);
+      await FhirEncounter.materialiseFromUpstream(encounter.id);
+      const fhirServiceRequest = await materialiseImagingRequestAt(resources, {
+        encounter,
+        locationGroup: facilityA.locationGroup,
+      });
+
+      const beforeMove = await searchServiceRequests(
+        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+      );
+      expect(matchedIds(beforeMove)).toContain(fhirServiceRequest.id);
+
+      await encounter.update({ locationId: facilityB.location.id });
+      await FhirEncounter.materialiseFromUpstream(encounter.id);
+
+      const atOldFacility = await searchServiceRequests(
+        `encounter.service-provider.identifier=${facilityA.facility.code}`,
+      );
+      const atNewFacility = await searchServiceRequests(
+        `encounter.service-provider.identifier=${facilityB.facility.code}`,
+      );
+      expect(matchedIds(atOldFacility)).not.toContain(fhirServiceRequest.id);
+      expect(matchedIds(atNewFacility)).toContain(fhirServiceRequest.id);
+    });
+
+    it('does not match through a reference that has not resolved', async () => {
+      const { Facility, FhirEncounter, Location, LocationGroup } = ctx.store.models;
+      // the facility's Organization is never materialised, so its encounter's
+      // service provider stays unresolved
+      const facility = await Facility.create(fake(Facility));
+      const locationGroup = await LocationGroup.create(
+        fake(LocationGroup, { facilityId: facility.id }),
+      );
+      const location = await Location.create(
+        fake(Location, { facilityId: facility.id, locationGroupId: locationGroup.id }),
+      );
+      const encounter = await encounterAt(location);
+      const fhirEncounter = await FhirEncounter.materialiseFromUpstream(encounter.id);
+      expect(fhirEncounter.resolved).toBe(false);
+      await materialiseImagingRequestAt(resources, { encounter, locationGroup });
+
+      const response = await searchServiceRequests(
+        `encounter.service-provider.identifier=${facility.code}`,
+      );
+      expect(response).toHaveSucceeded();
+      expect(response.body.total).toBe(0);
     });
   });
 
