@@ -31,15 +31,27 @@ Applies to drugs that need a second user to countersign each dose recorded as gi
 ## The countersign dialog
 
 - The dialog explains that the medication requires countersigning and that the counter-signer enters their Tamanu login credentials to record it as given.
-- It has two required fields: Counter-signer and Counter-signer password.
+- It has a required Counter-signer field, followed by what the chosen counter-signer's sign-in asks for.
 - The Counter-signer list offers the users with [facility access](../administration/user-profiles.md#facility-access) to the current facility, leaving out deactivated users, the logged-in user, and the user recorded as Given by on any dose being countersigned.
 - A user who may not countersign the drug is shown greyed out and cannot be chosen, and hovering over them shows "User does not have permission to countersign".
 - A user may countersign when their role can create medication administrations, and, for a sensitive drug, can also view sensitive medications.
-- The password is checked against the counter-signer's Tamanu login password.
-- A wrong password shows "Invalid credentials" above the fields, keeps the dialog open with its entries, and can be retried.
-- Failed countersign attempts are separate from the counter-signer's failed login attempts, so they never lock the counter-signer out of logging in.
-- Confirming with valid credentials saves the doses as Given, each recording the counter-signer.
-- The counter-signer's credentials and permission are checked again when the doses are saved, so a dose is never recorded with a counter-signer who could not countersign it.
+
+### Verifying the counter-signer
+
+- The counter-signer confirms who they are through the same sign-in their account requires to log in to Tamanu, with the same checks, entering it themselves at the workstation where they witness the dose.
+- For a counter-signer who signs in with a password, the dialog shows a required Counter-signer password field.
+- A counter-signer whose sign-in asks for something else, such as a passkey, confirms that way instead, and countersigning needs no change of its own when a sign-in method is added.
+- A failed verification shows the same message sign-in shows for it, "Invalid credentials" for a wrong password, above the fields, keeps the dialog open with the counter-signer still chosen, and can be retried.
+- A failed countersign attempt counts as a failed sign-in attempt for the counter-signer, towards the same lockout.
+- A counter-signer who is locked out of signing in cannot countersign until the lockout ends, and is shown the message sign-in shows them.
+- The browser does not offer to save the counter-signer's password, or fill the field from the logged-in user's saved passwords.
+- The password is cleared when the dialog closes, whether by Cancel or by confirming.
+- Countersigning does not sign the counter-signer in, and the logged-in user's session carries on unchanged.
+- Confirming with a successful verification saves the doses as Given, each recording the counter-signer.
+- The counter-signer's verification and permission are checked again when the doses are saved, so a dose is never recorded with a counter-signer who could not countersign it.
+
+> [!NOTE]
+> The counter-signer is present to witness the dose, so they verify at the same workstation rather than finding the patient and dose on their own. Verifying through their sign-in means a stronger sign-in, such as a passkey, protects countersigning as soon as it protects login, and that the dialog cannot be used to keep guessing a colleague's password.
 
 ## Showing the counter-signer
 
